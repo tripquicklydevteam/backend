@@ -1,0 +1,16 @@
+<%# Header of the inner pages %>
+<header class="site-header">
+<div class="site-header-inner">
+<a href="/home" class="site-logo"><img src="<%= h.src(site.logo, '/site/images/logo.png') %>" alt="<%= siteName %>"></a>
+
+<button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
+
+<nav class="site-nav">
+<ul>
+<% for (const m of site.menu || []) { %><li><a href="<%= h.url(m.url) %>"<% if (h.isHere(m.url)) { %> class="active" aria-current="page"<% } else if (h.isUnder(m.url)) { %> class="active"<% } %>><img src="<%= h.src(m.icon_dark || m.icon) %>" alt=""><span><%- h.br(m.short_label || m.label) %></span></a></li>
+<% } %></ul>
+</nav>
+
+<div class="login-btn"><a href="#">Login or Create Account</a></div>
+</div>
+</header>

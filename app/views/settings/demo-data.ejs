@@ -1,0 +1,74 @@
+<% locals.crumbs = [{ label: 'Settings', url: '/admin/settings' }, { label: 'Demo data' }];
+   const snap = st.snapshot; const db = st.database;
+   const fmt = (iso) => (iso ? formatDate(iso) : '—');
+   const confirmBox = (word) => `<label class="field" style="margin:0"><span class="label">Type <strong>${word}</strong> to confirm</span><input class="input mono" name="confirm" autocomplete="off" required pattern="${word}" style="max-width:240px" placeholder="${word}"></label>`; %>
+<%- include('../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Settings · Super Admin</div><h1>Demo data</h1><p>One set of demo data for every section — Packages, Hotels, Homestays &amp; Villas, orders, customers, agents and more. Import it, reset to it, clear everything, or make the current data the demo data.</p></div></div>
+<div class="stack" style="max-width:960px">
+  <% const locked = isProd && st.real.length > 0;
+     if (locked) { %><div class="alert alert-warning">This is the <strong>Production</strong> server and it holds real data: <%= st.real.map((x) => `${x.count} ${x.label}`).join(', ') %>. Import and clear are switched off, so real bookings are never lost.</div>
+  <% } else if (isProd) { %><div class="alert alert-warning">This is the <strong>Production</strong> server. The demo packages, hotels and coupons are visible and bookable for visitors, so use <strong>Clear all data</strong> before you go live. As soon as there is one real customer, order or booking, import and clear are switched off.</div><% } %>
+  <% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+
+  <% if (done && done.action === 'import') { %>
+    <div class="alert alert-success" role="status">Demo data imported: <%= done.rows %> rows in <%= done.tables %> tables<%= done.images ? `, ${done.images} images copied` : '' %>. No email or SMS was sent. The old data was copied to <span class="mono"><%= done.backup %></span>.</div>
+    <section class="card demo-secret">
+      <div class="card-head"><div><h2>Demo sign-ins</h2><div class="sub">Copy the password now — it is shown only once and is not stored anywhere readable. Your own Super Admin login did not change.</div></div></div>
+      <div class="card-body"><dl class="kv">
+        <dt>Password</dt><dd><code class="demo-pw"><%= done.password %></code></dd>
+        <dt>Staff</dt><dd><%= done.staff.join(', ') || '—' %></dd>
+        <dt>Agents</dt><dd><%= done.agents.join(', ') || '—' %> (agent portal)</dd>
+        <dt>Customers</dt><dd><%= done.customers.join(', ') || '—' %> (phone + password, website / app)</dd>
+      </dl></div>
+    </section>
+    <% if (done.warnings.length) { %><div class="alert alert-warning"><strong><%= done.warnings.length %> warning(s):</strong><ul style="margin:6px 0 0 18px"><% done.warnings.forEach((w) => { %><li><%= w %></li><% }) %></ul></div><% } %>
+  <% } else if (done && done.action === 'clear') { %>
+    <div class="alert alert-success" role="status">All content &amp; business data removed: <%= done.rows %> rows from <%= done.tables %> tables<%= done.images ? `, ${done.images} images` : '' %>. A copy is in <span class="mono"><%= done.backup %></span>.</div>
+  <% } else if (done && done.action === 'save') { %>
+    <div class="alert alert-success" role="status">The current data is now the demo data: <%= done.rows %> rows from <%= done.tables %> tables, <%= done.images %> images and <%= done.users %> demo logins, in <span class="mono"><%= done.file %></span>. Commit that file and the <span class="mono">uploads</span> folder next to it to share it.<%= done.missingImages.length ? ` ${done.missingImages.length} image file(s) were missing on disk and are not included.` : '' %></div>
+  <% } %>
+
+  <section class="card">
+    <div class="card-head"><div><h2>What is where</h2><div class="sub">Demo data<%= snap ? ` saved ${fmt(snap.createdAt)}${snap.from?.env ? ` on ${snap.from.env}` : ''}` : ': none saved yet' %>. This server: <strong><%= envLabel %></strong><%= st.importedAt ? `, demo data imported ${fmt(st.importedAt)}` : '' %>.</div></div></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Section</th><th style="text-align:right">In the demo data</th><th style="text-align:right">In this database now</th></tr></thead>
+      <tbody>
+        <% db.groups.forEach(([label, n], i) => { %><tr><td><%= label %></td><td style="text-align:right"><%= snap ? snap.groups[i][1] : '—' %></td><td style="text-align:right"><%= n %></td></tr><% }) %>
+        <tr><td><strong>All rows</strong> <span class="subtle">(incl. links, payments, logs…)</span></td><td style="text-align:right"><strong><%= snap ? snap.total : '—' %></strong></td><td style="text-align:right"><strong><%= db.total %></strong></td></tr>
+        <% if (snap) { %><tr><td>Images</td><td style="text-align:right"><%= snap.images %></td><td></td></tr><tr><td>Demo logins (staff &amp; agents)</td><td style="text-align:right"><%= snap.users.length %></td><td></td></tr><% } %>
+      </tbody>
+    </table></div>
+  </section>
+
+  <% if (!locked) { %>
+  <form method="post" action="/admin/settings/demo-data/import" class="card">
+    <%- include('../partials/csrf') %>
+    <div class="card-head"><div><h2>Import / reset to the demo data</h2><div class="sub">Replaces <strong>all</strong> packages, hotels, homestays, content, orders, bookings, customers, wallets, agents, referrals and images with the demo data. Use it on a new install or to start testing again from a known state.</div></div></div>
+    <div class="card-body stack">
+      <p class="subtle" style="margin:0">Kept: your Super Admin and other staff logins, roles, settings, plugin settings (payments, taxes, invoices), theme, Site Settings, API tokens and the audit log. Content types only get fields they miss. A copy of the replaced data goes to <span class="mono">backups/</span> first.</p>
+      <div class="grid-2">
+        <label class="field" style="margin:0"><span class="label">Password for the demo logins</span><input class="input" name="password" autocomplete="new-password" placeholder="Random — shown once"><span class="hint">Staff, agents and customers of the demo data all get it.</span></label>
+        <%- confirmBox(words.import) %>
+      </div>
+    </div>
+    <div class="card-foot"><button class="btn btn-primary" type="submit" <%= snap ? '' : 'disabled' %>>Import demo data</button><% if (!snap) { %> <span class="subtle">No demo data saved yet.</span><% } %></div>
+  </form>
+
+  <form method="post" action="/admin/settings/demo-data/clear" class="card">
+    <%- include('../partials/csrf') %>
+    <div class="card-head"><div><h2>Clear all data</h2><div class="sub">Removes every package, hotel, homestay, page, blog, order, booking, customer, coupon, review, agent, referral and image — an empty site, ready for real data. Staff, settings and content types stay. The website pages are removed too: <a href="/admin/plugins/website">Website pages → Bring back</a> restores them.</div></div></div>
+    <div class="card-body"><%- confirmBox(words.clear) %></div>
+    <div class="card-foot"><button class="btn btn-danger" type="submit">Clear all data</button> <span class="subtle">A copy goes to <span class="mono">backups/</span> first.</span></div>
+  </form>
+  <% } %>
+
+  <% if (isDev) { %>
+  <form method="post" action="/admin/settings/demo-data/save" class="card">
+    <%- include('../partials/csrf') %>
+    <div class="card-head"><div><h2>Save the current data as the demo data</h2><div class="sub">Development only. Makes this database the demo data that "Import" (and <span class="mono">npm run demo:import</span>) loads — on this computer and, once committed, on every other install. Writes <span class="mono">app/seeders/demo/snapshot.json</span> and copies the images to <span class="mono">app/seeders/demo/uploads/</span>.</div></div></div>
+    <div class="card-body"><p class="subtle" style="margin-top:0">Saved: content, orders, bookings, customers (with their sign-in accounts), agents, referrals, coupons, reviews, the media library, and the staff / agent logins other than Super Admins (without passwords). Not saved: settings, keys, API tokens, the audit log.</p><%- confirmBox('SAVE') %></div>
+    <div class="card-foot"><button class="btn" type="submit">Save as demo data</button></div>
+  </form>
+  <% } %>
+</div>
+<%- include('../partials/layout-end') %>

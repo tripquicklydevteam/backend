@@ -1,0 +1,2153 @@
+[
+ {
+  "slug": "home",
+  "title": "Home",
+  "seo": {
+   "meta_title": "Trip Quickly | Holiday Packages, Hotels, Flights & More",
+   "meta_description": "Book holiday packages, group tours, honeymoon trips, hotels, cars, buses and flights with Trip Quickly."
+  },
+  "sections": [
+   {
+    "__component": "website.hero-holiday",
+    "from_city": "Kolkata",
+    "from_area": "West Bengal, India",
+    "to_city": "Goa",
+    "to_area": "India",
+    "from_places": [
+     {
+      "name": "Kolkata",
+      "area": "West Bengal, India"
+     },
+     {
+      "name": "Siliguri",
+      "area": "West Bengal, India"
+     },
+     {
+      "name": "Guwahati",
+      "area": "Assam, India"
+     },
+     {
+      "name": "New Delhi",
+      "area": "Delhi, India"
+     },
+     {
+      "name": "Mumbai",
+      "area": "Maharashtra, India"
+     },
+     {
+      "name": "Bengaluru",
+      "area": "Karnataka, India"
+     }
+    ],
+    "to_places": [
+     {
+      "name": "Darjeeling",
+      "area": "West Bengal, India"
+     },
+     {
+      "name": "Gangtok",
+      "area": "Sikkim, India"
+     },
+     {
+      "name": "Kashmir",
+      "area": "Jammu & Kashmir, India"
+     },
+     {
+      "name": "Goa",
+      "area": "India"
+     },
+     {
+      "name": "Andaman",
+      "area": "India"
+     },
+     {
+      "name": "Thailand",
+      "area": "International"
+     }
+    ],
+    "family_tiles": [
+     {
+      "title": "Goa",
+      "image": "img:home-gt-goa.jpg",
+      "url": "#"
+     },
+     {
+      "title": "Mirik",
+      "image": "img:home-gt-mirik.jpg",
+      "url": "#"
+     },
+     {
+      "title": "Andaman",
+      "image": "img:home-gt-andaman.jpg",
+      "url": "#"
+     },
+     {
+      "title": "Kashmir",
+      "image": "img:home-gt-kasmir.jpg",
+      "url": "#"
+     }
+    ],
+    "education_tiles": [
+     {
+      "title": "Andaman",
+      "image": "img:home-gt-andaman.jpg",
+      "url": "#"
+     },
+     {
+      "title": "Kashmir",
+      "image": "img:home-gt-kasmir.jpg",
+      "url": "#"
+     },
+     {
+      "title": "Mirik",
+      "image": "img:home-gt-mirik.jpg",
+      "url": "#"
+     },
+     {
+      "title": "Goa",
+      "image": "img:home-gt-goa.jpg",
+      "url": "#"
+     }
+    ],
+    "honeymoon_links": [
+     {
+      "label": "Malaysia",
+      "url": "#"
+     },
+     {
+      "label": "Bali",
+      "url": "#"
+     },
+     {
+      "label": "Vietnam",
+      "url": "#"
+     },
+     {
+      "label": "Thailand",
+      "url": "#"
+     },
+     {
+      "label": "Maldives",
+      "url": "#"
+     }
+    ],
+    "honeymoon_tiles": [
+     {
+      "title": "Kashmir",
+      "image": "img:home-gt-kasmir.jpg",
+      "url": "#"
+     },
+     {
+      "title": "Andaman",
+      "image": "img:home-gt-andaman.jpg",
+      "url": "#"
+     },
+     {
+      "title": "Goa",
+      "image": "img:home-gt-goa.jpg",
+      "url": "#"
+     },
+     {
+      "title": "Mirik",
+      "image": "img:home-gt-mirik.jpg",
+      "url": "#"
+     }
+    ],
+    "categories": [
+     {
+      "label": "Budget Weekend Tour",
+      "icon": "img:icon-budget-tour.png",
+      "url": "#"
+     },
+     {
+      "label": "International Tour",
+      "icon": "img:icon-int-tour.png",
+      "url": "#"
+     },
+     {
+      "label": "Offbeat Destination",
+      "icon": "img:icon-offbeat.png",
+      "url": "#"
+     },
+     {
+      "label": "Ladies Special",
+      "icon": "img:icon-ladies-special.png",
+      "url": "#"
+     },
+     {
+      "label": "Spiritual Tour",
+      "icon": "img:icon-spiritual-tour.png",
+      "url": "#"
+     }
+    ]
+   },
+   {
+    "__component": "website.tile-slider",
+    "heading": "NORTH\nEAST\nTOUR",
+    "tiles": [
+     {
+      "title": "Andaman",
+      "image": "img:home-gt-andaman.jpg",
+      "url": "#"
+     },
+     {
+      "title": "Kashmir",
+      "image": "img:home-gt-kasmir.jpg",
+      "url": "#"
+     },
+     {
+      "title": "Mirik",
+      "image": "img:home-gt-mirik.jpg",
+      "url": "#"
+     },
+     {
+      "title": "Goa",
+      "image": "img:home-gt-goa.jpg",
+      "url": "#"
+     },
+     {
+      "title": "Andaman",
+      "image": "img:home-gt-andaman.jpg",
+      "url": "#"
+     },
+     {
+      "title": "Mirik",
+      "image": "img:home-gt-mirik.jpg",
+      "url": "#"
+     },
+     {
+      "title": "Kashmir",
+      "image": "img:home-gt-kasmir.jpg",
+      "url": "#"
+     },
+     {
+      "title": "Goa",
+      "image": "img:home-gt-goa.jpg",
+      "url": "#"
+     }
+    ]
+   },
+   {
+    "__component": "website.explore-more",
+    "heading": "EXPLORE MORE",
+    "groups": [
+     {
+      "title": "Hill",
+      "image": "img:explore-hill.jpg",
+      "url": "#",
+      "links": [
+       {
+        "label": "Darjeeling",
+        "url": "#"
+       },
+       {
+        "label": "Gangtok",
+        "url": "#"
+       },
+       {
+        "label": "Mirik",
+        "url": "#"
+       },
+       {
+        "label": "Tinchuley",
+        "url": "#"
+       }
+      ]
+     },
+     {
+      "title": "Beach",
+      "image": "img:explore-beach.jpg",
+      "url": "#",
+      "links": [
+       {
+        "label": "Goa",
+        "url": "#"
+       },
+       {
+        "label": "Andaman",
+        "url": "#"
+       },
+       {
+        "label": "Maldives",
+        "url": "#"
+       },
+       {
+        "label": "Puri",
+        "url": "#"
+       }
+      ]
+     },
+     {
+      "title": "Desert",
+      "image": "img:explore-desert.jpg",
+      "url": "#",
+      "links": [
+       {
+        "label": "Rajasthan",
+        "url": "#"
+       },
+       {
+        "label": "Rann of Kutch",
+        "url": "#"
+       },
+       {
+        "label": "Dubai",
+        "url": "#"
+       },
+       {
+        "label": "Bikaner",
+        "url": "#"
+       }
+      ]
+     },
+     {
+      "title": "Forest",
+      "image": "img:explore-forest.jpg",
+      "url": "#",
+      "links": [
+       {
+        "label": "Jim Corbett",
+        "url": "#"
+       },
+       {
+        "label": "Molai Forest",
+        "url": "#"
+       },
+       {
+        "label": "Sundarbans",
+        "url": "#"
+       },
+       {
+        "label": "Valmiki National Park",
+        "url": "#"
+       }
+      ]
+     }
+    ],
+    "art": "img:explore-art.png"
+   },
+   {
+    "__component": "website.window-slider",
+    "heading": "INTERNATIONAL\nTour",
+    "art": "img:flight.png",
+    "tiles": [
+     {
+      "title": "Malaysia",
+      "image": "img:flight-window-01.png",
+      "url": "#"
+     },
+     {
+      "title": "Bali",
+      "image": "img:flight-window-02.png",
+      "url": "#"
+     },
+     {
+      "title": "Dubai",
+      "image": "img:flight-window-03.png",
+      "url": "#"
+     },
+     {
+      "title": "Singapore",
+      "image": "img:flight-window-04.png",
+      "url": "#"
+     },
+     {
+      "title": "Malaysia",
+      "image": "img:flight-window-01.png",
+      "url": "#"
+     },
+     {
+      "title": "Bali",
+      "image": "img:flight-window-02.png",
+      "url": "#"
+     },
+     {
+      "title": "Dubai",
+      "image": "img:flight-window-03.png",
+      "url": "#"
+     }
+    ]
+   },
+   {
+    "__component": "website.destination-slider",
+    "heading": "TOP 10 DESTINATIONS",
+    "tiles": [
+     {
+      "title": "Andaman",
+      "image": "img:home-gt-andaman.jpg",
+      "text": "Starting at ₹13,700/-\nPer person",
+      "url": "#"
+     },
+     {
+      "title": "Kashmir",
+      "image": "img:home-gt-kasmir.jpg",
+      "text": "Starting at ₹13,700/-\nPer person",
+      "url": "#"
+     },
+     {
+      "title": "Mirik",
+      "image": "img:home-gt-mirik.jpg",
+      "text": "Starting at ₹13,700/-\nPer person",
+      "url": "#"
+     },
+     {
+      "title": "Goa",
+      "image": "img:home-gt-goa.jpg",
+      "text": "Starting at ₹13,700/-\nPer person",
+      "url": "#"
+     },
+     {
+      "title": "Andaman",
+      "image": "img:home-gt-andaman.jpg",
+      "text": "Starting at ₹13,700/-\nPer person",
+      "url": "#"
+     },
+     {
+      "title": "Mirik",
+      "image": "img:home-gt-mirik.jpg",
+      "text": "Starting at ₹13,700/-\nPer person",
+      "url": "#"
+     },
+     {
+      "title": "Kashmir",
+      "image": "img:home-gt-kasmir.jpg",
+      "text": "Starting at ₹13,700/-\nPer person",
+      "url": "#"
+     },
+     {
+      "title": "Goa",
+      "image": "img:home-gt-goa.jpg",
+      "text": "Starting at ₹13,700/-\nPer person",
+      "url": "#"
+     },
+     {
+      "title": "Andaman",
+      "image": "img:home-gt-andaman.jpg",
+      "text": "Starting at ₹13,700/-\nPer person",
+      "url": "#"
+     },
+     {
+      "title": "Kashmir",
+      "image": "img:home-gt-kasmir.jpg",
+      "text": "Starting at ₹13,700/-\nPer person",
+      "url": "#"
+     }
+    ]
+   },
+   {
+    "__component": "website.destination-grid",
+    "heading": "Popular Destination",
+    "tiles": [
+     {
+      "title": "Dubai",
+      "image": "img:pd-1.jpg",
+      "text": "Desert safaris, skyline views and world-class shopping.",
+      "url": "#"
+     },
+     {
+      "title": "Singapore",
+      "image": "img:pd-2.jpg",
+      "text": "Gardens by the Bay, Sentosa Island and street-food trails.",
+      "url": "#"
+     },
+     {
+      "title": "Dubai",
+      "image": "img:pd-1.jpg",
+      "text": "Desert safaris, skyline views and world-class shopping.",
+      "url": "#"
+     },
+     {
+      "title": "Singapore",
+      "image": "img:pd-2.jpg",
+      "text": "Gardens by the Bay, Sentosa Island and street-food trails.",
+      "url": "#"
+     },
+     {
+      "title": "Dubai",
+      "image": "img:pd-1.jpg",
+      "text": "Desert safaris, skyline views and world-class shopping.",
+      "url": "#"
+     },
+     {
+      "title": "Singapore",
+      "image": "img:pd-2.jpg",
+      "text": "Gardens by the Bay, Sentosa Island and street-food trails.",
+      "url": "#"
+     },
+     {
+      "title": "Dubai",
+      "image": "img:pd-1.jpg",
+      "text": "Desert safaris, skyline views and world-class shopping.",
+      "url": "#"
+     },
+     {
+      "title": "Singapore",
+      "image": "img:pd-2.jpg",
+      "text": "Gardens by the Bay, Sentosa Island and street-food trails.",
+      "url": "#"
+     },
+     {
+      "title": "Dubai",
+      "image": "img:pd-1.jpg",
+      "text": "Desert safaris, skyline views and world-class shopping.",
+      "url": "#"
+     }
+    ]
+   },
+   {
+    "__component": "website.faq",
+    "heading": "Frequently Asked Questions",
+    "items": [
+     {
+      "question": "Why should I book my holiday with Tripquickly.in?",
+      "answer": "<p>As India’s leading online travel company, we combine deep local knowledge with a personal touch. Whether you choose a customized package designed to your specific interests or a fixed departure itinerary, we ensure every trip exceeds your expectations.</p>"
+     },
+     {
+      "question": "What types of holiday packages do you offer?",
+      "answer": "<p>We offer a wide range of packages including Hill Stations, Beach getaways, Offbeat destinations, Honeymoon specials, Pilgrimage tours, and both National and International tours.</p>"
+     },
+     {
+      "question": "Can I customize my tour itinerary?",
+      "answer": "<p>Yes! We believe every traveler is unique. You can choose our dynamic, customized tour packages to design a holiday that perfectly matches your preferences and travel goals.</p>"
+     },
+     {
+      "question": "What is included in your holiday packages?",
+      "answer": "<p>Our packages are comprehensive and typically include accommodation (standard/deluxe), meals, transportation (train/bus/car), and sightseeing. Specific inclusions for each trip are detailed clearly on the individual package page.</p>"
+     },
+     {
+      "question": "How do I book a trip?",
+      "answer": "<p>You can browse our wide variety of packages on our website. For bookings, you can contact us directly at <a href=\"tel:+919123329000\">9123329000</a> / <a href=\"tel:+918296012010\">8296012010</a> or use the inquiry features provided on our site.</p>"
+     },
+     {
+      "question": "How can I contact your support team?",
+      "answer": "<p>You can reach our dedicated support team by calling <a href=\"tel:+919123329000\">9123329000</a> / <a href=\"tel:+918296012010\">8296012010</a> or by emailing us at <a href=\"mailto:tripquickly12@gmail.com\">tripquickly12@gmail.com</a>.</p>"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "homestays-villas",
+  "title": "Homestays & Villas",
+  "seo": {
+   "meta_title": "Homestays & Villas | Trip Quickly",
+   "meta_description": "Book homestays and villas in Srinagar, Pahalgam and across Kashmir with Trip Quickly."
+  },
+  "sections": [
+   {
+    "__component": "website.hero-stay",
+    "title": "Book Homestays & Villas",
+    "city": "Srinagar",
+    "area": "Jammu & Kashmir, India",
+    "placeholder": "City, area or homestay",
+    "room_note": "Deluxe / Family",
+    "places": [
+     {
+      "name": "Srinagar",
+      "area": "Jammu & Kashmir, India"
+     },
+     {
+      "name": "Pahalgam",
+      "area": "Jammu & Kashmir, India"
+     },
+     {
+      "name": "Gulmarg",
+      "area": "Jammu & Kashmir, India"
+     },
+     {
+      "name": "Sonamarg",
+      "area": "Jammu & Kashmir, India"
+     },
+     {
+      "name": "Darjeeling",
+      "area": "West Bengal, India"
+     },
+     {
+      "name": "Gangtok",
+      "area": "Sikkim, India"
+     }
+    ],
+    "results_url": "/hotel-list",
+    "homestay": true
+   },
+   {
+    "__component": "website.stay-slider",
+    "heading": "Handpicked Homestays & Villas in Kashmir",
+    "stays": [
+     {
+      "name": "Curio’s",
+      "image": "img:hotels/hotel-curio-big-2.jpg",
+      "location": "Ex-Change Road, Srinagar",
+      "room": "AC Deluxe · For 2 Adults",
+      "amenities": "Restaurant\nWi-Fi\nParking",
+      "old_price": 2800,
+      "price": 2200,
+      "tax": 264,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "Best View",
+      "image": "img:hotels/hotel-best-view-big-2.jpg",
+      "location": "Near Jamia Masjid, Pahalgam",
+      "room": "AC Deluxe · For 2 Adults",
+      "amenities": "Restaurant\nWi-Fi",
+      "old_price": 3000,
+      "price": 2500,
+      "tax": 300,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "New Tourist Palace",
+      "image": "img:hotels/hotel-tpp-big-3.jpg",
+      "location": "Chandanwari Road, Pahalgam",
+      "room": "AC Deluxe · For 2 Adults",
+      "amenities": "Restaurant\nWi-Fi",
+      "old_price": 3000,
+      "price": 2400,
+      "tax": 288,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "Al-Mehar",
+      "image": "img:hotels/hotel-al-mehar-big-3.jpg",
+      "location": "Bishember Nagar Road, Srinagar",
+      "room": "AC Deluxe · For 2 Adults",
+      "amenities": "Restaurant\nWi-Fi\nParking",
+      "old_price": 3700,
+      "price": 3200,
+      "tax": 384,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "Triden",
+      "image": "img:hotels/hotel-triden-big-4.jpg",
+      "location": "Habbak Link Road, Srinagar",
+      "room": "AC Deluxe · For 2 Adults",
+      "amenities": "Restaurant\nWi-Fi\nParking",
+      "old_price": 3200,
+      "price": 2750,
+      "tax": 330,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "Green Mountain",
+      "image": "img:hotels/hotel-green-mountain-big-4.jpg",
+      "location": "Laripora, Pahalgam",
+      "room": "AC Deluxe · For 2 Adults",
+      "amenities": "Restaurant\nWi-Fi\nParking",
+      "old_price": 5400,
+      "price": 4900,
+      "tax": 588,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "Iceland",
+      "image": "img:hotels/hotel-iceland-big-4.jpg",
+      "location": "Golf Course Road, Pahalgam",
+      "room": "AC Deluxe · For 2 Adults",
+      "amenities": "Restaurant\nWi-Fi\nParking",
+      "old_price": 4000,
+      "price": 3500,
+      "tax": 420,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "Tourist Palace",
+      "image": "img:hotels/hotel-tourist-palace-big-4.jpg",
+      "location": "Near Bus Stand, Pahalgam",
+      "room": "AC Deluxe · For 2 Adults",
+      "amenities": "Restaurant\nWi-Fi",
+      "old_price": 4000,
+      "price": 3500,
+      "tax": 420,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "Sangam Palace",
+      "image": "img:hotels/hotel-sangam-palace-big-4.jpg",
+      "location": "Near Chandanwari Road, Pahalgam",
+      "room": "AC Deluxe · For 2 Adults",
+      "amenities": "Restaurant\nWi-Fi",
+      "old_price": 2500,
+      "price": 2000,
+      "tax": 240,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "Ibni Gani",
+      "image": "img:hotels/hotel-ibni-gani-big-3.jpg",
+      "location": "Near Dalgate Bridge, Srinagar",
+      "room": "AC Deluxe · For 2 Adults",
+      "amenities": "Lift\nRestaurant\nWi-Fi",
+      "old_price": 2400,
+      "price": 2000,
+      "tax": 240,
+      "url": "/hotel-detail"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "hotels",
+  "title": "Hotels",
+  "seo": {
+   "meta_title": "Hotels & Resorts | Trip Quickly",
+   "meta_description": "Book hotels and resorts in Srinagar, Pahalgam and across Kashmir with Trip Quickly. Stay at our own Trip Quickly Habak Resort on Hazratbal Road, Srinagar."
+  },
+  "sections": [
+   {
+    "__component": "website.hero-stay",
+    "title": "Book Hotels & Resorts",
+    "city": "Srinagar",
+    "area": "Jammu & Kashmir, India",
+    "placeholder": "City, area or hotel",
+    "room_note": "Deluxe / Family",
+    "places": [
+     {
+      "name": "Srinagar",
+      "area": "Jammu & Kashmir, India"
+     },
+     {
+      "name": "Pahalgam",
+      "area": "Jammu & Kashmir, India"
+     },
+     {
+      "name": "Gulmarg",
+      "area": "Jammu & Kashmir, India"
+     },
+     {
+      "name": "Sonamarg",
+      "area": "Jammu & Kashmir, India"
+     },
+     {
+      "name": "Darjeeling",
+      "area": "West Bengal, India"
+     },
+     {
+      "name": "Gangtok",
+      "area": "Sikkim, India"
+     }
+    ],
+    "results_url": "/hotel-list"
+   },
+   {
+    "__component": "website.featured-stay",
+    "kicker": "Our Own Property",
+    "heading": "Stay with Trip Quickly",
+    "badge": "Trip Quickly Exclusive",
+    "name": "Trip Quickly Habak Resort",
+    "stars": 3,
+    "location": "Hazratbal Road, Srinagar, Jammu & Kashmir",
+    "photos": [
+     "img:hotels/habak-resort-big-04.jpg",
+     "img:hotels/habak-resort-big-01.jpg",
+     "img:hotels/habak-resort-big-02.jpg",
+     "img:hotels/habak-resort-big-03.jpg"
+    ],
+    "rating": "4.5",
+    "rating_url": "https://www.google.com/maps/search/?api=1&query=Trip+Quickly+Habak+Resort+Srinagar",
+    "nearby": "Hazratbal Shrine\nDal Lake\nNigeen Lake\nUniversity of Kashmir",
+    "amenities": [
+     {
+      "icon": "ac",
+      "label": "AC Deluxe Rooms"
+     },
+     {
+      "icon": "wifi",
+      "label": "Free Wi-Fi"
+     },
+     {
+      "icon": "food",
+      "label": "Restaurant"
+     },
+     {
+      "icon": "parking",
+      "label": "Car Parking"
+     },
+     {
+      "icon": "users",
+      "label": "For 2 Adults"
+     }
+    ],
+    "old_price": 3200,
+    "price": 1800,
+    "tax": 216,
+    "details_url": "/hotel-detail",
+    "phone": "9547142736"
+   },
+   {
+    "__component": "website.stay-slider",
+    "heading": "Handpicked Hotels in Kashmir",
+    "stays": [
+     {
+      "name": "Curio’s",
+      "image": "img:hotels/hotel-curio-big-2.jpg",
+      "location": "Ex-Change Road, Srinagar",
+      "room": "AC Deluxe · For 2 Adults",
+      "amenities": "Restaurant\nWi-Fi\nParking",
+      "old_price": 2800,
+      "price": 2200,
+      "tax": 264,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "Best View",
+      "image": "img:hotels/hotel-best-view-big-2.jpg",
+      "location": "Near Jamia Masjid, Pahalgam",
+      "room": "AC Deluxe · For 2 Adults",
+      "amenities": "Restaurant\nWi-Fi",
+      "old_price": 3000,
+      "price": 2500,
+      "tax": 300,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "New Tourist Palace",
+      "image": "img:hotels/hotel-tpp-big-3.jpg",
+      "location": "Chandanwari Road, Pahalgam",
+      "room": "AC Deluxe · For 2 Adults",
+      "amenities": "Restaurant\nWi-Fi",
+      "old_price": 3000,
+      "price": 2400,
+      "tax": 288,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "Al-Mehar",
+      "image": "img:hotels/hotel-al-mehar-big-3.jpg",
+      "location": "Bishember Nagar Road, Srinagar",
+      "room": "AC Deluxe · For 2 Adults",
+      "amenities": "Restaurant\nWi-Fi\nParking",
+      "old_price": 3700,
+      "price": 3200,
+      "tax": 384,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "Triden",
+      "image": "img:hotels/hotel-triden-big-4.jpg",
+      "location": "Habbak Link Road, Srinagar",
+      "room": "AC Deluxe · For 2 Adults",
+      "amenities": "Restaurant\nWi-Fi\nParking",
+      "old_price": 3200,
+      "price": 2750,
+      "tax": 330,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "Green Mountain",
+      "image": "img:hotels/hotel-green-mountain-big-4.jpg",
+      "location": "Laripora, Pahalgam",
+      "room": "AC Deluxe · For 2 Adults",
+      "amenities": "Restaurant\nWi-Fi\nParking",
+      "old_price": 5400,
+      "price": 4900,
+      "tax": 588,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "Iceland",
+      "image": "img:hotels/hotel-iceland-big-4.jpg",
+      "location": "Golf Course Road, Pahalgam",
+      "room": "AC Deluxe · For 2 Adults",
+      "amenities": "Restaurant\nWi-Fi\nParking",
+      "old_price": 4000,
+      "price": 3500,
+      "tax": 420,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "Tourist Palace",
+      "image": "img:hotels/hotel-tourist-palace-big-4.jpg",
+      "location": "Near Bus Stand, Pahalgam",
+      "room": "AC Deluxe · For 2 Adults",
+      "amenities": "Restaurant\nWi-Fi",
+      "old_price": 4000,
+      "price": 3500,
+      "tax": 420,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "Sangam Palace",
+      "image": "img:hotels/hotel-sangam-palace-big-4.jpg",
+      "location": "Near Chandanwari Road, Pahalgam",
+      "room": "AC Deluxe · For 2 Adults",
+      "amenities": "Restaurant\nWi-Fi",
+      "old_price": 2500,
+      "price": 2000,
+      "tax": 240,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "Ibni Gani",
+      "image": "img:hotels/hotel-ibni-gani-big-3.jpg",
+      "location": "Near Dalgate Bridge, Srinagar",
+      "room": "AC Deluxe · For 2 Adults",
+      "amenities": "Lift\nRestaurant\nWi-Fi",
+      "old_price": 2400,
+      "price": 2000,
+      "tax": 240,
+      "url": "/hotel-detail"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "enquiry",
+  "title": "Enquiry",
+  "seo": {
+   "meta_title": "Enquiry | Trip Quickly",
+   "meta_description": "Send an enquiry to Trip Quickly for a tour, a hotel stay or anything else. Our travel expert will call you back."
+  },
+  "sections": [
+   {
+    "__component": "website.hero-enquiry",
+    "title": "Send Us an Enquiry",
+    "from_city": "Kolkata",
+    "from_area": "West Bengal, India",
+    "to_city": "Goa",
+    "to_area": "India",
+    "from_places": [
+     {
+      "name": "Kolkata",
+      "area": "West Bengal, India"
+     },
+     {
+      "name": "Siliguri",
+      "area": "West Bengal, India"
+     },
+     {
+      "name": "Guwahati",
+      "area": "Assam, India"
+     },
+     {
+      "name": "New Delhi",
+      "area": "Delhi, India"
+     },
+     {
+      "name": "Mumbai",
+      "area": "Maharashtra, India"
+     },
+     {
+      "name": "Bengaluru",
+      "area": "Karnataka, India"
+     }
+    ],
+    "to_places": [
+     {
+      "name": "Darjeeling",
+      "area": "West Bengal, India"
+     },
+     {
+      "name": "Gangtok",
+      "area": "Sikkim, India"
+     },
+     {
+      "name": "Kashmir",
+      "area": "Jammu & Kashmir, India"
+     },
+     {
+      "name": "Goa",
+      "area": "India"
+     },
+     {
+      "name": "Andaman",
+      "area": "India"
+     },
+     {
+      "name": "Thailand",
+      "area": "International"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "about-us",
+  "title": "About Us",
+  "seo": {
+   "meta_title": "About Us | Trip Quickly",
+   "meta_description": "About Trip Quickly - our mission, our vision, our team and our offices."
+  },
+  "sections": [
+   {
+    "__component": "website.page-banner",
+    "title": "About Us",
+    "image": "img:banner/about-banner-desk.jpg",
+    "mobile_image": "img:banner/about-banner-mobi.jpg"
+   },
+   {
+    "__component": "website.info-cards",
+    "cards": [
+     {
+      "icon": "target",
+      "title": "Our Mission",
+      "text": "To give the better experience our clients through an excellent service with personal specialized, using our local knowledge and with trips that are socially and environmentally friendly, to meet the wishes of our customers always exceeding their expectations. We believe that every traveler is unique, with different interests, preferences, and travel goals. We tailor our offerings to ensure that each trip is customized to the individual's desires, whether it's a family vacation, a romantic getaway, an adventure-packed journey, or a relaxing retreat."
+     },
+     {
+      "icon": "eye",
+      "title": "Our Vision",
+      "text": "Our vision is to provide exceptional travel experiences that create lifelong memories for our customers. By 2030 we will be the better travel company recognized nationally and internationally for always providing excellent customer service that is social and environmentally responsible and that will enable us to remain competitive in the market. By staying true to our vision, we aim to be the travel company of choice for discerning travelers who value exceptional service, unique experiences, and a commitment to sustainability."
+     }
+    ]
+   },
+   {
+    "__component": "website.counters",
+    "label": "Trip Quickly in numbers",
+    "items": [
+     {
+      "icon": "img:about/tour-completed-icon.png",
+      "number": 300,
+      "suffix": "+",
+      "label": "Tour Completed"
+     },
+     {
+      "icon": "img:about/happy-customer-icon.png",
+      "number": 5000,
+      "suffix": "+",
+      "label": "Happy Customer"
+     },
+     {
+      "icon": "img:about/awesome-place-icon.png",
+      "number": 100,
+      "suffix": "+",
+      "label": "Awesome Place"
+     },
+     {
+      "icon": "img:about/team-member-icon.png",
+      "number": 50,
+      "suffix": "+",
+      "label": "Team Member"
+     }
+    ]
+   },
+   {
+    "__component": "website.team",
+    "heading": "Our Member",
+    "people": [
+     {
+      "name": "Mr. Supriyo Das",
+      "role": "CEO & Managing Director",
+      "photo": "img:about/supriyo-das.png"
+     },
+     {
+      "name": "Mr. Satya Ranjan Das",
+      "role": "Director",
+      "photo": "img:about/satya-ranjan-das.png"
+     },
+     {
+      "name": "Mr. Sanu Lal",
+      "role": "Corporate Office Manager",
+      "photo": "img:about/sanu-lal.png"
+     },
+     {
+      "name": "Mr. Gour Das",
+      "role": "Digital Marketing Director",
+      "photo": "img:about/gour-das.png"
+     }
+    ]
+   },
+   {
+    "__component": "website.office-list",
+    "heading": "Our Offices",
+    "offices": [
+     {
+      "name": "Rajshahi",
+      "label": "Bangladesh",
+      "main": false
+     },
+     {
+      "name": "Dumdum",
+      "label": "Head Office",
+      "main": true
+     },
+     {
+      "name": "Raghunathganj",
+      "label": "Corporate Office",
+      "main": true
+     },
+     {
+      "name": "Behala",
+      "main": false
+     },
+     {
+      "name": "Barasat",
+      "main": false
+     },
+     {
+      "name": "Basirhat",
+      "main": false
+     },
+     {
+      "name": "Ranaghat",
+      "main": false
+     },
+     {
+      "name": "Asansol",
+      "main": false
+     },
+     {
+      "name": "Burdwan",
+      "main": false
+     },
+     {
+      "name": "Rampurhat",
+      "main": false
+     },
+     {
+      "name": "Berhampur",
+      "main": false
+     },
+     {
+      "name": "Kulti",
+      "main": false
+     },
+     {
+      "name": "Bolpur",
+      "main": false
+     }
+    ],
+    "button_label": "Know More",
+    "button_url": "/contact-us"
+   }
+  ]
+ },
+ {
+  "slug": "contact-us",
+  "title": "Contact Us",
+  "seo": {
+   "meta_title": "Contact Us | Trip Quickly",
+   "meta_description": "Contact Trip Quickly - send an enquiry or visit one of our offices in West Bengal and Bangladesh."
+  },
+  "sections": [
+   {
+    "__component": "website.page-banner",
+    "title": "Contact Us",
+    "image": "img:banner/contact-banner-desk.jpg",
+    "mobile_image": "img:banner/contact-banner-mobi.jpg"
+   },
+   {
+    "__component": "website.enquiry-form",
+    "heading": "Send Us an Enquiry",
+    "intro": "Fill in the form and our travel expert will call you back.",
+    "from_city": "Kolkata",
+    "from_area": "West Bengal, India",
+    "to_city": "Goa",
+    "to_area": "India",
+    "from_places": [
+     {
+      "name": "Kolkata",
+      "area": "West Bengal, India"
+     },
+     {
+      "name": "Siliguri",
+      "area": "West Bengal, India"
+     },
+     {
+      "name": "Guwahati",
+      "area": "Assam, India"
+     },
+     {
+      "name": "New Delhi",
+      "area": "Delhi, India"
+     },
+     {
+      "name": "Mumbai",
+      "area": "Maharashtra, India"
+     },
+     {
+      "name": "Bengaluru",
+      "area": "Karnataka, India"
+     }
+    ],
+    "to_places": [
+     {
+      "name": "Darjeeling",
+      "area": "West Bengal, India"
+     },
+     {
+      "name": "Gangtok",
+      "area": "Sikkim, India"
+     },
+     {
+      "name": "Kashmir",
+      "area": "Jammu & Kashmir, India"
+     },
+     {
+      "name": "Goa",
+      "area": "India"
+     },
+     {
+      "name": "Andaman",
+      "area": "India"
+     },
+     {
+      "name": "Thailand",
+      "area": "International"
+     }
+    ]
+   },
+   {
+    "__component": "website.office-directory",
+    "groups": [
+     {
+      "title": "National Office",
+      "layout": "Two large",
+      "offices": [
+       {
+        "name": "Dumdum",
+        "tag": "Head Office",
+        "tag_icon": "building",
+        "address": "Word 15, Harokali colony,\nDumdum, Kolkata 700074",
+        "phones": "9547142736 | Mr. Gour\n8116186261 | Mr. Suresh",
+        "email": "tripquickly12@gmail.com"
+       },
+       {
+        "name": "Raghunathganj",
+        "tag": "Corporate Office",
+        "tag_icon": "building",
+        "address": "Indirapally, Raghunathganj\nMurshidabad\nPin: 742225",
+        "phones": "8967401433 | Mr. Sanu\n9547142736 | Mr. Gour",
+        "email": "tripquickly12@gmail.com"
+       }
+      ]
+     },
+     {
+      "title": "Branch Office",
+      "layout": "Grid",
+      "offices": [
+       {
+        "name": "Berhampore",
+        "address": "Kadbeltala, Panchanantola, Landmark: Bajaj & TATA Showroom, Pin - 742102",
+        "phones": "8116186261",
+        "email": "tripquickly12@gmail.com"
+       },
+       {
+        "name": "Howrah",
+        "address": "19/6, Laxmi Narayan Chakraborty Lane, Howrah - 711101",
+        "phones": "8017189237",
+        "email": "tripquickly12@gmail.com"
+       },
+       {
+        "name": "Barasat",
+        "address": "Chapadali More,\nNear Pather Sathi Petrol pump,\nKolkata -700124",
+        "phones": "9674063448",
+        "email": "tripquickly12@gmail.com"
+       },
+       {
+        "name": "Behala",
+        "address": "43/13 Siddhi nath chattetjee Road, Manton, Landmark - Manton busstop, Behala, Pin - 700034",
+        "phones": "9830721818",
+        "email": "tripquickly12@gmail.com"
+       },
+       {
+        "name": "Basirhat",
+        "address": "Basirhat chowmatha, R.N road, Basirhat",
+        "phones": "8373058627",
+        "email": "tripquickly12@gmail.com"
+       },
+       {
+        "name": "Ranaghat",
+        "address": "Near Malancha school, Ranaghat, Nadia 741201",
+        "phones": "9547142736",
+        "email": "tripquickly12@gmail.com"
+       },
+       {
+        "name": "Asansol",
+        "address": "Barafkal more, S.B gorai Road,\nopp. More super market,\nAsansol 713301",
+        "phones": "9547142736\n9382079705",
+        "email": "tripquickly12@gmail.com"
+       },
+       {
+        "name": "Rampurhat",
+        "address": "M.N.K. Road, Bharsala Para,\nRampurhat, Birbhum, Pin - 731224",
+        "phones": "9474025173",
+        "email": "tripquickly12@gmail.com"
+       },
+       {
+        "name": "Kulti",
+        "address": "Kulti Thana more, Kulti,\nPaschim Burdwan, Pin - 713343",
+        "phones": "8906672704",
+        "email": "tripquickly12@gmail.com"
+       }
+      ]
+     },
+     {
+      "title": "International Office",
+      "layout": "Single",
+      "offices": [
+       {
+        "name": "Rajshahi",
+        "tag": "Bangladesh",
+        "tag_icon": "globe",
+        "address": "Rozi super market (1st floor), Station bazar, Natore, Rajshahi, Bangladesh",
+        "phones": "+880 1911-694826",
+        "email": "tripquickly12@gmail.com"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "gallery",
+  "title": "Gallery",
+  "seo": {
+   "meta_title": "Gallery | Trip Quickly",
+   "meta_description": "Photos and videos from Trip Quickly - office openings, tourist meets and tours."
+  },
+  "sections": [
+   {
+    "__component": "website.page-banner",
+    "title": "Gallery",
+    "image": "img:banner/gallery-banner-desk.jpg",
+    "mobile_image": "img:banner/gallery-banner-mobi.jpg"
+   },
+   {
+    "__component": "website.gallery",
+    "intro": "Moments from our office openings, tourist meets and tours.",
+    "albums": [
+     {
+      "title": "Inauguration of Berhampore Office",
+      "cover": "img:gallery/inau-berhampore-office-thumb.jpg",
+      "photos": [
+       "img:gallery/inau-berhampore-office-01.jpg",
+       "img:gallery/inau-berhampore-office-02.jpg",
+       "img:gallery/inau-berhampore-office-03.jpg"
+      ]
+     },
+     {
+      "title": "Tourist Meet, Asansol",
+      "date": "2024",
+      "cover": "img:gallery/asansole-meet-thumb.jpg",
+      "photos": [
+       "img:gallery/asansole-meet-01.jpg",
+       "img:gallery/asansole-meet-02.jpg",
+       "img:gallery/asansole-meet-03.jpg",
+       "img:gallery/asansole-meet-04.jpg",
+       "img:gallery/asansole-meet-05.jpg"
+      ]
+     },
+     {
+      "title": "Inauguration of Bolpur Office",
+      "cover": "img:gallery/inau-bolpur-office-thumb.jpg",
+      "photos": [
+       "img:gallery/inau-bolpur-office-01.jpg"
+      ]
+     },
+     {
+      "title": "Celebration of Completing 5 Years",
+      "date": "2022",
+      "cover": "img:gallery/cele-5y-rmg-office-thumb.jpg",
+      "photos": [
+       "img:gallery/cele-5y-rmg-office-01.jpg",
+       "img:gallery/cele-5y-rmg-office-02.jpg",
+       "img:gallery/cele-5y-rmg-office-03.jpg",
+       "img:gallery/cele-5y-rmg-office-04.jpg",
+       "img:gallery/cele-5y-rmg-office-05.jpg"
+      ]
+     },
+     {
+      "title": "Inauguration of Ranaghat Office",
+      "date": "10 April 2024",
+      "cover": "img:gallery/inau-ranaghat-office-thumb.jpg",
+      "photos": [
+       "img:gallery/inau-ranaghat-office-01.jpg",
+       "img:gallery/inau-ranaghat-office-02.jpg",
+       "img:gallery/inau-ranaghat-office-03.jpg"
+      ]
+     },
+     {
+      "title": "Inauguration of Behala Office",
+      "date": "11 February 2024",
+      "cover": "img:gallery/inau-behala-office-thumb.jpg",
+      "photos": [
+       "img:gallery/inau-behala-office-01.jpg",
+       "img:gallery/inau-behala-office-02.jpg",
+       "img:gallery/inau-behala-office-03.jpg"
+      ]
+     },
+     {
+      "title": "Inauguration of Bangladesh Office",
+      "date": "26 April 2023",
+      "cover": "img:gallery/inau-bangladesh-office-thumb.jpg",
+      "photos": [
+       "img:gallery/inau-bangladesh-office-01.jpg",
+       "img:gallery/inau-bangladesh-office-02.jpg",
+       "img:gallery/inau-bangladesh-office-03.jpg",
+       "img:gallery/inau-bangladesh-office-04.jpg",
+       "img:gallery/inau-bangladesh-office-05.jpg"
+      ]
+     },
+     {
+      "title": "Inauguration of Basirhat Office",
+      "date": "26 November 2022",
+      "cover": "img:gallery/inau-basirhat-office-thumb.jpg",
+      "photos": [
+       "img:gallery/inau-basirhat-office-01.jpg",
+       "img:gallery/inau-basirhat-office-02.jpg",
+       "img:gallery/inau-basirhat-office-03.jpg",
+       "img:gallery/inau-basirhat-office-04.jpg"
+      ]
+     },
+     {
+      "title": "Inauguration of Asansol Office",
+      "date": "21 March 2022",
+      "cover": "img:gallery/inau-asansol-office-thumb.jpg",
+      "photos": [
+       "img:gallery/inau-asansol-office-01.jpg",
+       "img:gallery/inau-asansol-office-02.jpg",
+       "img:gallery/inau-asansol-office-03.jpg"
+      ]
+     },
+     {
+      "title": "Inauguration of Rampurhat Office",
+      "date": "3 July 2022",
+      "cover": "img:gallery/inau-rampurhat-office-thumb.jpg",
+      "photos": [
+       "img:gallery/inau-rampurhat-office-01.jpg",
+       "img:gallery/inau-rampurhat-office-02.jpg",
+       "img:gallery/inau-rampurhat-office-03.jpg"
+      ]
+     }
+    ],
+    "videos": [
+     {
+      "title": "পুরীর বাজেটে রাম মন্দির ও সাথে বারাণসী দর্শন",
+      "subtitle": "Ram Mandir & Varanasi tour · YouTube",
+      "source": "youtube",
+      "embed_url": "https://www.youtube.com/embed/duA51CjF7YU",
+      "cover": "img:gallery/ram-mandir-video-thumb.jpg"
+     },
+     {
+      "title": "Sundarban Ilish Utsav 2023",
+      "subtitle": "Facebook",
+      "source": "facebook",
+      "embed_url": "https://www.facebook.com/plugins/post.php?href=https%3A%2F%2Fwww.facebook.com%2Fpermalink.php%3Fstory_fbid%3Dpfbid02kBba3zV6SHy6aJZWoztJs9ah6ny6eX1xYeBEqDmRbDe2hhXXfP9knjdD8BWMxb3Ml%26id%3D100006524021399&show_text=true&width=500",
+      "cover": "img:gallery/ilish-utsav-2023-thumb.jpg"
+     },
+     {
+      "title": "Tour Cancellation Policy",
+      "subtitle": "YouTube",
+      "source": "youtube",
+      "embed_url": "https://www.youtube.com/embed/4YxBLmoZDlg",
+      "cover": "img:gallery/cancellation-video-thumb.jpg"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "holiday-packages",
+  "title": "Holiday Packages",
+  "seo": {
+   "meta_title": "Goa Packages | Trip Quickly"
+  },
+  "sections": [
+   {
+    "__component": "website.holiday-search",
+    "title": "Goa Packages",
+    "subtitle": "Explore an amazing tour",
+    "background": "img:holiday-main-banner.jpg",
+    "from_city": "Kolkata",
+    "to_city": "Goa"
+   },
+   {
+    "__component": "website.category-bar",
+    "categories": [
+     {
+      "label": "Budget Weekend Tour",
+      "icon": "img:icon-budget-tour-ip.png",
+      "url": "#"
+     },
+     {
+      "label": "Honeymoon",
+      "icon": "img:icon-honeymoon-ip.png",
+      "url": "#"
+     },
+     {
+      "label": "Group Tour",
+      "icon": "img:icon-group-tour-ip.png",
+      "url": "#"
+     },
+     {
+      "label": "International Tour",
+      "icon": "img:icon-int-tour-ip.png",
+      "url": "#"
+     }
+    ]
+   },
+   {
+    "__component": "website.tour-list",
+    "tours": [
+     {
+      "title": "Goa",
+      "image": "img:tour-list-thumb.jpg",
+      "premium": true,
+      "days": 8,
+      "nights": 7,
+      "stays": "South Goa | 4N\nNorth Goa | 3N\nNorth Goa North | 3N\nNorth Goa | 3N\nNorth Goa | 3N",
+      "includes": "AC Hotel\nTrain Tickets\nFood\nCar",
+      "highlights": "DJ Cruise party\nDolphin Show\nBaga beach",
+      "old_price": 28589,
+      "price": 25990,
+      "discount": "10% OFF",
+      "url": "/tour-detail"
+     },
+     {
+      "title": "Goa",
+      "image": "img:tour-list-thumb.jpg",
+      "premium": false,
+      "days": 8,
+      "nights": 7,
+      "stays": "South Goa | 4N\nNorth Goa | 3N",
+      "includes": "AC Hotel\nTrain Tickets\nFood\nCar",
+      "highlights": "DJ Cruise party\nDolphin Show\nBaga beach",
+      "old_price": 28589,
+      "price": 25990,
+      "discount": "10% OFF",
+      "url": "/tour-detail"
+     },
+     {
+      "title": "Goa",
+      "image": "img:tour-list-thumb.jpg",
+      "premium": true,
+      "days": 8,
+      "nights": 7,
+      "stays": "South Goa | 4N\nNorth Goa | 3N",
+      "includes": "AC Hotel\nTrain Tickets\nFood\nCar",
+      "highlights": "DJ Cruise party\nDolphin Show\nBaga beach",
+      "old_price": 28589,
+      "price": 25990,
+      "discount": "10% OFF",
+      "url": "/tour-detail"
+     },
+     {
+      "title": "Goa",
+      "image": "img:tour-list-thumb.jpg",
+      "premium": false,
+      "days": 8,
+      "nights": 7,
+      "stays": "South Goa | 4N\nNorth Goa | 3N",
+      "includes": "AC Hotel\nTrain Tickets\nFood\nCar",
+      "highlights": "DJ Cruise party\nDolphin Show\nBaga beach",
+      "old_price": 28589,
+      "price": 25990,
+      "discount": "10% OFF",
+      "url": "/tour-detail"
+     }
+    ],
+    "star_counts": "0 | 2 | 0 | 8",
+    "transport_counts": "0 | 2",
+    "offer_image": "img:tour-list-offer-thumb.jpg",
+    "offer_text": "Explore our Puja offer - get up to 10% off",
+    "offer_url": "#"
+   }
+  ]
+ },
+ {
+  "slug": "tour-detail",
+  "title": "Spiti Valley Tour",
+  "seo": {
+   "meta_title": "Spiti Valley Tour | Trip Quickly"
+  },
+  "sections": [
+   {
+    "__component": "website.tour-detail",
+    "title": "Spiti Valley",
+    "days": 12,
+    "nights": 11,
+    "stays": "Shimla | 2 Night\nSangla | 2 Night\nKaja | 2 Night\nSarahan | 1 Night\nKalpa | 1 Night",
+    "image": "img:tour-detail-banner.jpg",
+    "image_text": "Spiti Valley - mountains and river",
+    "old_price": 28589,
+    "price": 25990,
+    "discount": "10% OFF",
+    "book_url": "#",
+    "itinerary": [
+     {
+      "title": "Kolkata to Bikaner",
+      "text": "Pick up from Howrah station then going to Bikaner.",
+      "includes": "Train Ticket",
+      "excludes": "Train Food"
+     },
+     {
+      "title": "In the Train",
+      "text": "Next day we continue the train journey.",
+      "excludes": "Train Food"
+     },
+     {
+      "title": "Bikaner to Shimla by road",
+      "text": "On arrival you will be welcomed by our representative and transfer to Shimla by road. Afternoon reach Shimla, dinner and overnight at hotel.",
+      "includes": "Car\nHotel"
+     },
+     {
+      "title": "Shimla to Sarahan",
+      "text": "Shimla - Sarahan / Rampur. Today, drive towards Sarahan, on the way you can visit Rampur Market. Evening reach Sarahan, check in to pre booked hotel. Overnight at the hotel.",
+      "includes": "Car\nHotel",
+      "sightseeing": "Rampur Market"
+     },
+     {
+      "title": "Sarahan to Sangla",
+      "text": "Morning visit the famous Bhimakali Temple. After breakfast drive to Sangla along the Baspa river. Check in to hotel, evening free for leisure. Overnight at Sangla.",
+      "includes": "Car\nHotel\nBreakfast\nDinner",
+      "sightseeing": "Bhimakali Temple"
+     },
+     {
+      "title": "Sangla - Chitkul excursion",
+      "text": "Day trip to Chitkul, the last inhabited village near the Indo-Tibet border. Enjoy the Baspa river side and come back to Sangla. Overnight at Sangla.",
+      "includes": "Car\nHotel\nBreakfast\nDinner",
+      "sightseeing": "Chitkul Village\nBaspa River",
+      "activities": "Village Walk"
+     },
+     {
+      "title": "Sangla to Kalpa",
+      "text": "Drive to Kalpa, facing the Kinner Kailash range. Afternoon visit Roghi village and Suicide Point. Overnight at Kalpa.",
+      "includes": "Car\nHotel\nBreakfast\nDinner",
+      "sightseeing": "Roghi Village\nSuicide Point"
+     },
+     {
+      "title": "Kalpa to Kaja via Nako & Tabo",
+      "text": "Early morning drive to Kaja. On the way visit Nako Lake and the 1000 year old Tabo Monastery. Evening reach Kaja. Overnight at Kaja.",
+      "includes": "Car\nHotel\nBreakfast\nDinner",
+      "excludes": "Monastery Entry Fee",
+      "sightseeing": "Nako Lake\nTabo Monastery"
+     },
+     {
+      "title": "Kaja local sightseeing",
+      "text": "Full day local tour - Key Monastery, Kibber, Langza Buddha statue and Hikkim, home of the world's highest post office. Overnight at Kaja.",
+      "includes": "Car\nHotel\nBreakfast\nDinner",
+      "sightseeing": "Key Monastery\nKibber\nLangza\nHikkim",
+      "activities": "Post a card from Hikkim\nFossil hunting at Langza"
+     },
+     {
+      "title": "Kaja to Shimla",
+      "text": "Long drive back to Shimla via Kunzum Pass. Evening free to walk on the Mall Road. Overnight at Shimla.",
+      "includes": "Car\nHotel\nBreakfast\nDinner",
+      "sightseeing": "Kunzum Pass\nMall Road"
+     },
+     {
+      "title": "Shimla to Kalka by toy train",
+      "text": "Enjoy the heritage toy train ride from Shimla to Kalka. Board the train for Kolkata from Kalka.",
+      "includes": "Toy Train Ticket\nTrain Ticket",
+      "excludes": "Train Food",
+      "activities": "Toy Train Ride"
+     },
+     {
+      "title": "Arrival at Kolkata",
+      "text": "Reach Howrah station with lots of sweet memories. Tour ends.",
+      "excludes": "Train Food"
+     }
+    ],
+    "inclusion_note": "Here is what your package price covers and what it does not. Anything not listed under Include is to be paid by the guest directly.",
+    "includes": "Accommodation on twin sharing basis in hotels / homestays\nDaily breakfast & dinner (MAP plan)\nAll transfers & sightseeing by private vehicle\nInner Line Permit for Spiti\nDriver allowance, toll tax & parking\nTrain ticket Kolkata - Kalka - Kolkata (Sleeper class)\nToy train ticket Shimla to Kalka",
+    "excludes": "Lunch and food during the train journey\nFlight & AC train ticket charges\nEntry fees at monuments & monasteries\nAdventure activity charges\nPersonal expenses like laundry, phone calls & tips\nTravel insurance\nAnything not mentioned under Include",
+    "policies": [
+     {
+      "title": "Payment Policy",
+      "rules": "1st Payment: | At the time of booking 25% amount (Flight & AC Train ticket charges extra).\n2nd Payment: | Before 60 days (2 months) 25% amount (Total 50% payment done).\n3rd Payment: | Before 30 days (1 month) 25% amount (Total 75% payment done).\n4th Payment: | Before 7 days 25% amount (Full payment)."
+     },
+     {
+      "title": "Cancellation Policy",
+      "rules": "Before 30 days cancellation charge 0% (Train & Flight ticket cancellation charge applicable).\nBefore 16-30 days cancellation charge 25%.\nBefore 8-15 days cancellation charge 50%.\nBefore 4-7 days cancellation charge 75%.\nBefore 3 days cancellation charge 100%."
+     }
+    ],
+    "highlight_note": "Every trip has a few moments that make it truly memorable. Here are the best experiences and activities included in this tour, so you know exactly what to look forward to.",
+    "highlights": "Heritage toy train ride from Shimla to Kalka\nRopeway ride\nBungee jumping (optional)\nRiver side walk at Chitkul, the last village\nKey Monastery & Tabo Monastery\nWorld's highest post office at Hikkim\nFossil hunting at Langza\nCrossing the Kunzum Pass",
+    "support_phones": "9547142736\n8967401433"
+   },
+   {
+    "__component": "website.similar-tours",
+    "heading": "Similar Tour",
+    "tours": [
+     {
+      "title": "Ladakh",
+      "image": "img:tour-list-thumb.jpg",
+      "premium": true,
+      "days": 7,
+      "nights": 6,
+      "stays": "Leh | 3N\nNubra | 2N\nPangong | 1N",
+      "includes": "Hotel\nFlight\nFood\nCar",
+      "highlights": "Khardung La\nPangong Lake\nCamel Safari",
+      "old_price": 38999,
+      "price": 35099,
+      "url": "/tour-detail"
+     },
+     {
+      "title": "Manali",
+      "image": "img:tour-list-thumb.jpg",
+      "premium": false,
+      "days": 6,
+      "nights": 5,
+      "stays": "Shimla | 2N\nManali | 3N",
+      "includes": "AC Hotel\nTrain Tickets\nFood\nCar",
+      "highlights": "Solang Valley\nRohtang Pass\nToy Train",
+      "old_price": 24499,
+      "price": 21559,
+      "url": "/tour-detail"
+     },
+     {
+      "title": "Kashmir",
+      "image": "img:tour-list-thumb.jpg",
+      "premium": true,
+      "days": 7,
+      "nights": 6,
+      "stays": "Srinagar | 3N\nGulmarg | 1N\nPahalgam | 2N",
+      "includes": "Houseboat\nHotel\nFood\nCar",
+      "highlights": "Shikara Ride\nGondola Ride\nBetaab Valley",
+      "old_price": 32999,
+      "price": 29699,
+      "url": "/tour-detail"
+     },
+     {
+      "title": "Kinnaur",
+      "image": "img:tour-list-thumb.jpg",
+      "premium": false,
+      "days": 6,
+      "nights": 5,
+      "stays": "Sarahan | 1N\nSangla | 2N\nKalpa | 2N",
+      "includes": "Hotel\nFood\nCar",
+      "highlights": "Chitkul Village\nBhimakali Temple",
+      "old_price": 22999,
+      "price": 21159,
+      "url": "/tour-detail"
+     },
+     {
+      "title": "Sikkim",
+      "image": "img:tour-list-thumb.jpg",
+      "premium": false,
+      "days": 7,
+      "nights": 6,
+      "stays": "Gangtok | 3N\nLachung | 1N\nPelling | 2N",
+      "includes": "Hotel\nTrain Tickets\nFood\nCar",
+      "highlights": "Yumthang Valley\nTsomgo Lake\nRopeway",
+      "old_price": 26499,
+      "price": 23849,
+      "url": "/tour-detail"
+     },
+     {
+      "title": "Darjeeling",
+      "image": "img:tour-list-thumb.jpg",
+      "premium": true,
+      "days": 5,
+      "nights": 4,
+      "stays": "Darjeeling | 3N\nMirik | 1N",
+      "includes": "Hotel\nFood\nCar",
+      "highlights": "Tiger Hill\nToy Train Ride\nMirik Lake",
+      "old_price": 16999,
+      "price": 15299,
+      "url": "/tour-detail"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "hotel-list",
+  "title": "Hotel Search Results",
+  "seo": {
+   "meta_title": "Hotels in Goa | Trip Quickly"
+  },
+  "sections": [
+   {
+    "__component": "website.hotel-search",
+    "title": "Hotels in",
+    "subtitle": "Handpicked stays at the best price",
+    "background": "img:holiday-main-banner.jpg",
+    "city": "Goa",
+    "results_url": "/hotel-list"
+   },
+   {
+    "__component": "website.hotel-list",
+    "city": "Goa",
+    "min_price": 1500,
+    "max_price": 10000,
+    "hotels": [
+     {
+      "name": "Sea Breeze Beach Resort",
+      "stars": 5,
+      "location": "Candolim, North Goa",
+      "nearby": "Candolim Beach 0.3 km\nFort Aguada 3 km",
+      "photos": [
+       "img:hotels/hotel-curio-big-2.jpg",
+       "img:hotels/hotel-best-view-big-2.jpg",
+       "img:hotels/hotel-tpp-big-3.jpg",
+       "img:hotels/hotel-al-mehar-big-3.jpg"
+      ],
+      "amenities": "Swimming Pool\nWi-Fi\nRestaurant\nRoom Service\nParking",
+      "rating": "4.6",
+      "reviews": 2140,
+      "old_price": 9800,
+      "price": 7450,
+      "tax": 894,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "Palm Grove Cottages",
+      "stars": 3,
+      "location": "Benaulim, South Goa",
+      "nearby": "Benaulim Beach 0.5 km\nColva Beach 2 km",
+      "photos": [
+       "img:hotels/hotel-best-view-big-2.jpg",
+       "img:hotels/hotel-ibni-gani-big-3.jpg",
+       "img:hotels/hotel-triden-big-4.jpg",
+       "img:hotels/hotel-green-mountain-big-4.jpg"
+      ],
+      "amenities": "Wi-Fi\nRestaurant\nParking",
+      "rating": "4.2",
+      "reviews": 860,
+      "old_price": 3600,
+      "price": 2850,
+      "tax": 342,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "Calangute Bay Inn",
+      "stars": 3,
+      "location": "Calangute, North Goa",
+      "nearby": "Calangute Beach 0.2 km\nBaga Beach 1.5 km",
+      "photos": [
+       "img:hotels/hotel-tpp-big-3.jpg",
+       "img:hotels/hotel-sangam-palace-big-4.jpg",
+       "img:hotels/hotel-iceland-big-4.jpg",
+       "img:hotels/hotel-tourist-palace-big-4.jpg"
+      ],
+      "amenities": "Swimming Pool\nWi-Fi\nRestaurant\nRoom Service\nParking",
+      "rating": "4.0",
+      "reviews": 1320,
+      "old_price": 4200,
+      "price": 3400,
+      "tax": 408,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "Fort View Heritage",
+      "stars": 4,
+      "location": "Panaji, North Goa",
+      "nearby": "Fontainhas 0.8 km\nMiramar Beach 1 km",
+      "photos": [
+       "img:hotels/hotel-al-mehar-big-3.jpg",
+       "img:hotels/habak-resort-big-01.jpg",
+       "img:hotels/habak-resort-big-02.jpg",
+       "img:hotels/habak-resort-big-03.jpg"
+      ],
+      "amenities": "Wi-Fi\nRestaurant\nRoom Service\nParking",
+      "rating": "4.4",
+      "reviews": 980,
+      "old_price": 6500,
+      "price": 5200,
+      "tax": 624,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "Baga Sunset Hotel",
+      "stars": 2,
+      "location": "Baga, North Goa",
+      "nearby": "Baga Beach 0.4 km\nCalangute Market 2 km",
+      "photos": [
+       "img:hotels/hotel-ibni-gani-big-3.jpg",
+       "img:hotels/hotel-curio-big-2.jpg",
+       "img:hotels/hotel-best-view-big-2.jpg",
+       "img:hotels/hotel-tpp-big-3.jpg"
+      ],
+      "amenities": "Wi-Fi\nParking",
+      "rating": "3.6",
+      "reviews": 540,
+      "old_price": 2200,
+      "price": 1650,
+      "tax": 198,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "Anjuna Cliff Resort",
+      "stars": 4,
+      "location": "Anjuna, North Goa",
+      "nearby": "Anjuna Beach 0.3 km\nAnjuna Flea Market 1 km",
+      "photos": [
+       "img:hotels/hotel-triden-big-4.jpg",
+       "img:hotels/hotel-al-mehar-big-3.jpg",
+       "img:hotels/hotel-ibni-gani-big-3.jpg",
+       "img:hotels/hotel-green-mountain-big-4.jpg"
+      ],
+      "amenities": "Swimming Pool\nWi-Fi\nRestaurant\nRoom Service",
+      "rating": "4.3",
+      "reviews": 1050,
+      "old_price": 5800,
+      "price": 4600,
+      "tax": 552,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "Royal Palms Resort",
+      "stars": 5,
+      "location": "Cavelossim, South Goa",
+      "nearby": "Cavelossim Beach 0.2 km\nMobor Beach 1.5 km",
+      "photos": [
+       "img:hotels/hotel-green-mountain-big-4.jpg",
+       "img:hotels/hotel-sangam-palace-big-4.jpg",
+       "img:hotels/hotel-iceland-big-4.jpg",
+       "img:hotels/hotel-tourist-palace-big-4.jpg"
+      ],
+      "amenities": "Swimming Pool\nWi-Fi\nRestaurant\nRoom Service\nParking",
+      "rating": "4.7",
+      "reviews": 3210,
+      "old_price": 12000,
+      "price": 9500,
+      "tax": 1140,
+      "url": "/hotel-detail"
+     },
+     {
+      "name": "Colva Residency",
+      "stars": 3,
+      "location": "Colva, South Goa",
+      "nearby": "Colva Beach 0.4 km\nMargao 6 km",
+      "photos": [
+       "img:hotels/hotel-sangam-palace-big-4.jpg",
+       "img:hotels/habak-resort-big-01.jpg",
+       "img:hotels/habak-resort-big-02.jpg",
+       "img:hotels/habak-resort-big-03.jpg"
+      ],
+      "amenities": "Wi-Fi\nRestaurant\nRoom Service\nParking",
+      "rating": "3.9",
+      "reviews": 720,
+      "old_price": 3000,
+      "price": 2500,
+      "tax": 300,
+      "url": "/hotel-detail"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "hotel-detail",
+  "title": "Calangute Bay Inn",
+  "seo": {
+   "meta_title": "Calangute Bay Inn, Goa | Trip Quickly"
+  },
+  "sections": [
+   {
+    "__component": "website.hotel-detail",
+    "name": "Calangute Bay Inn",
+    "stars": 3,
+    "address": "Calangute–Baga Road, Calangute, North Goa, Goa 403516",
+    "nearby": "Calangute Beach | 0.2 km\nBaga Beach | 1.5 km\nCandolim Beach | 3 km\nFort Aguada | 7 km",
+    "photos": [
+     {
+      "image": "img:hotels/hotel-tpp-big-3.jpg",
+      "caption": "Calangute Bay Inn lobby"
+     },
+     {
+      "image": "img:hotels/hotel-iceland-big-4.jpg",
+      "caption": "Deluxe room"
+     },
+     {
+      "image": "img:hotels/hotel-tourist-palace-big-4.jpg",
+      "caption": "Super deluxe room"
+     },
+     {
+      "image": "img:hotels/habak-resort-big-01.jpg",
+      "caption": "Hotel building"
+     },
+     {
+      "image": "img:hotels/habak-resort-big-02.jpg",
+      "caption": "Suite room"
+     },
+     {
+      "image": "img:hotels/habak-resort-big-03.jpg",
+      "caption": "Bathroom"
+     }
+    ],
+    "rooms": [
+     {
+      "name": "Deluxe Room",
+      "anchor": "deluxe",
+      "cooling": "Non-AC",
+      "breakfast": false,
+      "facilities": "King size bed\nRoom Service\nFree Wi-Fi\nCar Parking",
+      "old_price": 4200,
+      "price": 3400,
+      "tax": 408,
+      "url": "#"
+     },
+     {
+      "name": "Deluxe Room",
+      "anchor": "deluxe-ac",
+      "cooling": "AC",
+      "breakfast": true,
+      "facilities": "King size bed\nRoom Service\nPool View\nFree Wi-Fi\nCar Parking",
+      "old_price": 5100,
+      "price": 4200,
+      "tax": 504,
+      "url": "#"
+     },
+     {
+      "name": "Super Deluxe Room",
+      "anchor": "super-deluxe",
+      "cooling": "AC",
+      "breakfast": false,
+      "facilities": "King size bed\nRoom Service\nPool View\nFree Wi-Fi\nCar Parking",
+      "old_price": 5900,
+      "price": 4900,
+      "tax": 588,
+      "url": "#"
+     },
+     {
+      "name": "Suite Room",
+      "anchor": "suite",
+      "cooling": "AC",
+      "breakfast": true,
+      "facilities": "King size bed & Single bed\nRoom Service\nPool View\nFree Wi-Fi\nCar Parking\nBathroom Kit",
+      "old_price": 8200,
+      "price": 6800,
+      "tax": 816,
+      "url": "#"
+     }
+    ],
+    "amenities": [
+     {
+      "icon": "pool",
+      "label": "Swimming Pool"
+     },
+     {
+      "icon": "food",
+      "label": "Restaurant"
+     },
+     {
+      "icon": "wifi",
+      "label": "Free Wi-Fi"
+     },
+     {
+      "icon": "laundry",
+      "label": "Laundry"
+     },
+     {
+      "icon": "parking",
+      "label": "Parking"
+     },
+     {
+      "icon": "ac",
+      "label": "AC Room"
+     },
+     {
+      "icon": "bell",
+      "label": "Room Service"
+     }
+    ],
+    "map_query": "Calangute, Goa",
+    "policies": [
+     {
+      "title": "Payment Policy",
+      "rules": "1st Payment: | At the time of booking 25% amount (Flight & AC Train ticket charges extra).\n2nd Payment: | Before 60 days (2 months) 25% amount (Total 50% payment done).\n3rd Payment: | Before 30 days (1 month) 25% amount (Total 75% payment done).\n4th Payment: | Before 7 days 25% amount (Full payment)."
+     }
+    ],
+    "old_price": 4200,
+    "price": 3400,
+    "tax": 408,
+    "price_room": "Deluxe Room",
+    "rating": "4.0",
+    "support_phones": "9547142736\n8967401433"
+   }
+  ]
+ },
+ {
+  "slug": "my-trips",
+  "title": "My Trips",
+  "seo": {
+   "meta_title": "My Trips | Trip Quickly",
+   "meta_description": "Your Trip Quickly Holiday Package and Hotel bookings, part payments and invoices."
+  },
+  "sections": [
+   {
+    "__component": "website.account-trips",
+    "title": "My Trips",
+    "intro": "Your Holiday Package and Hotel bookings. Pay the next part payment, download invoices or cancel a booking."
+   }
+  ]
+ },
+ {
+  "slug": "profile",
+  "title": "My Profile",
+  "seo": {
+   "meta_title": "My Profile | Trip Quickly",
+   "meta_description": "Manage your Trip Quickly profile: name, gender, date of birth and email."
+  },
+  "sections": [
+   {
+    "__component": "website.account-profile",
+    "title": "My Profile",
+    "intro": "Add or update your personal details."
+   }
+  ]
+ },
+ {
+  "slug": "tq-coin",
+  "title": "My TQ Coin",
+  "seo": {
+   "meta_title": "My TQ Coin | Trip Quickly",
+   "meta_description": "Your Trip Quickly wallet: TQ Coin balance and credit / debit history."
+  },
+  "sections": [
+   {
+    "__component": "website.account-coins",
+    "title": "My TQ Coin",
+    "intro": "Your Trip Quickly wallet. Use your coins when you book a Holiday Package or Hotel.",
+    "earn_title": "How to earn TQ Coin",
+    "earn_intro": "Coins are added to your wallet automatically.",
+    "earn_items": [
+     {
+      "icon": "img:refer-icon.png",
+      "title": "Refer a Friend",
+      "text": "When your friend joins with your referral code, you both get TQ Coins.",
+      "link_label": "Get your referral code →",
+      "url": "/refer-a-friend"
+     },
+     {
+      "icon": "img:my-tour.png",
+      "title": "Booking cancellation",
+      "text": "If you cancel a booked tour or hotel, the amount you paid is credited to your wallet as TQ Coin.",
+      "link_label": "Go to My Trips →",
+      "url": "/my-trips"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "refer-a-friend",
+  "title": "Refer a Friend",
+  "seo": {
+   "meta_title": "Refer a Friend | Trip Quickly",
+   "meta_description": "Share your Trip Quickly referral code and earn TQ Coins."
+  },
+  "sections": [
+   {
+    "__component": "website.account-refer",
+    "title": "Refer a Friend",
+    "intro": "Invite friends to Trip Quickly. When they join with your code, you both get TQ Coins.",
+    "hero_title": "Share your code, earn TQ Coins",
+    "reward": 200,
+    "steps_title": "How it works",
+    "steps_intro": "Three simple steps.",
+    "steps": [
+     {
+      "title": "Share your link or code",
+      "text": "Send it to friends and family on WhatsApp, Facebook, Telegram or email."
+     },
+     {
+      "title": "Your friend joins",
+      "text": "They log in with their mobile number and use your referral code."
+     },
+     {
+      "title": "You both get TQ Coins",
+      "text": "Coins are added to both wallets. Use them on your next Holiday Package or Hotel booking."
+     }
+    ],
+    "terms": "Referral coins are given once per new user. Trip Quickly may change or end the referral offer at any time."
+   }
+  ]
+ }
+]

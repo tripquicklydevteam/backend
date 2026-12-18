@@ -1,0 +1,18 @@
+<%- include('head') %>
+<body>
+<%- include('env-banner') %>
+<div class="auth">
+  <section class="auth-art" aria-hidden="true">
+    <div class="grid-deco"></div>
+    <div class="brand"><%- include('brand-mark') %><span class="brand-name"><%= locals.brand ? brand.name : 'Trip Quickly' %><small><%= locals.brand ? brand.tagline : '' %></small></span></div>
+    <div>
+      <h2>Every destination, package and story — one place.</h2>
+      <p>Model content visually, publish through versioned APIs and keep every change audited.</p>
+    </div>
+    <div class="subtle" style="color:rgba(255,255,255,.55)">© <%= new Date().getFullYear() %> <%= locals.brand ? brand.name : 'Trip Quickly' %></div>
+  </section>
+  <section class="auth-panel">
+    <div class="auth-card">
+      <% (locals.flash || []).forEach((f) => { %>
+        <div class="alert alert-<%= f.type === 'error' ? 'error' : f.type %>"><%= f.message %></div>
+      <% }) %>

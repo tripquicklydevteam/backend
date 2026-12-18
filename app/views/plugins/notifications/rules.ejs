@@ -1,0 +1,23 @@
+<% locals.crumbs = [{ label: 'Email & SMS', url: '/admin/plugins/notifications' }, { label: 'Rules' }]; const NB = '/admin/plugins/notifications'; const et = new Map(emailTemplates.map((t) => [t.id, t])); const st = new Map(smsTemplates.map((t) => [t.id, t])); const who = (r) => (r.recipients || []).map((x) => x.type === 'contact' ? (EVENTS[r.event]?.contacts?.[x.value] || x.value) : x.type === 'role' ? 'role users' : x.type === 'emails' ? `${x.value.split(/[,;\n]/).length} email(s)` : x.type === 'phones' ? `${x.value.split(/[,;\n]/).length} number(s)` : RECIPIENT_TYPES[x.type]).join(', '); %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Notifications</div><h1>Rules</h1><p>When something happens, an enabled rule sends its templates to its recipients. <% if (!np.super) { %>Only a Super Admin can switch rules on or off.<% } %></p></div>
+  <% if (np.update) { %><div class="actions"><a class="btn btn-primary" href="<%= NB %>/rules/new"><%- include('../../partials/icon', { name: 'plus' }) %> New rule</a></div><% } %>
+</div>
+<%- include('_tabs', { tab: 'rules' }) %>
+<% EVENT_GROUPS.forEach((g) => { const list = rules.filter((r) => EVENTS[r.event]?.group === g); if (!list.length) return; %>
+<section class="card" style="margin-bottom:var(--s4)"><div class="card-head"><h3><%= g %></h3></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Rule</th><th>When</th><th>Sends</th><th>To</th><th>On</th></tr></thead>
+    <tbody><% list.forEach((r) => { %><tr>
+      <td><a class="row-link" href="<%= NB %>/rules/<%= r.id %>"><strong><%= r.name %></strong></a></td>
+      <td><%= EVENTS[r.event].label %><% if (r.filterValue) { %><div class="subtle">only: <%= r.filterValue %></div><% } %></td>
+      <td><% if (r.email) { %><div>✉ <a href="<%= NB %>/email/<%= r.emailTemplateId %>"><%= et.get(r.emailTemplateId)?.name || '—' %></a></div><% } %><% if (r.sms) { %><div>💬 <a href="<%= NB %>/sms/<%= r.smsTemplateId %>"><%= st.get(r.smsTemplateId)?.name || '—' %></a><% if (!st.get(r.smsTemplateId)?.templateId) { %> <span class="hl-due">no MSG91 ID</span><% } %></div><% } %></td>
+      <td class="subtle"><%= who(r) %></td>
+      <td><% if (np.super) { %><form method="post" action="<%= NB %>/rules/<%= r.id %>/enabled" class="inline-form"><%- include('../../partials/csrf') %><input type="hidden" name="enabled" value="<%= r.enabled ? '0' : '1' %>"><button class="switch-btn <%= r.enabled ? 'is-on' : '' %>" type="submit" role="switch" aria-checked="<%= r.enabled %>" aria-label="<%= r.enabled ? 'Switch off' : 'Switch on' %> <%= r.name %>"><span></span></button></form><% } else { %><%= r.enabled ? 'On' : 'Off' %><% } %></td>
+    </tr><% }) %></tbody>
+  </table></div>
+</section>
+<% }) %>
+<% if (!rules.length) { %><div class="card"><div class="empty"><div class="empty-icon">✉️</div><h3>No rules yet</h3></div></div><% } %>
+<%- include('../../partials/layout-end') %>

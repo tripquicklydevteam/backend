@@ -1,0 +1,18 @@
+<%# City / place list. f = { p: id prefix, key, name, label, question, placeholder, listTitle, place, area, places, cls, start } %>
+<div class="search-field city-field<%= f.cls ? ` ${f.cls}` : '' %>">
+<button type="button" class="search-drop-btn" aria-expanded="false" aria-controls="<%= f.p %><%= f.key %>-dropdown">
+<small<% if (f.start) { %> class="start-label"<% } %>><%= f.label %></small>
+<strong class="search-place"><%= f.place %></strong>
+<span class="search-sub"><%= f.area %></span>
+</button>
+<input type="hidden" name="<%= f.name %>" value="<%= f.place %>" class="search-value">
+<div id="<%= f.p %><%= f.key %>-dropdown" class="search-dropdown-content">
+<label class="sr-only<%= f.start ? ' start-question' : '' %>" for="<%= f.p %><%= f.key %>-input"><%= f.question %></label>
+<input type="text" placeholder="<%= f.placeholder %>" id="<%= f.p %><%= f.key %>-input" class="search-input" autocomplete="off">
+<p><%= f.listTitle %></p>
+<ul class="search-list">
+<% for (const x of f.places || []) { %><li><button type="button" data-sub="<%= x.area || '' %>"><%= x.name %></button></li>
+<% } %></ul>
+<p class="search-empty" hidden>Press Enter to choose “<span></span>”</p>
+</div>
+</div>

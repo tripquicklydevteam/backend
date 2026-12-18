@@ -1,0 +1,14 @@
+<%# One hotel / homestay of a slider. s = stay card %>
+<li>
+<article class="hotel-card">
+<div class="hotel-thumb"><img src="<%= h.src(s.image) %>" alt="<%= h.named(s) %>" loading="lazy"><% if (h.off(s)) { %><span class="discount-tag"><%= h.off(s) %></span><% } %></div>
+<div class="hotel-body">
+<h3><%= s.name %></h3>
+<p class="hotel-location"><%- h.icon('pin') %><%= s.location %></p>
+<p class="hotel-room"><%= s.room %></p>
+<ul class="amenity-chips"><% for (const a of h.lines(s.amenities)) { %><li><%= a %></li><% } %></ul>
+<div class="hotel-price"><p><% if (s.old_price) { %><del><%= h.inr(s.old_price) %></del> <% } %><strong><%= h.inr(s.price) %></strong> <small>/ night</small></p><% if (s.tax) { %><p class="price-tax">+ <%= h.inr(s.tax) %> taxes &amp; fees</p><% } %></div>
+<a href="<%= h.url(s.url) %>" class="btn-details">Details</a>
+</div>
+</article>
+</li>

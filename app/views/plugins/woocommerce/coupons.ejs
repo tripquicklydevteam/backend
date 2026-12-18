@@ -1,0 +1,47 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Coupons' }];
+   const qs = (o) => { const p = new URLSearchParams(); if (o.for) p.set('for', o.for); if (o.status) p.set('status', o.status); const x = p.toString(); return x ? `?${x}` : '?'; };
+   const forLabel = (c) => ({ all: 'Everywhere', packages: 'Packages', hotels: 'Hotels', homestays: 'Homestays & Villas' })[couponFor(c)];
+   const hotelRule = (c) => { const bits = []; const hs = [...new Set([...(c.hotelIds || []).map(Number), ...(c.packages || []).filter((x) => String(x).startsWith('hotel:')).map((x) => Number(String(x).split(':')[1]))])]; if (hs.length) bits.push(hs.map((id) => hotelNames.get(id) || `#${id}`).join(', ')); if ((c.roomTypeIds || []).length) bits.push(`${c.roomTypeIds.length} room type${c.roomTypeIds.length === 1 ? '' : 's'}`); if (c.minNights) bits.push(`${c.minNights}+ nights`); if (c.stayFrom || c.stayTo) bits.push(`stays ${c.stayFrom || '…'} → ${c.stayTo || '…'}`); return bits.join(' · '); }; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow"><%= locals.areaLabel %></div><h1>Coupons</h1><p><%= coupons.length %> coupon<%= coupons.length === 1 ? '' : 's' %><%= trash ? ' in the Trash' : '' %> · <% if (forWhat === 'hotels' || forWhat === 'homestays') { %>guests enter them when booking a <%= forWhat === 'hotels' ? 'hotel' : 'homestay or villa' %> (<code>coupon</code> in <code>POST /api/hotels/quote</code> and <code>/bookings</code>), or your team on New booking.<% } else { %>customers enter them in the cart (<code>POST /api/store/cart/coupons</code>) or when booking a hotel.<% } %></p></div>
+  <div class="actions"><%- include('../../partials/data-transfer', { dataset: 'wc-coupons', label: 'Coupons', query: trash ? 'status=trash' : '', canExport: true, canImport: !trash && (perms.coupons.create || perms.coupons.update) }) %><% if (perms.coupons.create) { %><a class="btn btn-primary" href="/admin/plugins/woocommerce/coupons/new<%= forWhat ? `?for=${forWhat}` : '' %>"><%- include('../../partials/icon', { name: 'plus' }) %> Add coupon</a><% } %></div>
+</div>
+<nav class="wc-switch" aria-label="Coupons for">
+  <a class="<%= !forWhat ? 'active' : '' %>" href="<%= qs({ status: trash ? 'trash' : '' }) %>"><%- include('../../partials/icon', { name: 'layers' }) %> All <span class="count"><%= counts.all %></span></a>
+  <a class="<%= forWhat === 'packages' ? 'active' : '' %>" href="<%= qs({ for: 'packages', status: trash ? 'trash' : '' }) %>"><%- include('../../partials/icon', { name: 'package' }) %> Packages <span class="count"><%= counts.packages %></span></a>
+  <a class="<%= forWhat === 'hotels' ? 'active' : '' %>" href="<%= qs({ for: 'hotels', status: trash ? 'trash' : '' }) %>"><%- include('../../partials/icon', { name: 'hotel' }) %> Hotels <span class="count"><%= counts.hotels %></span></a>
+  <a class="<%= forWhat === 'homestays' ? 'active' : '' %>" href="<%= qs({ for: 'homestays', status: trash ? 'trash' : '' }) %>"><%- include('../../partials/icon', { name: 'home' }) %> Homestays &amp; Villas <span class="count"><%= counts.homestays %></span></a>
+</nav>
+<nav class="status-tabs"><a class="<%= !trash ? 'active' : '' %>" href="<%= qs({ for: forWhat }) %>">Active list</a><% if (trashCount || trash) { %><a class="<%= trash ? 'active' : '' %>" href="<%= qs({ for: forWhat, status: 'trash' }) %>">Trash <span class="count"><%= trashCount %></span></a><% } %></nav>
+<section class="card">
+  <% if (!coupons.length) { %>
+    <div class="empty"><div class="empty-icon">🏷️</div><h3><%= trash ? 'The Trash is empty' : 'No coupons yet' %></h3><p>Create percentage, fixed, per-traveller or per room-night discounts for packages, hotels or both — with limits and expiry dates.</p></div>
+  <% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Code</th><th>For</th><th>Type</th><th>Amount</th><th>Usage / limit</th><th>Expires</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    <% coupons.forEach((c) => { const expired = c.expiresAt && c.expiresAt < today; %>
+      <tr>
+        <td><% if (perms.coupons.read && !trash) { %><a class="row-link" href="/admin/plugins/woocommerce/coupons/<%= c.id %>"><code class="wc-code"><%= c.code %></code></a><% } else { %><code class="wc-code"><%= c.code %></code><% } %><div class="subtle"><%= c.description || '' %></div></td>
+        <td><span class="badge wc-for-badge"><%= forLabel(c) %></span><% const hr = couponFor(c) !== 'packages' ? hotelRule(c) : ''; if (hr) { %><div class="subtle"><%= hr %></div><% } %></td>
+        <td><%= COUPON_TYPES[c.discountType] || c.discountType %></td>
+        <td class="nowrap"><%= c.discountType === 'percent' ? `${Number(c.amount)}%` : wcMoney(toMinor(c.amount)) %></td>
+        <td><%= c.usageCount %> / <%= c.usageLimit || '∞' %></td>
+        <td class="subtle"><%= c.expiresAt || '—' %></td>
+        <td><% if (!c.enabled) { %><span class="badge badge-draft">disabled</span><% } else if (expired) { %><span class="badge badge-warning">expired</span><% } else if (c.usageLimit && c.usageCount >= c.usageLimit) { %><span class="badge badge-warning">used up</span><% } else { %><span class="badge badge-success">active</span><% } %></td>
+        <td class="actions">
+          <% if (trash) { %>
+            <% if (perms.coupons.delete) { %><form method="post" action="/admin/plugins/woocommerce/coupons/<%= c.id %>/restore" class="inline-form"><%- include('../../partials/csrf') %><button class="btn btn-sm" type="submit">Restore</button></form><% } %>
+          <% } else { %>
+            <% if (perms.coupons.update) { %><a class="btn btn-sm btn-ghost" href="/admin/plugins/woocommerce/coupons/<%= c.id %>" aria-label="Edit"><%- include('../../partials/icon', { name: 'edit' }) %></a><% } %>
+            <% if (perms.coupons.delete) { %><form method="post" action="/admin/plugins/woocommerce/coupons/<%= c.id %>/delete" class="inline-form" data-confirm="Move coupon “<%= c.code %>” to the Trash? It stops working at once; orders keep their discount. You can restore it later."><%- include('../../partials/csrf') %><button class="btn btn-sm btn-danger-ghost" type="submit" aria-label="Move to Trash"><%- include('../../partials/icon', { name: 'trash' }) %></button></form><% } %>
+          <% } %>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</section>
+<%- include('../../partials/layout-end') %>

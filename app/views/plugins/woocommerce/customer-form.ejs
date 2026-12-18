@@ -1,0 +1,38 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Customers', url: '/admin/plugins/woocommerce/customers' }, { label: customer ? (customer.email || customer.phone) : 'New customer' }];
+   const v = values || {}; const val = (k) => (v[k] === null || v[k] === undefined ? '' : v[k]);
+   const err = (k) => (errors[k] ? `<span class="field-error">${errors[k]}</span>` : ''); %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Customer</div><h1><%= customer ? 'Edit customer' : 'Add customer' %></h1></div></div>
+<% if (Object.keys(errors).length) { %><div class="alert alert-error">Please fix the highlighted fields.</div><% } %>
+<form class="card" method="post" action="/admin/plugins/woocommerce/customers<%= customer ? `/${customer.id}` : '' %>" style="max-width:820px" autocomplete="off">
+  <%- include('../../partials/csrf') %>
+  <fieldset class="wc-fieldset" <%= canSave ? '' : 'disabled' %>>
+  <div class="card-head"><h2>Contact</h2></div>
+  <div class="card-body">
+    <div class="grid-2">
+      <div class="field"><label>First name *</label><input class="input <%= errors.firstName ? 'invalid' : '' %>" name="firstName" value="<%= val('firstName') %>" required maxlength="100"><%- err('firstName') %></div>
+      <div class="field"><label>Last name</label><input class="input" name="lastName" value="<%= val('lastName') %>" maxlength="100"></div>
+    </div>
+    <%- include('../../partials/contact-fields', { n: { email: 'email', phone: 'phone', whatsappSame: 'whatsappSame', whatsapp: 'whatsapp' }, v: { email: val('email'), phone: val('phone'), whatsappSame: v.whatsappSame, whatsapp: val('whatsapp') }, e: errors }) %>
+    <div class="field" style="max-width:420px"><label>Company</label><input class="input" name="company" value="<%= val('company') %>" maxlength="150"></div>
+  </div>
+  <div class="card-head"><h2>Address</h2></div>
+  <div class="card-body">
+    <div class="grid-2">
+      <div class="field"><label>Address</label><input class="input" name="address1" value="<%= val('address1') %>"></div>
+      <div class="field"><label>Address line 2</label><input class="input" name="address2" value="<%= val('address2') %>"></div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label>City</label><input class="input" name="city" value="<%= val('city') %>"></div>
+      <div class="field"><label>State</label><input class="input" name="state" value="<%= val('state') %>"></div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label>PIN code</label><input class="input" name="postcode" value="<%= val('postcode') %>"></div>
+      <div class="field"><label>Country (2 letters)</label><input class="input" name="country" value="<%= val('country') || 'IN' %>" maxlength="2"></div>
+    </div>
+    <div class="field"><label>Notes <span class="subtle">(team only)</span></label><textarea class="textarea" name="notes" rows="3" maxlength="5000"><%= val('notes') %></textarea></div>
+  </div>
+  </fieldset>
+  <div class="card-body"><div class="form-actions"><a class="btn btn-ghost" href="/admin/plugins/woocommerce/customers<%= customer ? `/${customer.id}` : '' %>">Cancel</a><% if (canSave) { %><button class="btn btn-primary" type="submit"><%= customer ? 'Save customer' : 'Create customer' %></button><% } %></div></div>
+</form>
+<%- include('../../partials/layout-end') %>

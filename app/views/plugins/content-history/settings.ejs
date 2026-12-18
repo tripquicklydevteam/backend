@@ -1,0 +1,16 @@
+<% locals.crumbs = [{ label: 'Plugins', url: '/admin/plugins' }, { label: 'Content History' }]; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Plugin</div><h1>Content History settings</h1><p><%= total %> revisions stored · plugin is <strong><%= enabled ? 'enabled' : 'disabled' %></strong>.</p></div></div>
+<form class="card" method="post" action="/admin/plugins/content-history/settings" style="max-width:720px">
+  <%- include('../../partials/csrf') %>
+  <div class="card-body">
+    <div class="field" style="max-width:260px"><label for="max">Max revisions kept per entry</label><input class="input" type="number" min="1" max="1000" id="max" name="maxRevisionsPerEntry" value="<%= cfg.maxRevisionsPerEntry %>"></div>
+    <div class="field"><span class="label">Do not track these content types</span>
+      <div class="row">
+        <% types.forEach((t) => { %><label class="check"><input type="checkbox" name="excludedTypes" value="<%= t.uid %>" <%= (cfg.excludedTypes || []).includes(t.uid) ? 'checked' : '' %>> <%= t.displayName %></label><% }) %>
+      </div>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Save</button></div>
+  </div>
+</form>
+<%- include('../../partials/layout-end') %>

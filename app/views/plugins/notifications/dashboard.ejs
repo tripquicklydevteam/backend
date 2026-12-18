@@ -1,0 +1,34 @@
+<% locals.crumbs = [{ label: 'Email & SMS' }]; const NB = '/admin/plugins/notifications'; const T = data.today; const dd = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }); %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Notifications</div><h1>Email &amp; SMS</h1><p>Messages sent when content and bookings change — <%= data.rules.on %> of <%= data.rules.total %> rules on. Email <%= ns.email ? 'on' : 'off' %> · SMS (MSG91) <%= ns.sms ? (ns.smsMode === 'live' ? 'live' : 'test mode') : 'off' %>.</p></div>
+  <div class="actions"><% if (np.update) { %><a class="btn btn-primary" href="<%= NB %>/rules/new"><%- include('../../partials/icon', { name: 'plus' }) %> New rule</a><% } %></div>
+</div>
+<%- include('_tabs', { tab: 'dashboard' }) %>
+<div class="viz-stats">
+  <%- viz.stat({ label: 'Emails sent today', value: String(T.email), spark: data.perDay.map((x) => x.email), href: `${NB}/logs?channel=email` }) %>
+  <%- viz.stat({ label: 'SMS sent today', value: String(T.sms), sub: data.smsCap ? `daily limit ${data.smsCap}` : 'SMS limit 0 — none can be sent', spark: data.perDay.map((x) => x.sms), href: `${NB}/logs?channel=sms`, state: data.smsCap && T.sms >= data.smsCap * 0.8 ? 'warn' : '' }) %>
+  <%- viz.stat({ label: 'Test (logged only)', value: String(T.test), sub: 'today', href: `${NB}/logs?status=test` }) %>
+  <%- viz.stat({ label: 'Failed today', value: String(T.failed), sub: 'retried 3 times', href: `${NB}/logs?status=failed`, state: T.failed ? 'bad' : '' }) %>
+  <%- viz.stat({ label: 'Stopped by the shield', value: String(T.skipped), sub: 'today', href: `${NB}/logs?status=skipped`, state: T.skipped ? 'warn' : '' }) %>
+  <%- viz.stat({ label: 'Waiting', value: String(data.queued), sub: 'queued / quiet hours', href: `${NB}/logs?status=queued` }) %>
+</div>
+<div class="fd-grid">
+  <section class="card fd-two-thirds"><div class="card-body">
+    <%- viz.columns({ title: 'Messages per day · last 14 days', sub: 'Sent and test messages', categoryName: 'Day', stacked: true, integer: true, categories: data.perDay.map((x, i) => (i === data.perDay.length - 1 ? 'Today' : dd(x.date))), fmt: (v) => String(v), tick: (v) => String(v),
+      series: [{ name: 'Email', slot: 1, values: data.perDay.map((x) => x.email) }, { name: 'SMS', slot: 2, values: data.perDay.map((x) => x.sms) }] }) %>
+  </div></section>
+  <section class="card fd-third"><div class="card-body">
+    <%- viz.donut({ title: 'Delivery status', sub: 'Last 14 days', valueName: 'Messages', centerLabel: 'messages', parts: [
+      { label: LOG_STATUSES.sent, value: data.byStatus.sent, status: 'good', href: `${NB}/logs?status=sent` }, { label: LOG_STATUSES.test, value: data.byStatus.test, slot: 1, href: `${NB}/logs?status=test` },
+      { label: LOG_STATUSES.queued, value: data.byStatus.queued, neutral: true, href: `${NB}/logs?status=queued` }, { label: LOG_STATUSES.skipped, value: data.byStatus.skipped, status: 'warn', href: `${NB}/logs?status=skipped` }, { label: LOG_STATUSES.failed, value: data.byStatus.failed, status: 'bad', href: `${NB}/logs?status=failed` } ] }) %>
+  </div></section>
+  <section class="card"><div class="card-body">
+    <%- viz.hbars({ title: 'What sends the most', sub: 'Messages by event, last 14 days', valueName: 'Messages', rows: data.byEvent }) %>
+  </div></section>
+  <section class="card"><div class="card-head"><div><h3>Latest failures</h3><div class="sub">Retried automatically (3 tries); resend from the log</div></div><a class="btn btn-sm btn-ghost" href="<%= NB %>/logs?status=failed">All</a></div>
+    <% if (!data.failures.length) { %><div class="card-body"><p class="subtle">No failures. 🎉</p></div><% } else { %>
+    <div class="table-wrap"><table class="table table-compact"><tbody><% data.failures.forEach((l) => { %><tr><td><a href="<%= NB %>/logs/<%= l.id %>">#<%= l.id %></a> <%= l.channel === 'sms' ? 'SMS' : 'Email' %><div class="subtle"><%= maskRecipient(l.channel, l.recipient) %></div></td><td class="subtle"><%= l.reason %></td></tr><% }) %></tbody></table></div><% } %>
+  </section>
+</div>
+<%- include('../../partials/layout-end') %>

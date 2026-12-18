@@ -1,0 +1,99 @@
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles">
+    <div class="eyebrow">API Endpoint Management · Super Admin</div>
+    <h1>Documentation &amp; Postman</h1>
+    <p>Downloads are generated fresh for the chosen API version each time you click: endpoints that are switched off (or whose plugin is off) are left out.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="<%= BASE %>?version=<%= version.id %>">API endpoints</a>
+    <a class="btn" href="<%= BASE %>/swagger?version=<%= version.id %>&edition=full" target="_blank" rel="noopener">Swagger — full API</a>
+    <a class="btn btn-ghost" href="<%= BASE %>/swagger?version=<%= version.id %>&edition=frontend" target="_blank" rel="noopener">Swagger — frontend</a>
+  </div>
+</div>
+<p class="muted">Swagger lets you read every endpoint and send test requests to this server. Public Swagger for the website / app team at <code>/api/docs</code>: <strong><%= apiDocsPublic ? 'on' : 'off' %></strong> (set <code>API_DOCS_PUBLIC=true</code> or <code>false</code> in the env file; on by default in Development only).<% if (apiDocsPublic) { %> <a href="/api/docs" target="_blank" rel="noopener">Open /api/docs</a><% } %></p>
+
+<form method="get" class="card aem-bar" action="<%= BASE %>/docs">
+  <label class="field"><span class="label">API version</span>
+    <select class="select" name="version" data-autosubmit>
+      <% versions.forEach((v) => { %><option value="<%= v.id %>" <%= v.id === version.id ? 'selected' : '' %>><%= v.name %><%= v.isDefault ? ' (default)' : '' %><%= v.status !== 'active' ? ` — ${v.status}` : '' %></option><% }) %>
+    </select></label>
+  <div class="aem-docs-stat"><strong><%= model.total %></strong> endpoints included<% if (model.off.length) { %> · <a href="<%= BASE %>?version=<%= version.id %>&show=off"><%= model.off.length %> switched off</a><% } %></div>
+  <noscript><div class="field"><span class="label">&nbsp;</span><button class="btn" type="submit">Show</button></div></noscript>
+</form>
+
+<h2 class="aem-docs-title">Full API reference</h2>
+<p class="muted aem-docs-lead">Every endpoint that is switched on, including CMS-user sign-in, content writes and payment webhooks — for back-end and integration developers.</p>
+<div class="aem-docs-grid">
+  <% const info = {
+       md: ['Markdown', 'Developer reference: headers, errors, rate limits and every endpoint with parameters, body fields, curl example and response.'],
+       docx: ['Word document', 'The same content as a formatted Word file (A4, tables, code blocks, page numbers). Opens in Word and Google Docs.'],
+       'postman-collection': ['Postman Collection v2.1', 'A folder per group — 1 Group Package, 2 Personal Package, 3 Hotel, 4 Homestays & Villas, 5 WooCommerce, 6 Customer, 7 Referral, 8 Travel Agent, 9 Forms, 10 Media, 11 Others — with ready-made requests (type, filters and variables filled in), headers, example bodies, tests and saved example responses.'],
+       'postman-environment': ['Postman Environment', 'The variables the collection uses. Secret values are left empty: fill them in Postman.'],
+       openapi: ['OpenAPI 3 (Swagger)', 'The machine-readable API description: open it in Swagger UI or Redoc, or generate a client for the app (Flutter, TypeScript …).'],
+     }; %>
+  <% files.filter((f) => f.audience === 'full').forEach((f) => { %>
+  <section class="card aem-docs-card">
+    <h3><%= (info[f.key] || [f.label])[0] %></h3>
+    <p class="muted"><%= (info[f.key] || [f.label, ''])[1] %></p>
+    <div class="aem-docs-file"><code><%= f.name %></code></div>
+    <a class="btn btn-primary" href="<%= BASE %>/docs/download/<%= f.key %>?version=<%= version.id %>" download>Download</a>
+  </section>
+  <% }) %>
+</div>
+
+<h2 class="aem-docs-title" id="frontend">For frontend developers (website &amp; mobile app)</h2>
+<p class="muted aem-docs-lead"><strong><%= frontendModel.total %></strong> endpoints — only what the website and the app call: content reads, packages, cart, checkout, payments, hotels, customer sign-in and My account, referrals, agents and the contact form. CMS-user sign-in, content writes and payment webhooks are left out. The guide also explains how to call the API without exposing the API secret, which endpoint each screen uses, the token refresh, the cart → checkout → Razorpay flow, hotel booking, pagination, images, error handling and a go-live checklist, with code examples.</p>
+<div class="aem-docs-grid">
+  <% const feInfo = {
+       'frontend-md': ['Frontend guide (Markdown)', 'The guide and the frontend endpoints with body fields, examples and responses. Good for the repository (docs/API.md).'],
+       'frontend-docx': ['Frontend guide (Word)', 'The same guide as a formatted Word file to share with the frontend team or an agency.'],
+       'frontend-postman-collection': ['Frontend Postman Collection', 'Every frontend endpoint in the same 12 groups (Group Package … Others), with the type and the category / destination / location filters filled in, tests, saved example responses and automatic token refresh.'],
+       'frontend-postman-environment': ['Frontend Postman Environment', 'Only the variables the frontend collection uses (no CMS-user sign-in). Secret values are empty: fill them in Postman.'],
+       'frontend-openapi': ['Frontend OpenAPI 3', 'Generate a typed client for the website or the app (TypeScript, Dart / Flutter, Kotlin, Swift …) or open it in Swagger UI.'],
+     }; %>
+  <% files.filter((f) => f.audience === 'frontend').forEach((f) => { %>
+  <section class="card aem-docs-card aem-docs-card-fe">
+    <h3><%= (feInfo[f.key] || [f.label])[0] %></h3>
+    <p class="muted"><%= (feInfo[f.key] || [f.label, ''])[1] %></p>
+    <div class="aem-docs-file"><code><%= f.name %></code></div>
+    <a class="btn btn-primary" href="<%= BASE %>/docs/download/<%= f.key %>?version=<%= version.id %>" download>Download</a>
+  </section>
+  <% }) %>
+</div>
+
+<section class="card">
+  <div class="card-head"><div><h3>Frontend: using the Postman files</h3></div></div>
+  <ol class="aem-docs-steps">
+    <li>Download the <strong>Frontend Postman Collection</strong> and the <strong>Frontend Postman Environment</strong>, then in Postman choose <strong>File → Import</strong> and drop in both files.</li>
+    <li>Select the <strong>Trip Quickly Frontend <%= version.name %></strong> environment and fill <code>api_secret</code>, <code>customer_phone</code> and <code>customer_password</code> (a <em>test</em> customer). <code>base_url</code> is <code><%= frontendModel.baseUrl %></code>; change it for another server.</li>
+    <li>Run <strong>0 · Start here</strong> in order: Register → put the SMS code in <code>otp_code</code> → Verify code; then sign in with <strong>3a</strong> (phone + password) or <strong>3b</strong> (phone + SMS code → <code>otp_code</code> → Verify). The customer tokens are saved and refreshed automatically; later requests fill <code>package_id</code>, <code>hotel_id</code>, <code>cart_token</code>, <code>order_key</code>, <code>booking_key</code> and the others themselves.</li>
+    <li>Give the API secret to the frontend team privately (not in the files, chat or the repository). In their code it belongs only in a server-side environment variable.</li>
+  </ol>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Variable</th><th>What it is</th><th>Filled by</th></tr></thead>
+      <tbody>
+        <% frontendVars.forEach((v) => { %><tr><td><code><%= v.key %></code><% if (v.secret) { %> <span class="badge">secret</span><% } %></td><td><%= v.description %></td><td class="muted"><%= v.filledBy || 'you' %></td></tr><% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><div><h3>Full reference: using the Postman files</h3></div></div>
+  <ol class="aem-docs-steps">
+    <li>Download the collection and the environment, then in Postman choose <strong>File → Import</strong> and drop in both files.</li>
+    <li>Select the <strong>Trip Quickly <%= version.name %></strong> environment and fill <code>api_secret</code>, <code>login_identifier</code> and <code>login_password</code> (a test account). <code>base_url</code> is <code><%= model.baseUrl %></code>; change it for another server.</li>
+    <li>Run <strong>0 · Start here → 3a Sign in: phone + password</strong> (or 3b with an SMS code). The token goes into <code>access_token</code>; later requests fill <code>package_id</code>, <code>hotel_id</code>, <code>cart_token</code>, <code>order_key</code>, <code>booking_id</code> and the others themselves.</li>
+  </ol>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Variable</th><th>What it is</th><th>Filled by</th></tr></thead>
+      <tbody>
+        <% vars.forEach((v) => { %><tr><td><code><%= v.key %></code><% if (v.secret) { %> <span class="badge">secret</span><% } %></td><td><%= v.description %></td><td class="muted"><%= v.filledBy || 'you' %></td></tr><% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+<%- include('../../partials/layout-end') %>

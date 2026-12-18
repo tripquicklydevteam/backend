@@ -1,0 +1,10 @@
+<%# Date (native date picker, shown in our own format). f = { id, name, label, offset, after, gap } %>
+<div class="search-field date-field">
+<button type="button" class="search-drop-btn date-btn">
+<small><%= f.label %></small>
+<strong class="date-text">Select date</strong>
+<span class="search-sub date-day">&nbsp;</span>
+</button>
+<label class="sr-only" for="<%= f.id %>"><%= f.label[0] + f.label.slice(1).toLowerCase() %></label>
+<input type="date" id="<%= f.id %>" name="<%= f.name %>" class="date-input" data-offset="<%= f.offset %>"<% if (f.after) { %> data-after="#<%= f.after %>"<% } %><% if (f.gap) { %> data-gap="<%= f.gap %>"<% } %>>
+</div>

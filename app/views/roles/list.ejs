@@ -1,0 +1,25 @@
+<%- include('../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Administration</div><h1>Roles &amp; Permissions</h1><p>Roles are ranked by <strong>level</strong> — Super Admin › Admin › … You can create and manage roles and users only <em>below</em> your own level (yours: <%= myLevel >= 1000 ? 'Super Admin' : myLevel %>), and give only the permissions you have yourself.</p></div>
+  <div class="actions"><% if (can('manage', 'roles')) { %><a class="btn btn-primary" href="/admin/roles/new"><%- include('../partials/icon', { name: 'plus' }) %> New role</a><% } %></div>
+</div>
+<section class="card">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Level</th><th>Role</th><th>Code</th><th>Admin panel</th><th>Users</th><th></th></tr></thead>
+      <tbody>
+        <% roles.forEach(({ role, users, manageable }) => { %>
+        <tr>
+          <td><span class="role-level" style="--lv:<%= Math.min(100, role.rank) %>"><%= role.rank %></span></td>
+          <td><a class="row-link" href="/admin/roles/<%= role.id %>"><%= role.name %></a> <% if (role.isSystem) { %><span class="badge plain">system</span><% } %><div class="subtle"><%= role.description || '' %></div></td>
+          <td><code><%= role.code %></code></td>
+          <td><% if (role.adminAccess) { %><span class="badge badge-success">yes</span><% } else { %><span class="badge">API only</span><% } %></td>
+          <td><%= users %></td>
+          <td class="actions"><a class="btn btn-sm btn-ghost" href="/admin/roles/<%= role.id %>"><%= manageable && role.code !== 'super-admin' && can('manage', 'roles') ? 'Edit permissions' : 'View' %></a><% if (!manageable) { %><div class="subtle" style="font-size:12px">your level or above</div><% } %></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+<%- include('../partials/layout-end') %>

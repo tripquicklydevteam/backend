@@ -1,0 +1,47 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Reports' }];
+   const maxDay = Math.max(1, ...data.series.map((d) => d.total));
+   const ranges = [['today', 'Today'], ['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['month', 'This month'], ['year', 'This year']]; %>
+<%- include('../../partials/layout-start') %>
+<%- include('../../partials/wc-switch', { set: 'reports' }) %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Packages</div><h1>Package reports</h1><p><%= fromStr %> → <%= toStr %> · orders that are Processing, Completed or On hold.</p></div>
+  <div class="actions"><%- include('../../partials/data-transfer', { dataset: 'wc-reports', label: 'Reports', query: range === 'custom' ? `range=custom&from=${fromStr}&to=${toStr}` : `range=${range}`, canExport: true, canImport: false }) %></div></div>
+<nav class="status-tabs">
+  <% ranges.forEach(([k, l]) => { %><a class="<%= range === k ? 'active' : '' %>" href="?range=<%= k %>"><%= l %></a><% }) %>
+  <form method="get" class="wc-range"><input type="hidden" name="range" value="custom"><input class="input" type="date" name="from" value="<%= fromStr %>"><span>→</span><input class="input" type="date" name="to" value="<%= toStr %>"><button class="btn btn-sm" type="submit">Apply</button></form>
+</nav>
+<div class="wc-kpis">
+  <div class="card"><span>Gross sales</span><strong><%= wcMoney(data.gross) %></strong></div>
+  <div class="card"><span>Net sales</span><strong><%= wcMoney(data.net) %></strong><small>after <%= wcMoney(data.refunds) %> refunds</small></div>
+  <div class="card"><span>Orders</span><strong><%= data.orders %></strong><small>avg <%= wcMoney(data.average) %></small></div>
+  <div class="card"><span>Travellers</span><strong><%= data.travellers %></strong></div>
+  <div class="card"><span>Tax collected</span><strong><%= wcMoney(data.tax) %></strong></div>
+  <div class="card"><span>Coupon discounts</span><strong><%= wcMoney(data.discount) %></strong></div>
+</div>
+<section class="card">
+  <div class="card-head"><h3>Sales by day</h3></div>
+  <div class="card-body">
+    <% if (!data.series.length) { %><p class="muted">No data.</p><% } else { %>
+    <div class="wc-chart" role="img" aria-label="Sales by day">
+      <% data.series.forEach((d) => { %><div class="wc-bar" title="<%= d.date %> · <%= wcMoney(d.total) %> · <%= d.orders %> order<%= d.orders === 1 ? '' : 's' %>"><span style="height:<%= Math.round((d.total / maxDay) * 100) %>%"></span></div><% }) %>
+    </div>
+    <div class="wc-chart-axis"><span><%= data.series[0].date %></span><span><%= data.series[data.series.length - 1].date %></span></div>
+    <% } %>
+  </div>
+</section>
+<div class="grid-2" style="margin-top:var(--s5);align-items:start">
+  <section class="card">
+    <div class="card-head"><h3>Top packages</h3></div>
+    <% if (!data.topPackages.length) { %><div class="card-body muted">No sales in this period.</div><% } else { %>
+    <table class="table"><thead><tr><th>Package</th><th style="text-align:center">Travellers</th><th style="text-align:right">Sales</th></tr></thead><tbody>
+      <% data.topPackages.forEach((p) => { %><tr><td><a class="row-link" href="/admin/content/<%= p.uid %>/<%= p.id %>"><%= p.name %></a><div class="subtle"><%= p.orders %> order<%= p.orders === 1 ? '' : 's' %></div></td><td style="text-align:center"><%= p.travellers %></td><td style="text-align:right" class="nowrap"><%= wcMoney(p.total) %></td></tr><% }) %>
+    </tbody></table><% } %>
+  </section>
+  <section class="card">
+    <div class="card-head"><h3>Payment methods & coupons</h3></div>
+    <div class="card-body">
+      <dl class="kv"><% data.byMethod.forEach((m) => { %><dt><%= m.title %></dt><dd><%= wcMoney(m.total) %></dd><% }) %><% if (!data.byMethod.length) { %><dt class="muted">No payments</dt><dd></dd><% } %></dl>
+      <% if (data.coupons.length) { %><hr><dl class="kv"><% data.coupons.forEach((c) => { %><dt><code><%= c.code %></code> × <%= c.uses %></dt><dd>−<%= wcMoney(c.discount) %></dd><% }) %></dl><% } %>
+    </div>
+  </section>
+</div>
+<%- include('../../partials/layout-end') %>

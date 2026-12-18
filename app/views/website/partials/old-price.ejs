@@ -1,0 +1,2 @@
+<%# Crossed-out price + discount. c = anything with price / old_price / discount, sp = space after ₹ %>
+<% if (c.old_price || c.discount) { %><p><% if (c.old_price) { %><del><%= h.inr(c.old_price, sp) %></del><% } %><% if (h.off(c)) { %><span><%= h.off(c) %></span><% } %></p><% } %>

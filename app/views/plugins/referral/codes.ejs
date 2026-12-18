@@ -1,0 +1,38 @@
+<% locals.crumbs = [{ label: 'WooCommerce' }, { label: 'Referrals', url: '/admin/plugins/referral' }, { label: 'Codes' }]; const RB = '/admin/plugins/referral'; const C = data.customers; const pages = Math.max(1, Math.ceil(data.total / 30)); %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Refer a friend</div><h1>Referral codes</h1><p>One unique code per customer. Codes are made automatically the first time a customer asks for theirs; you can change or disable any code.</p></div>
+  <% if (rp.update) { %><div class="actions"><form method="post" action="<%= RB %>/codes/generate" class="inline-form" data-confirm="Create a referral code for every customer who has none yet?"><%- include('../../partials/csrf') %><button class="btn btn-primary" type="submit"><%- include('../../partials/icon', { name: 'plus' }) %> Create codes for all customers</button></form></div><% } %>
+</div>
+<%- include('_tabs', { tab: 'codes' }) %>
+<nav class="status-tabs" aria-label="Code status">
+  <a class="<%= !status ? 'active' : '' %>" href="<%= RB %>/codes">All</a><a class="<%= status === 'active' ? 'active' : '' %>" href="?status=active">Active</a><a class="<%= status === 'disabled' ? 'active' : '' %>" href="?status=disabled">Disabled</a>
+</nav>
+<section class="card">
+  <form class="toolbar" method="get"><% if (status) { %><input type="hidden" name="status" value="<%= status %>"><% } %><input class="input" type="search" name="q" value="<%= q %>" placeholder="Code, customer name, email or mobile" aria-label="Search codes"><button class="btn" type="submit">Search</button></form>
+  <% if (!data.rows.length) { %><div class="empty"><div class="empty-icon">🏷️</div><h3>No codes</h3><p>Create codes for all customers, or open a customer and create one there.</p></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Code</th><th>Customer</th><th style="text-align:right">Used</th><th style="text-align:right">Rewarded</th><th style="text-align:right">Earned</th><th>Status</th><% if (rp.update) { %><th></th><% } %></tr></thead>
+    <tbody><% data.rows.forEach((c) => { %>
+      <tr>
+        <td><strong class="mono"><%= c.code %></strong><% if (c.custom) { %><div class="subtle">custom</div><% } %></td>
+        <td><a href="/admin/plugins/woocommerce/customers/<%= c.customerId %>#referral"><%= rfName(C.get(c.customerId)) %></a></td>
+        <td style="text-align:right"><a href="<%= RB %>/referrals?q=<%= encodeURIComponent(c.code) %>"><%= c.uses %></a></td>
+        <td style="text-align:right"><%= c.rewarded %></td>
+        <td style="text-align:right" class="nowrap"><%= rMoney(Number(c.earned) * 100) %></td>
+        <td><% if (c.status === 'active') { %><span class="wc-status wc-status-completed">Active</span><% } else { %><span class="wc-status wc-status-cancelled">Disabled</span><% if (c.statusReason) { %><div class="subtle"><%= c.statusReason %></div><% } %><% } %></td>
+        <% if (rp.update) { %><td class="actions"><details><summary class="btn btn-sm btn-ghost">Edit…</summary>
+          <form method="post" action="<%= RB %>/codes/<%= c.id %>" class="stack" style="gap:6px;margin-top:6px;min-width:240px"><%- include('../../partials/csrf') %><input type="hidden" name="back" value="<%= RB %>/codes<%= status || q ? `?${new URLSearchParams({ ...(status ? { status } : {}), ...(q ? { q } : {}) })}` : '' %>">
+            <label class="field"><span class="label">Code</span><input class="input mono" name="code" value="<%= c.code %>" required maxlength="20" pattern="[A-Za-z0-9][A-Za-z0-9-]{3,19}"></label>
+            <label class="field"><span class="label">Status</span><select class="select" name="status"><option value="active" <%= c.status === 'active' ? 'selected' : '' %>>Active</option><option value="disabled" <%= c.status === 'disabled' ? 'selected' : '' %>>Disabled</option></select></label>
+            <label class="field"><span class="label">Reason (when disabling)</span><input class="input" name="reason" maxlength="300" value="<%= c.statusReason || '' %>"></label>
+            <span class="hint">Referrals already made keep the code they used.</span>
+            <button class="btn btn-primary btn-sm" type="submit">Save</button>
+          </form></details></td><% } %>
+      </tr>
+    <% }) %></tbody>
+  </table></div>
+  <%- include('../../partials/pagination', { pagination: { page, pageCount: pages, total: data.total }, baseQuery: { status, q } }) %>
+  <% } %>
+</section>
+<%- include('../../partials/layout-end') %>

@@ -1,0 +1,14 @@
+<section class="card">
+  <div class="card-head"><h3>Password policy</h3></div>
+  <div class="card-body">
+    <ul class="subtle" style="margin:0;padding-left:18px;line-height:1.9">
+      <li>At least <%= policy.minLength %> characters</li>
+      <% if (policy.requireUppercase) { %><li>An uppercase letter</li><% } %>
+      <% if (policy.requireLowercase) { %><li>A lowercase letter</li><% } %>
+      <% if (policy.requireNumber) { %><li>A number</li><% } %>
+      <% if (policy.requireSymbol) { %><li>A symbol</li><% } %>
+      <% if (policy.historyCount) { %><li>Not one of your last <%= policy.historyCount %> passwords</li><% } %>
+    </ul>
+    <% if (expiresAt) { %><p class="muted" style="margin:12px 0 0">Your password expires <strong><%= formatDate(expiresAt) %></strong>.</p><% } %>
+  </div>
+</section>

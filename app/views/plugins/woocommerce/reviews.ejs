@@ -1,0 +1,115 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Reviews' }];
+   const W = '/admin/plugins/woocommerce'; const P = wcPerms.reviews || {};
+   const qs = (o) => { const p = new URLSearchParams(); const all = { for: forWhat, status, q, rating, subject, ...o }; Object.entries(all).forEach(([k, v]) => { if (v) p.set(k, v); }); const x = p.toString(); return x ? `?${x}` : '?'; };
+   const stars = (n) => '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n);
+   const v = values || {}; const err = (k) => (errors[k] ? `<span class="field-error">${errors[k]}</span>` : '');
+   const groups = [...new Set(subjects.map((s) => s.group))]; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow"><%= locals.areaLabel %></div><h1>Reviews</h1><p>Reviews of packages and hotels in one place. Guests review after their trip or stay (website / app); add feedback you received by phone here. Approved reviews show on the website and update the rating.<%= autoApprove ? ' Reviews from real orders and stays are published at once (Settings).' : '' %></p></div>
+  <div class="actions"><%- include('../../partials/data-transfer', { dataset: 'wc-reviews', label: 'Reviews', query: new URLSearchParams(Object.entries({ for: forWhat, status: REVIEW_STATUSES[status] ? status : '' }).filter(([, x]) => x)).toString(), canExport: true, canImport: false }) %></div>
+</div>
+
+<nav class="wc-switch" aria-label="Reviews of">
+  <a class="<%= !forWhat ? 'active' : '' %>" href="<%= qs({ for: '', subject: '' }) %>"><%- include('../../partials/icon', { name: 'layers' }) %> All</a>
+  <a class="<%= forWhat === 'packages' ? 'active' : '' %>" href="<%= qs({ for: 'packages', subject: '' }) %>"><%- include('../../partials/icon', { name: 'package' }) %> Packages <span class="count"><%= counts.all.packages %></span></a>
+  <a class="<%= forWhat === 'hotels' ? 'active' : '' %>" href="<%= qs({ for: 'hotels', subject: '' }) %>"><%- include('../../partials/icon', { name: 'hotel' }) %> Hotels <span class="count"><%= counts.all.hotels %></span></a>
+  <a class="<%= forWhat === 'homestays' ? 'active' : '' %>" href="<%= qs({ for: 'homestays', subject: '' }) %>"><%- include('../../partials/icon', { name: 'home' }) %> Homestays &amp; Villas <span class="count"><%= counts.all.homestays ?? 0 %></span></a>
+</nav>
+<nav class="status-tabs">
+  <% Object.entries(REVIEW_STATUSES).forEach(([k, l]) => { %><a class="<%= status === k ? 'active' : '' %>" href="<%= qs({ status: k, page: '' }) %>"><%= l %> <span class="count"><%= counts[k] %></span></a><% }) %>
+  <a class="<%= status === 'all' ? 'active' : '' %>" href="<%= qs({ status: 'all', page: '' }) %>">All</a>
+  <% if (counts.trash || trash) { %><a class="<%= trash ? 'active' : '' %>" href="<%= qs({ status: 'trash', page: '' }) %>">Trash <span class="count"><%= counts.trash %></span></a><% } %>
+</nav>
+
+<form class="filters-bar rv-filters" method="get">
+  <% if (forWhat) { %><input type="hidden" name="for" value="<%= forWhat %>"><% } %><input type="hidden" name="status" value="<%= status %>">
+  <input class="input" type="search" name="q" value="<%= q %>" placeholder="Search name, title, text…">
+  <select class="select" name="rating"><option value="">Any rating</option><% [5, 4, 3, 2, 1].forEach((n) => { %><option value="<%= n %>" <%= String(rating) === String(n) ? 'selected' : '' %>><%= n %> star<%= n === 1 ? '' : 's' %></option><% }) %></select>
+  <% if (subject) { %><input type="hidden" name="subject" value="<%= subject %>"><a class="btn btn-sm btn-ghost" href="<%= qs({ subject: '' }) %>">✕ <%= names.get(subject) || subject %></a><% } %>
+  <button class="btn btn-sm" type="submit">Filter</button>
+</form>
+
+<% if (P.create) { %>
+<details class="card rv-add" <%= Object.keys(errors).length ? 'open' : '' %>>
+  <summary class="rv-add-sum"><%- include('../../partials/icon', { name: 'plus' }) %> Add a review <span class="subtle">— e.g. feedback received by phone or email</span></summary>
+  <form method="post" action="<%= W %>/reviews" class="card-body"><%- include('../../partials/csrf') %>
+    <% if (Object.keys(errors).length) { %><div class="alert alert-error">Please fix the highlighted fields.</div><% } %>
+    <div class="grid-3">
+      <div class="field span-2"><label><%= { packages: 'Package', hotels: 'Hotel', homestays: 'Homestay / villa' }[forWhat] || 'Package, hotel or homestay' %> *</label><select class="select" name="subject" required><option value="">Choose…</option><% groups.forEach((g) => { %><optgroup label="<%= g %>"><% subjects.filter((s) => s.group === g).forEach((s) => { %><option value="<%= s.value %>" <%= v.subject === s.value ? 'selected' : '' %>><%= s.label %></option><% }) %></optgroup><% }) %></select><%- err('subject') %></div>
+      <div class="field"><label>Order / booking number</label><input class="input" name="reference" value="<%= v.reference || '' %>" placeholder="optional"><span class="hint">Marks the review “verified”.</span><%- err('reference') %></div>
+      <div class="field"><label>Guest name *</label><input class="input" name="name" value="<%= v.name || '' %>" maxlength="100" required><%- err('name') %></div>
+      <div class="field"><label>Rating *</label><select class="select" name="rating" required><% [5, 4, 3, 2, 1].forEach((n) => { %><option value="<%= n %>" <%= String(v.rating) === String(n) ? 'selected' : '' %>><%= stars(n) %> (<%= n %>)</option><% }) %></select><%- err('rating') %></div>
+      <div class="field"><label>Trip type</label><select class="select" name="tripType"><option value="">—</option><% Object.entries(TRIP_TYPES).forEach(([k, l]) => { %><option value="<%= k %>" <%= v.tripType === k ? 'selected' : '' %>><%= l %></option><% }) %></select></div>
+      <div class="field span-3"><label>Title</label><input class="input" name="title" value="<%= v.title || '' %>" maxlength="150"></div>
+      <div class="field span-3"><label>Review</label><textarea class="input" name="body" rows="3" maxlength="3000"><%= v.body || '' %></textarea><%- err('body') %></div>
+    </div>
+    <div class="rv-add-foot">
+      <label class="switch"><input type="checkbox" name="status" value="pending" <%= v.status === 'pending' ? 'checked' : '' %>><span class="track"></span> Keep as pending (do not publish yet)</label>
+      <button class="btn btn-primary" type="submit">Add review</button>
+    </div>
+  </form>
+</details>
+<% } %>
+
+<% if (!reviews.length) { %>
+  <section class="card"><div class="card-body"><div class="empty"><div class="empty-icon">⭐</div><h3>No reviews here</h3><p><%= status === 'pending' ? 'Nothing waiting for approval.' : 'Try another tab or filter.' %></p></div></div></section>
+<% } else { %>
+<form method="post" action="<%= W %>/reviews/bulk" id="rv-bulk"><%- include('../../partials/csrf') %><input type="hidden" name="for" value="<%= forWhat %>"><input type="hidden" name="back" value="<%= status %>">
+  <% if (P.update && !trash) { %>
+  <div class="rv-bulk">
+    <label class="check"><input type="checkbox" data-check-all="ids"> Select all</label>
+    <select class="select select-sm" name="status"><% Object.entries(REVIEW_STATUSES).forEach(([k, l]) => { %><option value="<%= k %>"><%= l %></option><% }) %></select>
+    <button class="btn btn-sm" type="submit">Apply to selected</button>
+  </div>
+  <% } %>
+</form>
+<div class="rv-list">
+  <% reviews.forEach((r) => { const kind = kindOf(r.subjectType); const sname = names.get(`${r.subjectType}:${r.subjectId}`) || `#${r.subjectId}`; %>
+  <article class="card rv-item rv-<%= r.status %>" id="review-<%= r.id %>">
+    <div class="rv-head">
+      <% if (P.update && !trash) { %><input type="checkbox" name="ids" value="<%= r.id %>" form="rv-bulk" aria-label="Select review by <%= r.name %>"><% } %>
+      <span class="rv-stars" aria-label="<%= r.rating %> of 5"><%= stars(r.rating) %></span>
+      <strong><%= r.title || '(no title)' %></strong>
+      <span class="badge rv-status-<%= r.status %>"><%= REVIEW_STATUSES[r.status] || r.status %></span>
+      <% if (r.verified) { %><span class="badge badge-success" title="Written from a real order or stay">✓ verified</span><% } %>
+    </div>
+    <div class="rv-meta">
+      <a href="<%= qs({ subject: `${r.subjectType}:${r.subjectId}`, page: '' }) %>"><span class="badge plain"><%= typeLabel(r.subjectType) %></span> <%= sname %></a>
+      · <%= r.name %><% if (r.tripType) { %> · <%= TRIP_TYPES[r.tripType] || r.tripType %><% } %>
+      <% if (r.travelDate) { %> · travelled <%= String(r.travelDate).slice(0, 10) %><% } %>
+      · <%= formatDate(r.createdAt) %> · <%= ({ website: 'Website', app: 'App', team: `Added by ${r.createdByEmail || 'team'}`, import: 'Imported' })[r.source] || r.source %>
+    </div>
+    <% if (r.body) { %><p class="rv-body"><%= r.body %></p><% } %>
+    <% if (r.ratings && Object.keys(r.ratings).length) { %><div class="rv-parts"><% Object.entries(r.ratings).forEach(([k, n]) => { %><span><%= (PART_RATINGS[kind] || {})[k] || k %> <b><%= n %>/5</b></span><% }) %></div><% } %>
+    <% if (r.reply && !P.reply) { %><div class="rv-reply"><strong>Your reply</strong><p><%= r.reply %></p></div><% } %>
+    <div class="rv-actions">
+      <% if (P.reply && !trash) { %>
+      <form method="post" action="<%= W %>/reviews/<%= r.id %>" class="rv-reply-form"><%- include('../../partials/csrf') %><input type="hidden" name="for" value="<%= forWhat %>"><input type="hidden" name="back" value="<%= status %>">
+        <textarea class="input" name="reply" rows="2" maxlength="2000" placeholder="Public reply (shown under the review)…"><%= r.reply || '' %></textarea>
+        <button class="btn btn-sm" type="submit"><%= r.reply ? 'Update reply' : 'Reply' %></button>
+        <% if (r.repliedAt) { %><span class="subtle">replied <%= formatDate(r.repliedAt) %><%= r.repliedByEmail ? ` by ${r.repliedByEmail}` : '' %></span><% } %>
+      </form>
+      <% } %>
+      <div class="rv-buttons">
+        <% if (trash) { %>
+          <% if (P.delete) { %><form method="post" action="<%= W %>/reviews/<%= r.id %>/restore" class="inline-form"><%- include('../../partials/csrf') %><input type="hidden" name="for" value="<%= forWhat %>"><input type="hidden" name="back" value="trash"><button class="btn btn-sm" type="submit">Restore</button></form><% } %>
+        <% } else { %>
+          <% if (P.update) { %>
+          <form method="post" action="<%= W %>/reviews/<%= r.id %>" class="inline-form"><%- include('../../partials/csrf') %><input type="hidden" name="for" value="<%= forWhat %>"><input type="hidden" name="back" value="<%= status %>">
+            <% if (r.status !== 'approved') { %><button class="btn btn-sm btn-primary" name="status" value="approved" type="submit">Approve</button><% } %>
+            <% if (r.status !== 'rejected') { %><button class="btn btn-sm" name="status" value="rejected" type="submit">Reject</button><% } %>
+            <% if (r.status !== 'spam') { %><button class="btn btn-sm btn-ghost" name="status" value="spam" type="submit">Spam</button><% } %>
+            <% if (r.status !== 'pending') { %><button class="btn btn-sm btn-ghost" name="status" value="pending" type="submit">Back to pending</button><% } %>
+          </form>
+          <% } %>
+          <% if (P.delete) { %><form method="post" action="<%= W %>/reviews/<%= r.id %>/trash" class="inline-form" data-confirm="Move this review to the Trash?"><%- include('../../partials/csrf') %><input type="hidden" name="for" value="<%= forWhat %>"><input type="hidden" name="back" value="<%= status %>"><button class="btn btn-sm btn-danger-ghost" type="submit"><%- include('../../partials/icon', { name: 'trash' }) %></button></form><% } %>
+        <% } %>
+      </div>
+    </div>
+  </article>
+  <% }) %>
+</div>
+<% if (pageCount > 1) { %><nav class="pagination"><% for (let i = 1; i <= pageCount; i += 1) { %><a class="<%= i === page ? 'active' : '' %>" href="<%= qs({ page: i }) %>"><%= i %></a><% } %></nav><% } %>
+<% } %>
+<%- include('../../partials/layout-end') %>

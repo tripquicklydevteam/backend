@@ -1,0 +1,34 @@
+<% locals.crumbs = [{ label: 'API Tokens', url: '/admin/api-tokens' }, { label: token.name }]; %>
+<%- include('../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Token usage</div><h1><%= token.name %></h1><p><code><%= token.tokenPrefix %>…</code> · <%= token.type %></p></div>
+</div>
+<div class="stats">
+  <div class="card stat"><div class="stat-label">Total requests</div><div class="stat-value"><%= usage.count %></div></div>
+  <div class="card stat"><div class="stat-label">Last 24 hours</div><div class="stat-value"><%= usage.last24h %></div></div>
+  <div class="card stat"><div class="stat-label">Last used</div><div class="stat-value" style="font-size:1.1rem"><%= formatDate(token.lastUsedAt) %></div></div>
+  <div class="card stat"><div class="stat-label">Expires</div><div class="stat-value" style="font-size:1.1rem"><%= token.expiresAt ? formatDate(token.expiresAt) : 'Never' %></div></div>
+</div>
+<section class="card">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Time</th><th>Method</th><th>Path</th><th>Version</th><th>Status</th><th>IP</th><th>Duration</th></tr></thead>
+      <tbody>
+        <% usage.rows.forEach((u) => { %>
+        <tr>
+          <td class="subtle"><%= formatDate(u.createdAt) %></td>
+          <td><span class="badge plain"><%= u.method %></span></td>
+          <td class="truncate mono"><%= u.path %></td>
+          <td><%= u.apiVersion || '—' %></td>
+          <td><span class="badge <%= u.statusCode >= 400 ? 'badge-danger' : 'badge-success' %> plain"><%= u.statusCode %></span></td>
+          <td class="mono subtle"><%= u.ip %></td>
+          <td class="subtle"><%= u.durationMs %> ms</td>
+        </tr>
+        <% }) %>
+        <% if (!usage.rows.length) { %><tr><td colspan="7"><div class="empty">No requests recorded yet.</div></td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+  <%- include('../partials/pagination', { pagination: { page: usage.page, pageCount: usage.pageCount, total: usage.count }, baseQuery: {} }) %>
+</section>
+<%- include('../partials/layout-end') %>

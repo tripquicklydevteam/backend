@@ -1,0 +1,25 @@
+<% const NB = '/admin/plugins/notifications'; locals.crumbs = [{ label: 'Email & SMS', url: NB }, { label: 'Email templates', url: `${NB}/email` }, { label: t ? t.name : 'New' }]; const f = form || {}; const e = errors || {}; const err = (k) => e[k] ? `<span class="field-error">${e[k]}</span>` : ''; const ck = (v) => (v === true || v === 'on' ? 'checked' : ''); %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Email template</div><h1><%= t ? t.name : 'New email template' %></h1><p><%= usedBy.length ? `Used by: ${usedBy.map((r) => r.name).join(', ')}` : 'Not used by a rule yet.' %></p></div></div>
+<div class="grid-2" style="gap:var(--s4);align-items:start;grid-template-columns:minmax(0,3fr) minmax(0,2fr)">
+  <div class="stack" style="gap:var(--s4)">
+    <form method="post" action="<%= t ? `${NB}/email/${t.id}` : `${NB}/email` %>" class="card"><%- include('../../partials/csrf') %><input type="hidden" name="previewEvent" value="<%= event %>">
+      <div class="card-body stack" style="gap:10px">
+        <% if (Object.keys(e).length) { %><div class="alert alert-error"><%= Object.values(e)[0] %></div><% } %>
+        <div class="grid-2"><label class="field"><span class="label">Name</span><input class="input" name="name" required maxlength="150" value="<%= f.name || '' %>"><%- err('name') %></label>
+          <label class="field"><span class="label">Key</span><input class="input mono" name="key" maxlength="80" value="<%= f.key || '' %>" placeholder="order-received"><%- err('key') %></label></div>
+        <label class="field"><span class="label">Subject</span><input class="input" name="subject" required maxlength="250" value="<%= f.subject || '' %>"><%- err('subject') %></label>
+        <label class="field"><span class="label">Email (HTML allowed — no scripts)</span><textarea class="input mono" name="html" rows="14" spellcheck="false"><%= f.html || '' %></textarea><%- err('html') %></label>
+        <div class="row" style="gap:16px;flex-wrap:wrap"><label class="switch"><input type="checkbox" name="useLayout" <%= ck(f.useLayout) %>><span class="track"></span> Add the branded layout (header, footer)</label><label class="switch"><input type="checkbox" name="enabled" <%= ck(f.enabled) %>><span class="track"></span> Template on</label></div>
+        <% if (np.update) { %><div><button class="btn btn-primary" type="submit">Save template</button></div><% } %>
+      </div>
+    </form>
+    <% if (t) { %>
+    <section class="card"><div class="card-head"><div><h3>Preview</h3><div class="sub">With example data for “<%= EVENTS[event]?.label %>” · subject: <strong><%= preview.subject %></strong><% if (preview.missing.length) { %> · <span class="hl-due">empty: <%= preview.missing.join(', ') %></span><% } %></div></div></div>
+      <iframe class="nt-preview" src="<%= NB %>/email/<%= t.id %>/preview?event=<%= encodeURIComponent(event) %>" title="Email preview" sandbox loading="lazy"></iframe>
+      <% if (np.update) { %><form method="post" action="<%= NB %>/email/<%= t.id %>/test" class="card-body row" style="gap:8px;border-top:1px solid var(--border)"><%- include('../../partials/csrf') %><input type="hidden" name="event" value="<%= event %>"><input class="input" type="email" name="to" required placeholder="you@tripquickly.com" style="max-width:280px"><button class="btn" type="submit">Send test email</button></form><% } %>
+    </section><% } %>
+  </div>
+  <%- include('_vars') %>
+</div>
+<%- include('../../partials/layout-end') %>

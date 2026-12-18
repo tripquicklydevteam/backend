@@ -1,0 +1,48 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Bookings' }]; const P = '/admin/plugins/hotel';
+   const tabLink = (s) => '?' + new URLSearchParams(Object.entries({ ...query, status: s, page: '' }).filter(([, v]) => v)).toString(); %>
+<%- include('../../partials/layout-start') %>
+<%- include('../../partials/wc-switch', { set: 'orders' }) %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow"><%= locals.areaLabel %></div><h1><%= locals.hotelKind === 'homestay-villa' ? 'Homestay & villa bookings' : locals.hotelKind ? 'Hotel bookings' : 'Hotel & homestay bookings' %></h1><p><%= pagination.total %> booking<%= pagination.total === 1 ? '' : 's' %><%= trash ? ' in the Trash' : '' %>.</p></div>
+  <div class="actions"><%- include('../../partials/data-transfer', { dataset: 'hotel-bookings', label: 'Hotel bookings', query: listQueryString, canExport: true, canImport: false }) %><% if (hp.bookings.create) { %><a class="btn btn-primary" href="/admin/plugins/woocommerce/customers" title="Choose the customer, then + Hotel booking"><%- include('../../partials/icon', { name: 'plus' }) %> Add booking for a customer</a><% } %></div>
+</div>
+<nav class="status-tabs">
+  <a class="<%= !query.status ? 'active' : '' %>" href="<%= tabLink('') %>">All</a>
+  <a class="<%= query.status === 'upcoming' ? 'active' : '' %>" href="<%= tabLink('upcoming') %>">Upcoming</a>
+  <% Object.entries(BOOKING_STATUSES).forEach(([s, label]) => { %><a class="<%= query.status === s ? 'active' : '' %>" href="<%= tabLink(s) %>"><%= label %> <span class="count"><%= counts[s] %></span></a><% }) %>
+  <% if (counts.trash || trash) { %><a class="<%= trash ? 'active' : '' %>" href="<%= tabLink('trash') %>">Trash <span class="count"><%= counts.trash %></span></a><% } %>
+</nav>
+<section class="card">
+  <form class="toolbar" method="get">
+    <% if (query.status) { %><input type="hidden" name="status" value="<%= query.status %>"><% } %>
+    <input class="input search" type="search" name="q" value="<%= query.q %>" placeholder="Booking no., guest, email or phone…">
+    <select class="select" name="hotel"><option value=""><%= locals.hotelKind === 'homestay-villa' ? 'All homestays &amp; villas' : 'All hotels' %></option><% hotels.forEach((h) => { %><option value="<%= h.id %>" <%= Number(query.hotel) === h.id ? 'selected' : '' %>><%= h.name %></option><% }) %></select>
+    <select class="select" name="payment"><option value="">Any payment</option><% Object.entries(PAYMENT_STATUSES).forEach(([k, l]) => { %><option value="<%= k %>" <%= query.payment === k ? 'selected' : '' %>><%= l %></option><% }) %></select>
+    <select class="select" name="source"><option value="">Any source</option><% Object.entries(SOURCES).forEach(([k, l]) => { %><option value="<%= k %>" <%= query.source === k ? 'selected' : '' %>><%= l %></option><% }) %></select>
+    <select class="select" name="by"><option value="">Staying</option><option value="created" <%= query.by === 'created' ? 'selected' : '' %>>Booked</option></select>
+    <input class="input" type="date" name="from" value="<%= query.from %>" aria-label="From"><input class="input" type="date" name="to" value="<%= query.to %>" aria-label="To">
+    <select class="select" name="sort"><option value="">Newest first</option><option value="checkin" <%= query.sort === 'checkin' ? 'selected' : '' %>>By check-in</option></select>
+    <button class="btn" type="submit">Filter</button>
+    <% if (listQueryString && listQueryString !== `status=${query.status}`) { %><a class="btn btn-ghost" href="?<%= query.status ? `status=${query.status}` : '' %>">Clear</a><% } %>
+  </form>
+  <% if (!bookings.length) { %><div class="empty"><div class="empty-icon">🏨</div><h3>No bookings</h3><% if (hp.bookings.create && !trash) { %><p><a href="<%= P %>/bookings/new">Create a booking</a> — or they arrive from your website and apps.</p><% } %></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Booking</th><th>Guest</th><th><%= locals.hotelKind === 'homestay-villa' ? 'Homestay / villa' : 'Hotel' %></th><th>Check-in</th><th>Nights</th><th>Rooms · guests</th><th>Status</th><th>Payment</th><th style="text-align:right">Total</th></tr></thead>
+    <tbody><% bookings.forEach((b) => { %>
+      <tr>
+        <td><a class="row-link" href="<%= P %>/bookings/<%= b.id %>"><%= b.number %></a><div class="subtle"><%= SOURCES[b.source] || b.source %> · <%= formatDate(b.createdAt) %></div></td>
+        <td><strong><%= b.customerName %></strong><div class="subtle"><%= b.customerPhone || b.customerEmail %></div></td>
+        <td class="subtle"><%= b.hotelName %></td>
+        <td class="nowrap"><%= hDate(b.checkIn) %></td>
+        <td><%= b.nights %></td>
+        <td class="subtle"><%= b.roomsCount %> · <%= b.adults %>A<%= b.children ? ` ${b.children}C` : '' %></td>
+        <td><%- include('_status', { s: b.status }) %></td>
+        <td><span class="hl-pay hl-pay-<%= b.paymentStatus %>"><%= PAYMENT_STATUSES[b.paymentStatus] %></span></td>
+        <td style="text-align:right" class="nowrap"><%= hMoney(toMinor(b.total), b.currency) %></td>
+      </tr>
+    <% }) %></tbody>
+  </table></div>
+  <%- include('../../partials/pagination', { baseQuery: query }) %>
+  <% } %>
+</section>
+<%- include('../../partials/layout-end') %>

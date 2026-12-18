@@ -1,0 +1,56 @@
+<% locals.pageScripts = ['/js/image-sizes.js']; const E = (k) => (errors[k] ? `<span class="field-error">${errors[k]}</span>` : ''); %>
+<%- include('../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Settings</div><h1>Image sizes</h1>
+    <p>Every uploaded image is saved as the original plus these resized copies. Websites and apps get them in the API as <code>formats</code> (url, width, height for each size) and a ready-made <code>srcset</code>, so phones download small files and big screens get sharp ones. Copies are never bigger than the original.</p></div>
+</div>
+<% if (!sharpReady) { %><div class="alert alert-warning">Image resizing needs the <code>sharp</code> package on the server (<code>npm install sharp</code>). Until then only the original is kept.</div><% } %>
+<% if (Object.keys(errors).length) { %><div class="alert alert-danger"><%= Object.values(errors)[0] %></div><% } %>
+<form method="post" action="/admin/settings/image-sizes" class="stack" style="gap:var(--s4)">
+  <%- include('../partials/csrf') %>
+  <section class="card">
+    <div class="card-head"><div><h2>Sizes</h2><div class="sub">Key = the name in the API (e.g. <code>formats.medium.url</code>). Empty rows are ignored; clear a row to remove a size.</div></div></div>
+    <div class="table-wrap"><table class="table is-table">
+      <thead><tr><th>On</th><th>Key</th><th>Label</th><th>Width</th><th>Height</th><th>Fit</th><th>Format</th><th>Quality</th><th>In srcset</th></tr></thead>
+      <tbody><% [...sizes, {}, {}].forEach((s, i) => { const n = `sizes[${i}]`; const spare = i >= sizes.length; %>
+        <tr<%= spare ? ' class="subtle"' : '' %>>
+          <td><input type="checkbox" name="<%= n %>[enabled]" <%= spare || s.enabled !== false ? 'checked' : '' %> aria-label="Size on"></td>
+          <td><input class="input mono" name="<%= n %>[key]" value="<%= s.key || '' %>" placeholder="<%= spare ? 'new-size' : '' %>" maxlength="30" style="width:120px"><%- E(`sizes.${i}.key`) %></td>
+          <td><input class="input" name="<%= n %>[label]" value="<%= s.label || '' %>" maxlength="60" style="width:130px"></td>
+          <td><input class="input" type="number" min="16" max="8000" name="<%= n %>[width]" value="<%= s.width ?? '' %>" style="width:90px"><%- E(`sizes.${i}.width`) %></td>
+          <td><input class="input" type="number" min="16" max="8000" name="<%= n %>[height]" value="<%= s.height ?? '' %>" placeholder="auto" style="width:90px"><%- E(`sizes.${i}.height`) %></td>
+          <td><select class="select" name="<%= n %>[fit]" style="min-width:130px"><% Object.entries(FITS).forEach(([k, l]) => { %><option value="<%= k %>" <%= (s.fit || 'inside') === k ? 'selected' : '' %>><%= l %></option><% }) %></select></td>
+          <td><select class="select" name="<%= n %>[format]" style="min-width:110px"><% Object.entries(OUTPUT_FORMATS).forEach(([k, l]) => { %><option value="<%= k %>" <%= (s.format || 'default') === k ? 'selected' : '' %>><%= l %></option><% }) %></select></td>
+          <td><input class="input" type="number" min="20" max="100" name="<%= n %>[quality]" value="<%= s.quality ?? '' %>" placeholder="<%= options.quality %>" style="width:80px"><%- E(`sizes.${i}.quality`) %></td>
+          <td><input type="checkbox" name="<%= n %>[srcset]" <%= s.srcset ? 'checked' : '' %> aria-label="In srcset"></td>
+        </tr>
+      <% }) %></tbody>
+    </table></div>
+    <div class="card-body subtle"><strong>Keep ratio</strong>: fits within the width (and height, if given). <strong>Crop to size</strong>: exactly width × height, keeping the focal point you set on each image in the Media Library. <strong>Fit + pad</strong>: the whole image inside width × height, padded with the colour below. <strong>Default</strong> format and quality are set under Options.</div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Options</h2></div>
+    <div class="card-body grid-3">
+      <label class="switch"><input type="checkbox" name="options[enabled]" <%= options.enabled !== false ? 'checked' : '' %>><span class="track"></span> Make sizes when an image is uploaded</label>
+      <label class="switch"><input type="checkbox" name="options[stripMetadata]" <%= options.stripMetadata !== false ? 'checked' : '' %>><span class="track"></span> Remove photo metadata (EXIF, GPS) from the copies</label>
+      <div></div>
+      <div class="field"><label>Default format</label><select class="select" name="options[format]"><% [['webp', 'WebP (recommended)'], ['avif', 'AVIF (smallest, slower)'], ['jpeg', 'JPEG'], ['png', 'PNG'], ['original', 'Same as the original']].forEach(([k, l]) => { %><option value="<%= k %>" <%= options.format === k ? 'selected' : '' %>><%= l %></option><% }) %></select></div>
+      <div class="field"><label>Default quality (20–100)</label><input class="input" type="number" min="20" max="100" name="options[quality]" value="<%= options.quality %>" style="max-width:120px"><%- E('options.quality') %></div>
+      <div class="field"><label>Admin thumbnail</label><select class="select" name="options[adminThumbnail]"><% sizes.forEach((s) => { %><option value="<%= s.key %>" <%= options.adminThumbnail === s.key ? 'selected' : '' %>><%= s.label || s.key %></option><% }) %></select><span class="hint">Shown in the Media Library and pickers (always made).</span></div>
+      <div class="field"><label>Padding colour (“Fit + pad”)</label><input class="input mono" name="options[padColor]" value="<%= options.padColor %>" pattern="#[0-9a-fA-F]{6}" style="max-width:120px"></div>
+    </div>
+    <div class="card-foot" style="justify-content:flex-end"><button class="btn btn-primary" type="submit">Save image sizes</button></div>
+  </section>
+</form>
+<section class="card" id="regenerate" style="margin-top:var(--s4)">
+  <div class="card-head"><div><h2>Existing images</h2><div class="sub">Changed a size? Remake the copies of every image already uploaded. Originals are never changed; copies of removed sizes are deleted. One image: Media Library → file → Regenerate sizes.</div></div></div>
+  <div class="card-body stack" style="gap:10px">
+    <div id="regen-status" data-status-url="/admin/settings/image-sizes/regenerate" data-running="<%= job.running ? '1' : '' %>">
+      <% if (job.startedAt) { %><%= job.running ? 'Working' : 'Last run' %>: <%= job.done %> of <%= job.total %> image(s)<%= job.failed ? ` · ${job.failed} failed` : '' %><%= job.finishedAt ? ' · finished' : '' %><% } else { %>Not run yet.<% } %>
+    </div>
+    <progress id="regen-bar" max="<%= job.total || 1 %>" value="<%= job.done || 0 %>" style="width:100%" <%= job.startedAt ? '' : 'hidden' %>></progress>
+    <form method="post" action="/admin/settings/image-sizes/regenerate" class="inline-form" data-confirm="Remake the sizes of every image? This can take a while for a big library."><%- include('../partials/csrf') %><button class="btn btn-ghost" type="submit" <%= sharpReady && !job.running ? '' : 'disabled' %>>Regenerate all images</button></form>
+    <% if ((job.errors || []).length) { %><details><summary>Problems (<%= job.errors.length %>)</summary><ul><% job.errors.forEach((e) => { %><li class="subtle"><%= e %></li><% }) %></ul></details><% } %>
+  </div>
+</section>
+<%- include('../partials/layout-end') %>

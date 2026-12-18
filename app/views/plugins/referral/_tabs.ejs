@@ -1,0 +1,7 @@
+<% const RB = '/admin/plugins/referral'; %>
+<nav class="kind-tabs" aria-label="Referral pages">
+  <a class="<%= tab === 'dashboard' ? 'active' : '' %>" href="<%= RB %>"><%- include('../../partials/icon', { name: 'chart' }) %> Overview</a>
+  <a class="<%= tab === 'referrals' ? 'active' : '' %>" href="<%= RB %>/referrals"><%- include('../../partials/icon', { name: 'users' }) %> Referrals</a>
+  <a class="<%= tab === 'codes' ? 'active' : '' %>" href="<%= RB %>/codes"><%- include('../../partials/icon', { name: 'tag' }) %> Codes</a>
+  <a class="<%= tab === 'settings' ? 'active' : '' %>" href="<%= RB %>/settings"><%- include('../../partials/icon', { name: 'settings' }) %> Settings</a>
+</nav>

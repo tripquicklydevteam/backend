@@ -1,0 +1,56 @@
+<% locals.crumbs = [{ label: 'WooCommerce' }, { label: 'Referrals', url: '/admin/plugins/referral' }, { label: 'Settings' }]; const RB = '/admin/plugins/referral'; const e = errors || {}; const err = (k) => e[k] ? `<span class="field-error">${e[k]}</span>` : ''; const ck = (v) => (v === true || v === 'on' || v === 'true' ? 'checked' : ''); %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Refer a friend</div><h1>Referral settings</h1><p>Who gets what, when rewards are credited to the <%= walletName %>, and the rules that keep the programme fair.</p></div>
+</div>
+<%- include('_tabs', { tab: 'settings' }) %>
+<form method="post" action="<%= RB %>/settings" class="stack" style="gap:var(--s4)">
+  <%- include('../../partials/csrf') %>
+  <% if (Object.keys(e).length) { %><div class="alert alert-error"><%= Object.values(e)[0] %></div><% } %>
+  <section class="card">
+    <div class="card-head"><div><h2>Programme</h2><div class="sub">Pause it here any time; codes and referrals are kept.</div></div>
+      <label class="switch"><input type="checkbox" name="active" <%= ck(s.active) %> <%= canSave ? '' : 'disabled' %>><span class="track"></span> Programme running</label></div>
+    <div class="card-body grid-2">
+      <% [['referrer', 'Sender reward (code owner)'], ['referee', 'Receiver reward (new customer)']].forEach(([k, label]) => { const r = s[k] || {}; %>
+      <fieldset class="field" style="border:1px solid var(--border);border-radius:var(--tq-radius);padding:12px">
+        <legend class="label"><%= label %></legend>
+        <div class="grid-2">
+          <label class="field"><span class="label">Type</span><select class="select" name="<%= k %>[type]"><option value="fixed" <%= r.type !== 'percent' ? 'selected' : '' %>>Fixed amount (₹)</option><option value="percent" <%= r.type === 'percent' ? 'selected' : '' %>>% of the booking</option></select></label>
+          <label class="field"><span class="label">Amount</span><input class="input" type="number" min="0" step="0.01" name="<%= k %>[value]" value="<%= r.value %>"><%- err(`${k}.value`) %></label>
+          <label class="field"><span class="label">Up to (₹, for %)</span><input class="input" type="number" min="0" step="1" name="<%= k %>[max]" value="<%= r.max || 0 %>"><span class="hint">0 = no cap</span><%- err(`${k}.max`) %></label>
+        </div>
+      </fieldset>
+      <% }) %>
+      <label class="field"><span class="label">Credit the rewards when</span><select class="select" name="trigger"><% Object.entries(TRIGGERS).forEach(([k, l]) => { %><option value="<%= k %>" <%= s.trigger === k ? 'selected' : '' %>><%= l %></option><% }) %></select><span class="hint">The receiver’s first booking after using the code.</span></label>
+      <label class="field"><span class="label">Smallest qualifying booking (₹)</span><input class="input" type="number" min="0" step="1" name="minBooking" value="<%= s.minBooking %>"><%- err('minBooking') %></label>
+      <div class="field"><span class="label">Bookings that count</span>
+        <label class="switch"><input type="checkbox" name="packages" <%= ck(s.packages) %>><span class="track"></span> Packages</label>
+        <label class="switch"><input type="checkbox" name="hotels" <%= ck(s.hotels) %>><span class="track"></span> Hotels</label><%- err('packages') %></div>
+      <label class="field"><span class="label">Reward credit expires after (days)</span><input class="input" type="number" min="0" max="3650" name="creditExpiryDays" value="<%= s.creditExpiryDays %>"><span class="hint">0 = never. Customers use it on any future package or hotel booking.</span><%- err('creditExpiryDays') %></label>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><div><h2>Rules</h2><div class="sub">Limits, approval and automatic reversal.</div></div></div>
+    <div class="card-body grid-2">
+      <label class="switch"><input type="checkbox" name="newCustomersOnly" <%= ck(s.newCustomersOnly) %>><span class="track"></span> New customers only (no earlier booking)</label>
+      <label class="switch"><input type="checkbox" name="blockSelf" <%= ck(s.blockSelf) %>><span class="track"></span> Block the sender’s own email / mobile</label>
+      <label class="switch"><input type="checkbox" name="manualApproval" <%= ck(s.manualApproval) %>><span class="track"></span> The team approves each reward before it is credited</label>
+      <label class="switch"><input type="checkbox" name="notify" <%= ck(s.notify) %>><span class="track"></span> Email both customers when credited or reversed</label>
+      <label class="field"><span class="label">Rewarded referrals per sender</span><input class="input" type="number" min="0" name="maxPerReferrer" value="<%= s.maxPerReferrer %>"><span class="hint">0 = no limit. After the limit the receiver is still rewarded.</span><%- err('maxPerReferrer') %></label>
+      <label class="field"><span class="label">… per calendar month</span><input class="input" type="number" min="0" name="monthlyPerReferrer" value="<%= s.monthlyPerReferrer %>"><span class="hint">0 = no limit</span><%- err('monthlyPerReferrer') %></label>
+      <label class="field"><span class="label">A used code waits for a booking for (days)</span><input class="input" type="number" min="1" max="3650" name="pendingDays" value="<%= s.pendingDays %>"><span class="hint">Then the referral expires.</span><%- err('pendingDays') %></label>
+      <label class="field"><span class="label">Reverse rewards if the booking is cancelled within (days)</span><input class="input" type="number" min="0" max="3650" name="reverseDays" value="<%= s.reverseDays %>"><span class="hint">Both rewards are taken back from the wallets. 0 = any time.</span><%- err('reverseDays') %></label>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><div><h2>Codes &amp; sharing</h2></div></div>
+    <div class="card-body grid-2">
+      <label class="field"><span class="label">Code prefix</span><input class="input mono" name="codePrefix" maxlength="6" value="<%= s.codePrefix %>"><span class="hint">e.g. TQ → TQ-7K2M9P. New codes only.</span></label>
+      <label class="field"><span class="label">Random part length</span><input class="input" type="number" min="4" max="12" name="codeLength" value="<%= s.codeLength %>"><%- err('codeLength') %></label>
+      <label class="field"><span class="label">Share link</span><input class="input" name="shareUrl" maxlength="300" value="<%= s.shareUrl %>" placeholder="https://tripquickly.com/?ref={code}"><span class="hint">{code} is replaced by the customer’s code (Store API).</span><%- err('shareUrl') %></label>
+      <label class="field"><span class="label">Terms shown to customers</span><textarea class="input" name="terms" rows="3" maxlength="2000"><%= s.terms %></textarea></label>
+    </div>
+  </section>
+  <% if (canSave) { %><div><button class="btn btn-primary" type="submit">Save settings</button></div><% } %>
+</form>
+<%- include('../../partials/layout-end') %>

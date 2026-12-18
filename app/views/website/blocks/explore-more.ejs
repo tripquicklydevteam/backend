@@ -1,0 +1,12 @@
+<section class="explore-more">
+<h2><%- h.br(b.heading) %></h2>
+<ul class="explore-list">
+<% for (const g of b.groups || []) { %><li>
+<div class="explore-thumb"><img src="<%= h.src(g.image) %>" alt=""><a href="<%= h.url(g.url) %>"><%= g.title %></a></div>
+<ul>
+<% for (const l of g.links || []) { %><li><a href="<%= h.url(l.url) %>"><%= l.label %></a></li>
+<% } %></ul>
+</li>
+<% } %></ul>
+<% if (b.art) { %><img class="explore-art" src="<%= h.src(b.art) %>" alt=""><% } %>
+</section>

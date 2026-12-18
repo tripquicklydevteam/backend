@@ -1,0 +1,56 @@
+/* =========================================================
+   Enquiry page (enquiry.html)
+   Loaded after common.css + hotel.css. Field cards, dropdowns, dates,
+   guest picker and the Submit pill come from the Customized Tour form.
+   ========================================================= */
+
+/* ---------- Enquiry type: 3 radio pills ---------- */
+fieldset.enquiry-type{display: flex; flex-wrap: wrap; gap: 10px; min-width: 0; margin: 0 0 14px 0; padding: 0; border: 0;}
+.enquiry-type label{position: relative; display: inline-flex; align-items: center; gap: 10px; padding: 10px 20px 10px 14px; border: 1px solid #e6e6e6; border-radius: 30px; background-color: #ffffff; color: #6f6f6f; font-size: 16px; cursor: pointer; transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;}
+.enquiry-type label:hover{border-color: #157ca0; color: #157ca0;}
+.enquiry-type input{-webkit-appearance: none; appearance: none; flex-shrink: 0; width: 18px; height: 18px; margin: 0; border: 2px solid #b5b5b5; border-radius: 50%; background-color: #ffffff; cursor: pointer; transition: border-color 0.2s ease, box-shadow 0.2s ease;}
+.enquiry-type input:checked{border-color: #157ca0; box-shadow: inset 0 0 0 3px #ffffff; background-color: #157ca0;}
+.enquiry-type input:focus-visible{outline: 2px solid #0f9ee3; outline-offset: 2px;}
+/* .active is set by enquiry.js (more reliable than :has(:checked) when the type is set from the link) */
+.enquiry-type label.active{border-color: #157ca0; background-color: #eaf6fc; color: #157ca0; font-weight: 700;}
+
+/* ---------- Trip fields: small gap after the Name / Phone row ---------- */
+.enquiry-form .trip-fields,
+.enquiry-form .query-fields{margin-bottom: 0;}
+
+/* ---------- Write Your Query (General Enquiry) ---------- */
+.query-field textarea{display: block; width: 100%; min-height: 84px; box-sizing: border-box; padding: 0; border: 0; outline: 0; background: transparent; color: #000000; font-size: 18px; line-height: 1.4; resize: vertical;}
+.query-field textarea::placeholder{color: #b5b5b5; font-size: 17px;}
+.text-field:has(textarea:user-invalid) label small{color: #d93025;}
+
+/* ---------- Status message under the form ---------- */
+.enquiry-msg{margin: 12px 4px 0 4px; font-size: 15px;}
+.enquiry-msg:empty{display: none;}
+.enquiry-msg.success{color: #1a8f3c;}
+.enquiry-msg.error{color: #d93025;}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 991px) {
+  /* Query box: one full-width card */
+  .enquiry-form .query-fields{grid-template-columns: 1fr;}
+
+  /* Hotel: Location | Check dates | Guest -> Location full row, dates side by side, Guest full row */
+  .enquiry-form.is-hotel .trip-fields .search-field:nth-child(1),
+  .enquiry-form.is-hotel .trip-fields .search-field:nth-child(4){grid-column: 1 / -1;}
+  .enquiry-form.is-hotel .trip-fields .search-field:nth-child(n+2){border-top: 1px solid #e6e6e6;}
+  .enquiry-form.is-hotel .trip-fields .search-field::before{display: none;}
+  .enquiry-form.is-hotel .trip-fields .search-field:nth-child(3)::before{display: block;}
+}
+
+@media (max-width: 767px) {
+  fieldset.enquiry-type{gap: 8px;}
+  .enquiry-type label{padding: 8px 14px 8px 10px; gap: 8px; font-size: 14px;}
+  .enquiry-type input{width: 16px; height: 16px;}
+}
+
+@media (max-width: 480px) {
+  /* 3 equal pills in one row, text can wrap to 2 lines */
+  fieldset.enquiry-type{display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;}
+  .enquiry-type label{flex-direction: column; justify-content: center; gap: 5px; padding: 8px 4px; border-radius: 14px; font-size: 13px; line-height: 1.2; text-align: center;}
+  .query-field textarea{font-size: 16px;}
+}

@@ -1,0 +1,58 @@
+<% const W = '/admin/plugins/woocommerce'; locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: locals.walletName || 'TripQuickly Wallet' }];
+   const m = (v) => (moneyHidden ? '••••' : wcMoney(Math.round(Number(v) * 100))); const name = (c) => (c ? [c.firstName, c.lastName].filter(Boolean).join(' ') || c.email || c.phone : 'Deleted customer'); %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Packages &amp; hotels</div><h1><%= locals.walletName || 'TripQuickly Wallet' %></h1>
+    <p>Money customers can use for a future package or hotel booking: cancellation refunds, refunds to wallet and team credits. Every change is a permanent entry in the customer's statement<%= walletCfg.expiryDays ? `; credits expire after ${walletCfg.expiryDays} days` : '' %>. Settings: Store → Settings → Wallet.</p></div>
+</div>
+<nav class="status-tabs">
+  <a class="<%= tab === 'balances' ? 'active' : '' %>" href="?tab=balances">Balances</a>
+  <a class="<%= tab === 'transactions' ? 'active' : '' %>" href="?tab=transactions">All entries</a>
+  <a class="<%= tab === 'withdrawals' ? 'active' : '' %>" href="?tab=withdrawals">Withdrawals <span class="count"><%= tab === 'withdrawals' ? data.withdrawals.filter((r) => ['requested', 'approved'].includes(r.x.status)).length : '' %></span></a>
+  <a href="/admin/plugins/woocommerce/wallets/balance-sheet">Balance sheet</a>
+</nav>
+<section class="card">
+<% if (tab === 'balances') { %>
+  <div class="card-head"><div><h3><%= data.total %> customer<%= data.total === 1 ? '' : 's' %> with money</h3><div class="sub">Total held for customers: <strong><%= moneyHidden ? '••••' : wcMoney(data.sum) %></strong></div></div>
+    <form method="get" class="inline-form"><input type="hidden" name="tab" value="balances"><input class="input" name="q" value="<%= query.q || '' %>" placeholder="Search name, phone, email"></form></div>
+  <% if (!data.list.length) { %><div class="empty"><div class="empty-icon">👛</div><h3>No balances</h3><p>Balances fill up when bookings are cancelled or the team adds credit.</p></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Customer</th><th style="text-align:right">Balance</th><th>Status</th><th>Since</th></tr></thead>
+    <tbody><% data.list.forEach(({ w, c }) => { %>
+      <tr><td><a href="<%= W %>/customers/<%= w.customerId %>#wallet"><strong><%= name(c) %></strong></a><div class="subtle"><%= c?.phone || '' %></div></td><td style="text-align:right"><strong><%= m(w.balance) %></strong></td><td><%= w.status === 'frozen' ? 'On hold' : 'Active' %></td><td><%= formatDate(w.createdAt) %></td></tr>
+    <% }) %></tbody>
+  </table></div>
+  <% } %>
+<% } else if (tab === 'transactions') { %>
+  <div class="card-head"><h3>All entries</h3>
+    <form method="get" class="inline-form"><input type="hidden" name="tab" value="transactions"><select class="select" name="kind"><option value="">Every kind</option><% Object.entries(WALLET_KINDS).forEach(([k, l]) => { %><option value="<%= k %>" <%= query.kind === k ? 'selected' : '' %>><%= l %></option><% }) %></select><button class="btn btn-sm btn-ghost" type="submit">Filter</button></form></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>#</th><th>Date</th><th>Customer</th><th>What</th><th style="text-align:right">Amount</th><th style="text-align:right">Balance after</th></tr></thead>
+    <tbody><% data.rows.forEach(({ t, c }) => { %>
+      <tr><td class="subtle"><%= t.id %></td><td class="nowrap"><%= formatDate(t.createdAt) %></td><td><a href="<%= W %>/customers/<%= t.customerId %>#wallet"><%= name(c) %></a></td>
+        <td><%= WALLET_KINDS[t.kind] || t.kind %><% if (t.reason) { %><div class="subtle"><%= t.reason %></div><% } %><% if (t.expiresAt && t.type === 'credit') { %><div class="subtle">expires <%= formatDate(t.expiresAt) %><%= Number(t.remaining) ? '' : ' · used' %></div><% } %></td>
+        <td style="text-align:right" class="<%= t.type === 'credit' ? 'wc-plus' : 'wc-minus' %>"><%= t.type === 'credit' ? '+' : '−' %><%= m(t.amount) %></td><td style="text-align:right"><%= m(t.balanceAfter) %></td></tr>
+    <% }) %></tbody>
+  </table></div>
+  <div class="card-body row" style="justify-content:space-between"><span class="subtle"><%= data.total %> entries</span><span><% if (page > 1) { %><a class="btn btn-sm btn-ghost" href="?tab=transactions&page=<%= page - 1 %>&kind=<%= query.kind || '' %>">← Newer</a><% } %><% if (page * 50 < data.total) { %><a class="btn btn-sm btn-ghost" href="?tab=transactions&page=<%= page + 1 %>&kind=<%= query.kind || '' %>">Older →</a><% } %></span></div>
+<% } else { %>
+  <div class="card-head"><div><h3>Withdrawal requests</h3><div class="sub">The amount is taken from the wallet when the customer asks. Pay it by UPI / bank transfer, then mark it paid with the UTR — or reject it (the amount goes back to the wallet).<%= walletCfg.withdrawals ? '' : ' Withdrawals are switched off for customers.' %></div></div></div>
+  <% if (!data.withdrawals.length) { %><div class="empty"><div class="empty-icon">🏦</div><h3>No requests</h3></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>#</th><th>Customer</th><th style="text-align:right">Amount</th><th>To</th><th>Status</th><th></th></tr></thead>
+    <tbody><% data.withdrawals.forEach(({ x, c }) => { const p = perms.wallet?.payout ? (x.payout || {}) : (maskPayout(x.payout) || {}); %>
+      <tr><td class="subtle"><%= x.id %><div><%= formatDate(x.createdAt) %></div></td><td><a href="<%= W %>/customers/<%= x.customerId %>#wallet"><%= name(c) %></a><div class="subtle"><%= c?.phone || '' %></div></td>
+        <td style="text-align:right"><strong><%= m(x.amount) %></strong></td>
+        <td><% if (x.method === 'upi') { %>UPI: <code><%= p.upiId %></code><% } else { %><%= p.accountName %><div class="subtle">A/c <%= p.accountNumber %> · IFSC <%= p.ifsc %><%= p.bankName ? ` · ${p.bankName}` : '' %></div><% } %><% if (x.note) { %><div class="subtle"><%= x.note %></div><% } %></td>
+        <td><span class="badge"><%= WITHDRAWAL_STATUSES[x.status] %></span><% if (x.payoutRef) { %><div class="subtle">UTR <%= x.payoutRef %></div><% } %></td>
+        <td class="actions"><% if (perms.wallet?.payout && ['requested', 'approved'].includes(x.status)) { %>
+          <% if (x.status === 'requested') { %><form method="post" action="<%= W %>/wallets/withdrawals/<%= x.id %>" class="inline-form"><%- include('../../partials/csrf') %><button class="btn btn-sm btn-ghost" name="action" value="approve" type="submit">Approve</button></form><% } %>
+          <details><summary class="btn btn-sm btn-primary">Mark paid…</summary><form method="post" action="<%= W %>/wallets/withdrawals/<%= x.id %>" class="stack" style="gap:6px;margin-top:6px"><%- include('../../partials/csrf') %><input class="input" name="payoutRef" placeholder="UTR / reference" required minlength="4"><button class="btn btn-sm btn-primary" name="action" value="paid" type="submit">Paid</button></form></details>
+          <details><summary class="btn btn-sm btn-danger-ghost">Reject…</summary><form method="post" action="<%= W %>/wallets/withdrawals/<%= x.id %>" class="stack" style="gap:6px;margin-top:6px"><%- include('../../partials/csrf') %><input class="input" name="note" placeholder="Reason for the customer" required minlength="3"><button class="btn btn-sm btn-danger" name="action" value="reject" type="submit">Reject &amp; return to wallet</button></form></details>
+        <% } %></td></tr>
+    <% }) %></tbody>
+  </table></div>
+  <% } %>
+<% } %>
+</section>
+<%- include('../../partials/layout-end') %>

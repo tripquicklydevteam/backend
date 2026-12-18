@@ -1,0 +1,62 @@
+<% const stars = h.split(b.star_counts); const transport = h.split(b.transport_counts); %>
+<section class="tour-list">
+<button type="button" class="filter-toggle" aria-expanded="false" aria-label="Filters">Filters</button>
+
+<aside class="filter-panel">
+<div class="filter-box">
+<h3 class="panel-head">Filters</h3>
+
+<div class="filter-group">
+<h4>Budget (Per person)</h4>
+<ul class="tik-list">
+<li><label><input type="checkbox" name="budget" value="below-10000" checked><span>Below ₹10,000</span></label></li>
+<li><label><input type="checkbox" name="budget" value="10000-15000"><span>₹10,000 to ₹15,000</span></label></li>
+<li><label><input type="checkbox" name="budget" value="above-15000"><span>Above ₹15,000</span></label></li>
+</ul>
+</div>
+
+<div class="filter-group">
+<h4>Tour Duration</h4>
+<div class="range-slider" data-min="1" data-max="15">
+<div class="range-track"><span class="range-fill"></span></div>
+<input type="range" class="range-min" name="night-min" min="1" max="15" value="1" aria-label="Minimum nights">
+<input type="range" class="range-max" name="night-max" min="1" max="15" value="15" aria-label="Maximum nights">
+</div>
+<div class="range-value"><span class="range-min-text">1N</span><span class="range-max-text">15N</span></div>
+</div>
+
+<div class="filter-group">
+<h4>Hotel Category</h4>
+<ul class="count-tile">
+<% ['Below <br>3', '3', '4', '5'].forEach((label, i) => { %><li><button type="button"><strong><i><%- label %> <img src="/site/images/white-star.png" alt="star"></i></strong><span><%= stars[i] || 0 %></span></button></li>
+<% }) %></ul>
+</div>
+
+<div class="filter-group">
+<h4>Package Type</h4>
+<ul class="tik-list">
+<li><label><input type="checkbox" name="package-type" value="premium"><span>Premium package</span></label></li>
+<li><label><input type="checkbox" name="package-type" value="group"><span>Group Package</span></label></li>
+</ul>
+</div>
+
+<div class="filter-group">
+<h4>Train / Flight</h4>
+<ul class="count-tile">
+<% ['Train', 'Flight'].forEach((label, i) => { %><li><button type="button"><strong><i><img src="/site/images/<%= label.toLowerCase() %>-count.png" alt="<%= label %>"></i></strong><span><%= transport[i] || 0 %></span></button></li>
+<% }) %></ul>
+</div>
+</div>
+
+<% if (b.offer_image) { %><div class="offer-box">
+<h3 class="panel-head">Offer</h3>
+<a href="<%= h.url(b.offer_url) %>"><img src="<%= h.src(b.offer_image) %>" alt="<%= b.offer_text %>"></a>
+</div><% } %>
+</aside>
+
+<div class="tour-result">
+<ul class="tour-card-list">
+<% for (const t of b.tours || []) { %><%- include('../partials/tour-card', { t }) %>
+<% } %></ul>
+</div>
+</section>

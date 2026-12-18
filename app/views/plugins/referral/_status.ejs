@@ -1,0 +1,1 @@
+<% const cls = { pending: 'pending', qualified: 'on-hold', rewarded: 'completed', reversed: 'refunded', rejected: 'cancelled', expired: 'failed' }; %><span class="wc-status wc-status-<%= cls[st] || st %>"><%= REFERRAL_STATUSES[st] || st %></span>

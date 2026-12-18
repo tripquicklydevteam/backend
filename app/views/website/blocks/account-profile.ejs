@@ -1,0 +1,74 @@
+<%- include('../partials/account-head') %>
+
+<section class="acc-card" aria-labelledby="pd-title">
+<h2 id="pd-title"><%- h.icon('user') %>Personal Details</h2>
+<p class="acc-card-sub">These details are used on your bookings and invoices.</p>
+
+<form class="profile-form" id="profile-form" novalidate>
+<div class="form-row">
+<label for="p-first">First Name <span class="req">*</span></label>
+<input type="text" id="p-first" name="firstName" placeholder="Your first name" autocomplete="given-name" maxlength="40">
+<p class="field-error" role="alert"></p>
+</div>
+<div class="form-row">
+<label for="p-last">Last Name</label>
+<input type="text" id="p-last" name="lastName" placeholder="Your last name" autocomplete="family-name" maxlength="40">
+<p class="field-error" role="alert"></p>
+</div>
+
+<div class="form-row">
+<span class="form-label" id="p-phone-label">Mobile Number</span>
+<div class="phone-locked" aria-labelledby="p-phone-label">
+<span class="p-phone"></span>
+<span class="verified"><%- h.icon('check', 'width:12px;height:12px') %>Verified</span>
+<%- h.icon('lock') %>
+</div>
+<p class="field-hint"><%- h.icon('info') %>Your login number can't be changed.</p>
+</div>
+<div class="form-row">
+<label for="p-email">Email ID</label>
+<input type="email" id="p-email" name="email" placeholder="name@example.com" autocomplete="email" maxlength="80">
+<p class="field-error" role="alert"></p>
+</div>
+
+<div class="form-row">
+<span class="form-label" id="p-gender-label">Gender</span>
+<div class="gender-group" role="radiogroup" aria-labelledby="p-gender-label">
+<label><input type="radio" name="gender" value="male">Male</label>
+<label><input type="radio" name="gender" value="female">Female</label>
+<label><input type="radio" name="gender" value="other">Other</label>
+</div>
+</div>
+<div class="form-row">
+<label for="p-dob">Date of Birth</label>
+<input type="date" id="p-dob" name="dob" autocomplete="bday">
+<p class="field-error" role="alert"></p>
+</div>
+
+<div class="form-actions">
+<button type="submit" class="btn btn-primary"><%- h.icon('check') %>Save Changes</button>
+<button type="reset" class="btn btn-outline">Discard</button>
+</div>
+</form>
+<p class="acc-msg" id="profile-msg" role="status"></p>
+</section>
+
+<section class="acc-card" aria-labelledby="sec-title">
+<h2 id="sec-title"><%- h.icon('shield') %>Account Security</h2>
+
+<div class="security-row">
+<div>
+<h3><%- h.icon('devices') %>Log out from all devices</h3>
+<p>Log out of your Trip Quickly account on every phone, tablet and computer, including this one.</p>
+</div>
+<button type="button" class="btn btn-outline" id="logout-all"><%- h.icon('devices') %>Log out from all devices</button>
+</div>
+
+<div class="security-row danger">
+<div>
+<h3><%- h.icon('trash') %>Delete account</h3>
+<p>Permanently delete your account, trip history and TQ Coin balance. This can't be undone.</p>
+</div>
+<button type="button" class="btn btn-danger-outline" id="delete-account"><%- h.icon('trash') %>Delete account</button>
+</div>
+</section>

@@ -1,0 +1,5 @@
+<section class="card" style="margin-top:var(--s5)">
+  <div class="card-head"><h3>Website</h3>
+    <% if (live && siteOn && pageOn) { %><a class="btn btn-ghost btn-sm" href="/<%= slug %>" target="_blank" rel="noopener">View page</a><% } %></div>
+  <div class="card-body"><p class="subtle" style="margin:0">Address: <code>/<%= slug %></code>. <%= !siteOn ? 'The website is disabled by the Super Admin.' : !pageOn ? 'This page is disabled by the Super Admin, visitors cannot open it.' : live ? 'Saved changes show on the website at once.' : 'Publish the page to show it on the website.' %></p></div>
+</section>

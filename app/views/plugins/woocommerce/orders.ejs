@@ -1,0 +1,54 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Orders' }]; const total = Object.entries(counts).filter(([k]) => k !== 'trash').reduce((a, [, b]) => a + b, 0); %>
+<%- include('../../partials/layout-start') %>
+<%- include('../../partials/wc-switch', { set: 'orders' }) %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Packages</div><h1>Package orders</h1><p><%= total %> order<%= total === 1 ? '' : 's' %> · online bookings (Store API) and orders created by your team.</p></div>
+  <div class="actions">
+    <%- include('../../partials/data-transfer', { dataset: 'wc-orders', label: 'Orders', query: listQueryString, canExport: true, canImport: false }) %>
+    <% if (perms.settings.read) { %><a class="btn btn-ghost" href="/admin/plugins/woocommerce/settings"><%- include('../../partials/icon', { name: 'settings' }) %> Settings</a><% } %>
+    <% if (perms.orders.create) { %><a class="btn btn-primary" href="/admin/plugins/woocommerce/orders/new"><%- include('../../partials/icon', { name: 'plus' }) %> New order</a><% } %>
+  </div>
+</div>
+<nav class="status-tabs" aria-label="Order status">
+  <a class="<%= !status ? 'active' : '' %>" href="/admin/plugins/woocommerce/orders">All <span class="count"><%= total %></span></a>
+  <% Object.entries(ORDER_STATUSES).forEach(([k, label]) => { if (!counts[k] && status !== k) return; %>
+    <a class="<%= status === k ? 'active' : '' %>" href="?status=<%= k %>"><%= label %> <span class="count"><%= counts[k] %></span></a>
+  <% }) %>
+  <% if (counts.trash || trash) { %><a class="<%= trash ? 'active' : '' %>" href="?status=trash">Trash <span class="count"><%= counts.trash %></span></a><% } %>
+</nav>
+<section class="card">
+  <form class="toolbar" method="get">
+    <% if (status) { %><input type="hidden" name="status" value="<%= status %>"><% } %>
+    <input class="input search" type="search" name="q" value="<%= q %>" placeholder="Order #, name, email or phone…">
+    <select class="select" name="method" data-autosubmit><option value="">All payment methods</option><% Object.entries(PAYMENT_METHODS).forEach(([k, l]) => { %><option value="<%= k %>" <%= method === k ? 'selected' : '' %>><%= l %></option><% }) %></select>
+    <select class="select" name="via" data-autosubmit><option value="">Online &amp; manual</option><option value="store-api" <%= via === 'store-api' ? 'selected' : '' %>>Online (Store API)</option><option value="admin" <%= via === 'admin' ? 'selected' : '' %>>Created manually</option></select>
+    <input class="input" type="date" name="from" value="<%= from %>" title="From" style="max-width:160px">
+    <input class="input" type="date" name="to" value="<%= to %>" title="To" style="max-width:160px">
+    <button class="btn" type="submit">Filter</button>
+    <% if (q || method || from || to || via) { %><a class="btn btn-ghost" href="/admin/plugins/woocommerce/orders<%= status ? `?status=${status}` : '' %>">Clear</a><% } %>
+  </form>
+  <% if (!orders.length) { %>
+    <div class="empty"><div class="empty-icon">🛒</div><h3>No orders <%= status || q ? 'match' : 'yet' %></h3><p>Orders appear here when customers book through your app or website (Store API <code>/api/store/checkout</code>).</p></div>
+  <% } else { %>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Order</th><th>Date</th><th>Status</th><th>Packages</th><th>Payment</th><th style="text-align:right">Total</th></tr></thead>
+      <tbody>
+      <% orders.forEach((o) => { const ic = itemCounts.get(o.id) || { travellers: 0, names: [] }; %>
+        <tr>
+          <td><a class="row-link" href="/admin/plugins/woocommerce/orders/<%= o.id %>"><strong>#<%= o.number %></strong> <%= o.customerName %></a><div class="subtle"><%= o.customerEmail %></div></td>
+          <td class="subtle nowrap"><%= formatDate(o.createdAt) %><% if (o.createdVia === 'admin') { %><div><span class="badge badge-draft">manual</span></div><% } %></td>
+          <td><span class="wc-status wc-status-<%= o.status %>"><%= ORDER_STATUSES[o.status] || o.status %></span></td>
+          <td class="truncate" title="<%= ic.names.join(', ') %>"><%= ic.names.join(', ') %><div class="subtle"><%= ic.travellers %> traveller<%= ic.travellers === 1 ? '' : 's' %></div></td>
+          <td class="subtle"><%= o.paymentMethodTitle || '—' %></td>
+          <td style="text-align:right" class="nowrap"><strong><%= wcMoney(toMinor(o.total), o.currency) %></strong><% if (Number(o.refundedTotal)) { %><div class="subtle">−<%= wcMoney(toMinor(o.refundedTotal), o.currency) %> refunded</div><% } %>
+            <% if (trash && perms.orders.delete) { %><form method="post" action="/admin/plugins/woocommerce/orders/<%= o.id %>/restore" class="inline-form" style="margin-top:4px"><%- include('../../partials/csrf') %><button class="btn btn-sm" type="submit">Restore</button></form><% } %></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <%- include('../../partials/pagination', { baseQueryString: listQueryString, pageSizes, pageSize }) %>
+  <% } %>
+</section>
+<%- include('../../partials/layout-end') %>

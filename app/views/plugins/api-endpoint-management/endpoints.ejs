@@ -1,0 +1,117 @@
+<%
+  const methodClass = { GET: 'badge-info', POST: 'badge-success', PUT: 'badge-warning', PATCH: 'badge-warning', DELETE: 'badge-danger' };
+  const keep = new URLSearchParams(Object.entries({ q, show: show === 'all' ? '' : show }).filter(([, v]) => v)).toString();
+  const when = (d) => (d ? new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '');
+%>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles">
+    <div class="eyebrow">API Endpoint Management · Super Admin</div>
+    <h1>API endpoints</h1>
+    <p>Every customer-facing API endpoint, per API version. Untick to switch an endpoint off: it then answers <code>404</code> at its new address and its old address. <%= totals.off %> of <%= totals.all %> are off in <strong><%= version.name %></strong>.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="/admin/api-versions">API Versions</a>
+    <a class="btn btn-ghost" href="/admin/api-tokens">API Tokens</a>
+  </div>
+</div>
+
+<form method="get" class="card aem-bar" action="<%= BASE %>">
+  <label class="field"><span class="label">API version</span>
+    <select class="select" name="version" data-autosubmit>
+      <% versions.forEach((v) => { %><option value="<%= v.id %>" <%= v.id === version.id ? 'selected' : '' %>><%= v.name %><%= v.isDefault ? ' (default)' : '' %><%= v.status !== 'active' ? ` — ${v.status}` : '' %></option><% }) %>
+    </select></label>
+  <label class="field"><span class="label">Show</span>
+    <select class="select" name="show"><option value="all" <%= show === 'all' ? 'selected' : '' %>>All endpoints</option><option value="on" <%= show === 'on' ? 'selected' : '' %>>Switched on</option><option value="off" <%= show === 'off' ? 'selected' : '' %>>Switched off</option></select></label>
+  <label class="field aem-grow"><span class="label">Search</span><input class="input" type="search" name="q" value="<%= q %>" placeholder="Path, name or id"></label>
+  <div class="field"><span class="label">&nbsp;</span><button class="btn" type="submit">Show</button></div>
+</form>
+
+<form method="get" class="card aem-bar aem-check" action="<%= BASE %>">
+  <input type="hidden" name="version" value="<%= version.id %>">
+  <label class="field"><span class="label">Check an address</span>
+    <select class="select" name="method"><% ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].forEach((m) => { %><option <%= (check?.method || 'POST') === m ? 'selected' : '' %>><%= m %></option><% }) %></select></label>
+  <label class="field aem-grow"><span class="label">Address from Postman or the app</span><input class="input" name="check" value="<%= check?.url || '' %>" placeholder="/api/v1/store/packages/list  or  http://localhost:1337/api/store/packages"></label>
+  <div class="field"><span class="label">&nbsp;</span><button class="btn" type="submit">Check</button></div>
+</form>
+<% if (check) { %>
+  <% if (check.error) { %>
+    <div class="alert alert-warning"><strong><%= check.method %> <%= check.url %></strong> — <%= check.error %></div>
+  <% } else { const vr = check.versionRow; %>
+    <div class="alert <%= check.enabled ? 'alert-info' : 'alert-success' %>">
+      <strong><%= check.method %> <%= check.url %></strong> reaches <strong><%= check.endpoint.title %></strong> (<code><%= check.endpoint.id %></code>)<%= check.via ? ' as a POST read' : '' %>
+      <% if (check.unknownVersion) { %>— API version “<%= check.version %>” does not exist, so the call answers 404.<% } else { %>
+      using the switches of API <strong><%= vr.name %></strong><%= check.legacy ? ' (old address → the default version)' : (check.version !== vr.name ? ` (“${check.version}” → ${vr.name})` : '') %>:
+      it is <strong><%= check.enabled ? 'ON — it answers' : 'OFF — it answers 404' %></strong>.
+      <% if (vr.id !== version.id) { %> This page shows <strong><%= version.name %></strong>; <a href="<%= BASE %>?version=<%= vr.id %>&q=<%= encodeURIComponent(check.endpoint.id) %>">open <%= vr.name %></a> to change this switch.<% } else if (check.enabled) { %> <a href="<%= BASE %>?version=<%= vr.id %>&q=<%= encodeURIComponent(check.endpoint.id) %>">Show this endpoint</a> to switch it off.<% } %>
+      <% } %>
+    </div>
+  <% } %>
+<% } %>
+
+<% if (!groups.length) { %>
+  <div class="card"><div class="empty"><h3>No endpoints match</h3></div></div>
+<% } else { %>
+<form method="post" action="<%= BASE %>/versions/<%= version.id %>" class="aem-form">
+  <%- include("../../partials/csrf") %>
+  <input type="hidden" name="return" value="<%= keep %>">
+  <% groups.forEach((g) => { %>
+  <section class="card aem-group" id="sec-<%= g.key %>">
+    <div class="card-head">
+      <div><h3><%= g.title %><% if (!g.pluginOn) { %> <span class="badge">plugin off</span><% } %></h3>
+        <div class="sub"><%= g.description %><% if (g.sectionsOff && g.sectionsOff.length) { %> · plugin off: <%= g.sectionsOff.join(', ') %><% } %></div></div>
+      <% if (g.endpoints.some((x) => !x.sharedWith)) { %><div class="aem-group-actions">
+        <button class="btn btn-sm btn-ghost" type="button" data-aem-all="on" data-aem-group="<%= g.key %>">All on</button>
+        <button class="btn btn-sm btn-ghost" type="button" data-aem-all="off" data-aem-group="<%= g.key %>">All off</button>
+      </div><% } else { %><div class="subtle">Same endpoints as another group — switch them there.</div><% } %>
+    </div>
+    <div class="table-wrap"><table class="table aem-table">
+      <thead><tr><th class="aem-switch">On</th><th>Endpoint</th><th>Who</th><th>Note (why it is off)</th><th>Last change</th></tr></thead>
+      <tbody>
+      <% g.endpoints.forEach((x) => { %>
+        <tr class="<%= x.enabled ? '' : 'aem-off' %>" <%- x.sharedWith ? '' : `data-aem-row="${g.key}"` %>>
+          <td class="aem-switch">
+            <% if (x.sharedWith) { %>
+            <span class="badge plain" title="Same endpoint and switch as in <%= x.sharedWith %>"><%= x.enabled ? 'On' : 'Off' %></span>
+            <% } else { %>
+            <input type="hidden" name="shown" value="<%= x.e.id %>">
+            <label class="aem-toggle" title="<%= x.enabled ? 'On — untick to switch off' : 'Off — tick to switch on' %>"><input type="checkbox" name="enabled" value="<%= x.e.id %>" <%= x.enabled ? 'checked' : '' %> aria-label="<%= x.e.title %>"><span></span></label>
+            <% } %>
+          </td>
+          <td>
+            <% if (x.post) { %>
+            <div class="aem-line"><span class="badge plain <%= methodClass.POST %> aem-method">POST</span><code><%= x.post %></code></div>
+            <div class="subtle aem-legacy">Also <span class="mono">GET</span> <code><%= x.path %></code> (older apps) — one switch for both</div>
+            <% } else { %>
+            <div class="aem-line"><span class="badge plain <%= methodClass[x.e.method] || '' %> aem-method"><%= x.e.method %></span><code><%= x.path %></code><% if (can('read', 'api-explorer') && x.e.access !== 'webhook') { %> <a class="aem-open" href="/admin/api-explorer?endpoint=<%= encodeURIComponent(x.e.id) %>&version=<%= encodeURIComponent(version.name) %>" title="Open in the API Explorer and see the live response">Open</a><% } %></div>
+            <% } %>
+            <div class="aem-title"><%= x.e.title %> <span class="subtle">· <%= x.e.id %></span></div>
+            <% if (x.legacy) { %><div class="subtle aem-legacy">Old address: <code><%= x.legacy %></code></div><% } %>
+          </td>
+          <td><span class="badge plain"><%= x.access %></span></td>
+          <td><% if (x.sharedWith) { %><span class="subtle">Same switch as in <a href="#sec-<%= groups.find((y) => y.title === x.sharedWith)?.key %>"><%= x.sharedWith %></a></span><% } else { %><input class="input aem-note" name="note[<%= x.e.id %>]" value="<%= x.note %>" maxlength="300" placeholder="Optional"><% } %></td>
+          <td class="subtle aem-when"><%= x.updatedAt ? `${when(x.updatedAt)}${x.by ? ` · ${x.by}` : ''}` : '—' %></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+  </section>
+  <% }) %>
+  <div class="save-bar aem-save">
+    <span class="subtle">Changes apply to API <strong><%= version.name %></strong> immediately after saving and are recorded in the Audit log.</span>
+    <button class="btn btn-primary" type="submit">Save switches</button>
+  </div>
+</form>
+<% } %>
+
+<% if (versions.length > 1) { %>
+<section class="card">
+  <div class="card-head"><div><h3>Copy switches from another version</h3><div class="sub">Every endpoint of <strong><%= version.name %></strong> gets the same on / off as the chosen version.</div></div></div>
+  <form method="post" action="<%= BASE %>/versions/<%= version.id %>/copy" class="card-body aem-copy">
+    <%- include("../../partials/csrf") %>
+    <select class="select" name="from" aria-label="Copy from version"><% versions.filter((v) => v.id !== version.id).forEach((v) => { %><option value="<%= v.id %>"><%= v.name %></option><% }) %></select>
+    <button class="btn" type="submit" data-confirm="Replace the switches of <%= version.name %> with those of the chosen version?">Copy</button>
+  </form>
+</section>
+<% } %>
+<%- include('../../partials/layout-end') %>

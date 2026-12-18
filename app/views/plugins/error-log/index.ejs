@@ -1,0 +1,103 @@
+<%
+  locals.crumbs = [{ label: 'Error Log' }];
+  const f = filters || {};
+  const sel = (k, v) => (String(f[k] || '') === String(v) ? 'selected' : '');
+  const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n >= 1024 ? `${Math.round(n / 1024)} KB` : `${n} B`);
+  const fmtDay = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const time = (t) => (t ? formatDate(t) : '—');
+  const backQs = encodeURIComponent(listQueryString ? `?${listQueryString}` : '');
+  const shown = f.day ? fmtDay(f.day) : range ? RANGES[range] : days.length ? `${fmtDay(days[0])} (latest file)` : 'Today';
+  const nFilters = ['level', 'kind', 'source', 'status', 'q'].filter((k) => f[k]).length;
+%>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles">
+    <div class="eyebrow">Monitoring</div>
+    <h1>Error Log</h1>
+    <p><%= shown %> · <%= total %> entr<%= total === 1 ? 'y' : 'ies' %><%= nFilters ? ` match the filters (of ${all})` : '' %> · <%= counts.error %> error<%= counts.error === 1 ? '' : 's' %>, <%= counts.warning %> warning<%= counts.warning === 1 ? '' : 's' %>.
+      <% if (!enabled) { %><span class="badge badge-warning">Plugin disabled — nothing new is written</span><% } %></p>
+  </div>
+  <div class="actions">
+    <% if (canManage) { %><a class="btn btn-ghost" href="/admin/plugins/error-log/settings"><%- include('../../partials/icon', { name: 'settings' }) %> Settings</a><% } %>
+  </div>
+</div>
+
+<form class="card" method="get" action="/admin/plugins/error-log" style="margin-bottom:var(--s5)">
+  <div class="toolbar" style="flex-wrap:wrap;gap:8px">
+    <input class="input search" type="search" name="q" value="<%= f.q || '' %>" placeholder="Search message, reference, path, user, IP, stack…">
+    <select class="select" name="day" title="Log file">
+      <option value="">— Day —</option>
+      <% files.forEach((x) => { %><option value="<%= x.day %>" <%= sel('day', x.day) %>><%= fmtDay(x.day) %> (<%= size(x.size) %>)</option><% }) %>
+    </select>
+    <select class="select" name="range" title="Period">
+      <option value="">Latest file</option>
+      <% Object.entries(RANGES).forEach(([v, l]) => { %><option value="<%= v %>" <%= sel('range', v) %>><%= l %></option><% }) %>
+    </select>
+    <select class="select" name="level" title="Level"><option value="">All levels</option><% Object.entries(LEVELS).forEach(([v, l]) => { %><option value="<%= v %>" <%= sel('level', v) %>><%= l %></option><% }) %></select>
+    <select class="select" name="kind" title="Type"><option value="">All types</option><% Object.entries(KINDS).forEach(([v, l]) => { %><option value="<%= v %>" <%= sel('kind', v) %>><%= l %></option><% }) %></select>
+    <select class="select" name="source" title="Where"><option value="">Admin, API &amp; system</option><% Object.entries(SOURCES).forEach(([v, l]) => { %><option value="<%= v %>" <%= sel('source', v) %>><%= l %></option><% }) %></select>
+    <select class="select" name="status" title="HTTP status"><option value="">Any status</option><option value="5xx" <%= sel('status', '5xx') %>>5xx server errors</option><option value="4xx" <%= sel('status', '4xx') %>>4xx client errors</option></select>
+    <select class="select" name="sort" title="Order"><option value="">Newest first</option><option value="oldest" <%= sel('sort', 'oldest') %>>Oldest first</option></select>
+    <button class="btn btn-primary" type="submit">Apply</button>
+    <% if (Object.keys(f).length) { %><a class="btn btn-ghost" href="/admin/plugins/error-log">Clear</a><% } %>
+  </div>
+  <p class="subtle" style="margin:0;padding:0 var(--s4) var(--s3)">Pick a day <em>or</em> a period; a day wins when both are set. Files are kept for <%= cfg.retentionDays %> days, then deleted automatically.</p>
+</form>
+
+<div class="layout-split">
+  <section class="card">
+    <div class="card-head"><h3>Entries</h3><span class="subtle"><%= total %></span></div>
+    <% if (!rows.length) { %>
+      <div class="card-body"><p class="subtle" style="margin:0"><%= all ? 'No entries match these filters.' : 'No errors logged for this period. 🎉' %></p></div>
+    <% } else { %>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Time</th><th>Level</th><th>Message</th><th>Request</th><th>User</th><th>Reference</th></tr></thead>
+      <tbody>
+      <% rows.forEach((e) => { %>
+        <tr>
+          <td class="nowrap"><a href="/admin/plugins/error-log/entry/<%= e.day %>/<%= e.line %>?back=<%= backQs %>"><%= time(e.time) %></a></td>
+          <td class="nowrap"><span class="badge <%= e.level === 'error' ? 'badge-danger' : 'badge-warning' %>"><%= LEVELS[e.level] || e.level %></span><div class="subtle"><%= KINDS[e.kind] || e.kind || '' %></div></td>
+          <td style="max-width:460px"><a href="/admin/plugins/error-log/entry/<%= e.day %>/<%= e.line %>?back=<%= backQs %>" style="color:inherit"><%= String(e.message || '').slice(0, 220) %><%= String(e.message || '').length > 220 ? '…' : '' %></a><% if (e.name) { %><div class="subtle"><code><%= e.name %></code></div><% } %></td>
+          <td style="max-width:280px"><% if (e.method || e.path) { %><code><%= e.method || '' %></code> <span style="word-break:break-all"><%= e.path || '' %></span><% } %><% if (e.status) { %><div class="subtle">HTTP <%= e.status %> · <%= SOURCES[e.source] || e.source || '' %></div><% } else if (e.source) { %><div class="subtle"><%= SOURCES[e.source] || e.source %></div><% } %></td>
+          <td class="nowrap"><%= e.user || '—' %><% if (e.ip) { %><div class="subtle"><%= e.ip %></div><% } %></td>
+          <td><% if (e.id) { %><code><%= e.id %></code><% } %></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <%- include('../../partials/pagination', { baseQueryString: listQueryString, pageSizes: PAGE_SIZES, pageSize }) %>
+    <% } %>
+  </section>
+
+  <aside class="stack">
+    <section class="card">
+      <div class="card-head"><h3>Find by reference</h3></div>
+      <form class="card-body" method="get" action="/admin/plugins/error-log/ref" data-ref-form>
+        <p class="subtle" style="margin-top:0">Error pages and API error answers show a reference such as <code>3fa9c21b</code>.</p>
+        <div class="row" style="gap:8px"><input class="input" name="id" placeholder="Reference" pattern="[0-9a-fA-F]{8}" required><button class="btn" type="submit">Open</button></div>
+      </form>
+    </section>
+    <section class="card">
+      <div class="card-head"><h3>Log files</h3><span class="subtle"><%= files.length %></span></div>
+      <% if (!files.length) { %><div class="card-body"><p class="subtle" style="margin:0">No log files yet.</p></div><% } else { %>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Day</th><th style="text-align:right">Size</th><th></th></tr></thead>
+        <tbody>
+        <% files.slice(0, 60).forEach((x) => { %>
+          <tr>
+            <td class="nowrap"><a href="/admin/plugins/error-log?day=<%= x.day %>"><%= x.day %></a><%= x.day === today ? ' · today' : '' %></td>
+            <td style="text-align:right" class="nowrap"><%= size(x.size) %></td>
+            <td class="nowrap" style="text-align:right">
+              <a class="btn btn-sm btn-ghost" href="/admin/plugins/error-log/download/<%= x.day %>" title="Download <%= x.name %>"><%- include('../../partials/icon', { name: 'download' }) %></a>
+              <% if (canDelete) { %><form class="inline-form" method="post" action="/admin/plugins/error-log/delete/<%= x.day %>" data-confirm="Delete the error log of <%= x.day %>? This cannot be undone."><%- include('../../partials/csrf') %><button class="btn btn-sm btn-ghost" type="submit" title="Delete <%= x.name %>"><%- include('../../partials/icon', { name: 'trash' }) %></button></form><% } %>
+            </td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+      <% if (files.length > 60) { %><div class="card-body subtle">Showing the newest 60 of <%= files.length %> files.</div><% } %>
+      <% } %>
+    </section>
+  </aside>
+</div>
+<%- include('../../partials/layout-end') %>

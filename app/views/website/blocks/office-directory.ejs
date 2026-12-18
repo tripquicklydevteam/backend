@@ -1,0 +1,14 @@
+<section class="contact-offices">
+<% for (const g of b.groups || []) { %><h2 class="contact-title"><%= g.title %></h2>
+<ul class="office-grid<%= { 'Two large': ' office-grid-main', Single: ' office-grid-single' }[g.layout] || '' %>">
+<% for (const o of g.offices || []) { %><li class="office-card<%= o.tag ? ' office-main' : '' %>">
+<% if (o.tag) { %><span class="office-tag"><%- h.icon(o.tag_icon || 'building') %><%= o.tag %></span>
+<% } %><h3><%= o.name %></h3>
+<p class="office-addr"><%- h.icon('pin') %><span><%- h.br(o.address) %></span></p>
+<ul class="office-links">
+<% for (const [p, who] of h.pairs(o.phones)) { %><li><a href="<%= h.tel(p) %>"><%- h.icon('phone') %><%= p %><% if (who) { %> <small>(<%= who %>)</small><% } %></a></li>
+<% } %><% if (o.email) { %><li><a href="mailto:<%= o.email %>"><%- h.icon('mail') %><%= o.email %></a></li>
+<% } %></ul>
+</li>
+<% } %></ul>
+<% } %></section>

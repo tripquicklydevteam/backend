@@ -1,0 +1,135 @@
+<%
+  const methodClass = { GET: 'badge-info', POST: 'badge-success', PUT: 'badge-warning', PATCH: 'badge-warning', DELETE: 'badge-danger' };
+  const accessLabel = { public: 'Public', customer: 'Signed-in', staff: 'Team', content: 'Content type', webhook: 'Webhook', open: 'Open' };
+  const yes = (v) => v === true ? '<span class="api-yes" title="Allowed">✓</span>' : v === false ? '<span class="api-no" title="Not allowed">—</span>' : '<span class="subtle" title="Per content type">by type</span>';
+  const canRoles = can('read', 'roles');
+%>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles">
+    <div class="eyebrow">API Endpoint</div>
+    <h1>Endpoints &amp; documentation</h1>
+    <p>Every REST API of Trip Quickly — <%= counts.total %> endpoints. Each one is checked against <strong>Roles &amp; Permissions</strong> on every call.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-sm" href="/admin/plugins/api-endpoint/docs.md"><%- include('../../partials/icon', { name: 'download' }) %> Docs (.md)</a>
+    <% if (docxReady) { %><a class="btn btn-sm" href="/admin/plugins/api-endpoint/docs.docx"><%- include('../../partials/icon', { name: 'download' }) %> Docs (Word)</a><% } %>
+    <a class="btn btn-sm btn-primary" href="#postman"><%- include('../../partials/icon', { name: 'download' }) %> Postman</a>
+    <a class="btn btn-sm btn-ghost" href="/admin/plugins/api-endpoint/openapi.json"><%- include('../../partials/icon', { name: 'download' }) %> OpenAPI</a>
+  </div>
+</div>
+
+<div class="api-who">
+  <div class="card api-who-card">
+    <div class="card-body">
+      <h3>Public</h3>
+      <p class="subtle">Website and app visitors who are not signed in (they send only <code>x-api-secret</code>).</p>
+      <% if (pub && canRoles) { %><a class="btn btn-sm btn-primary" href="/admin/roles/<%= pub.id %>#api-endpoint">Edit Public permissions</a><% } %>
+    </div>
+  </div>
+  <div class="card api-who-card">
+    <div class="card-body">
+      <h3>Authenticated Public</h3>
+      <p class="subtle">Customers signed in through the API (<code>Authorization: Bearer &lt;jwt&gt;</code>) — also My account.</p>
+      <% if (auth && canRoles) { %><a class="btn btn-sm btn-primary" href="/admin/roles/<%= auth.id %>#api-endpoint">Edit Authenticated Public permissions</a><% } %>
+    </div>
+  </div>
+  <div class="card api-who-card">
+    <div class="card-body">
+      <h3>Team</h3>
+      <p class="subtle">Back-office endpoints (<code>/api/v1/staff/…</code>) use the same permissions as the admin screens, assigned hotels / packages and Sensitive data.</p>
+      <% if (canRoles) { %><a class="btn btn-sm btn-ghost" href="/admin/roles">Roles &amp; Permissions</a><% } %>
+    </div>
+  </div>
+</div>
+
+<section class="card" id="postman">
+  <div class="card-head"><div><h3>Postman — download for testing</h3><div class="sub">One file with every endpoint, example payloads and checks. Ready to use: the address<%= postman.canSecret ? ', the API secret' : '' %> and test accounts are filled in — import and send.</div></div></div>
+  <form class="card-body api-postman" method="get" action="/admin/plugins/api-endpoint/postman-collection.json">
+    <input type="hidden" name="ready" value="1">
+    <label class="field api-pm-wide"><span class="label">Server address</span>
+      <input class="input" name="baseUrl" value="<%= postman.origin %>" placeholder="http://localhost:1337" required>
+      <span class="hint">This server is filled in. For another server type its address (e.g. https://uat.tripquickly.com) — without /api/v1.</span></label>
+    <label class="field"><span class="label">API version</span>
+      <select class="select" name="version"><% postman.versions.forEach((v) => { %><option value="<%= v.name %>" <%= v.isDefault ? 'selected' : '' %>><%= v.name %><%= v.isDefault ? ' (default)' : '' %></option><% }) %><% if (!postman.versions.length) { %><option value="v1">v1</option><% } %></select></label>
+    <label class="field"><span class="label">Test customer e-mail <span class="subtle">(optional)</span></span><input class="input" type="email" name="customerEmail" placeholder="test.customer@example.com"></label>
+    <label class="field"><span class="label">Team e-mail <span class="subtle">(optional)</span></span><input class="input" type="email" name="staffEmail" value="<%= postman.email %>"></label>
+    <div class="field api-pm-wide">
+      <% if (!postman.hasSecret) { %>
+        <span class="subtle">This server has no <code>API_SECRET</code> — calls need no secret here. (Set <code>API_SECRET</code> in this server’s .env to require one.)</span>
+      <% } else if (postman.canSecret) { %>
+        <label class="check"><input type="checkbox" name="secret" value="1" checked> Put this server’s API secret in the file</label>
+        <span class="hint">Only for this server’s address. The file is then private: do not share it, mail it or commit it. Each download is in the Audit log.</span>
+      <% } else { %>
+        <span class="subtle">This server needs an API secret. Only a Super Admin or a role with “API Versions &amp; Tokens → Manage” can put it in the file — otherwise ask them for it and type it in Postman (Variables → apiSecret).</span>
+      <% } %>
+    </div>
+    <div class="api-pm-actions api-pm-wide">
+      <button class="btn btn-primary" type="submit"><%- include('../../partials/icon', { name: 'download' }) %> Download ready-to-use collection</button>
+      <button class="btn btn-ghost" type="submit" formaction="/admin/plugins/api-endpoint/postman-environment.json">Environment only</button>
+      <a class="btn btn-ghost" href="/admin/plugins/api-endpoint/postman-collection.json">Generic collection (no values)</a>
+    </div>
+    <ol class="api-pm-steps api-pm-wide subtle">
+      <li>In Postman: <strong>Import</strong> → choose the downloaded file.</li>
+      <li>Top right, choose <strong>No environment</strong> (an old “Trip Quickly” environment would override the filled-in values).</li>
+      <li>Open the collection → <strong>Variables</strong>: type <code>customerPassword</code> / <code>staffPassword</code>, then <strong>Save</strong>.</li>
+      <li>Run <strong>0 · Start here → Sign in</strong>; tokens, cart, order and booking keys are saved for the next requests automatically.</li>
+    </ol>
+  </form>
+</section>
+
+<% if (clashes.length) { %>
+<div class="alert alert-warning">Content type<%= clashes.length > 1 ? 's' : '' %> <strong><%= clashes.join(', ') %></strong> use<%= clashes.length > 1 ? '' : 's' %> an API ID that is also an API section — the section answers at that address. Rename the content type's API ID to reach it.</div>
+<% } %>
+
+<section class="card">
+  <form class="card-head api-filter" method="get" action="/admin/plugins/api-endpoint">
+    <nav class="api-chips" aria-label="Sections">
+      <a class="api-chip <%= !sectionFilter ? 'active' : '' %>" href="/admin/plugins/api-endpoint<%= q ? `?q=${encodeURIComponent(q)}` : '' %>">All</a>
+      <% sections.forEach((s) => { %>
+        <a class="api-chip <%= sectionFilter === s.key ? 'active' : '' %>" href="/admin/plugins/api-endpoint?section=<%= s.key %><%= q ? `&q=${encodeURIComponent(q)}` : '' %>"><%= s.title.split(' — ')[0].split(' (')[0] %><% if (!sectionsOn[s.key]) { %> <span class="badge badge-inactive">off</span><% } %></a>
+      <% }) %>
+    </nav>
+    <span class="spacer"></span>
+    <% if (sectionFilter) { %><input type="hidden" name="section" value="<%= sectionFilter %>"><% } %>
+    <input class="input api-search" type="search" name="q" value="<%= q %>" placeholder="Search endpoints…" aria-label="Search endpoints">
+  </form>
+  <div class="table-wrap">
+    <table class="table api-table">
+      <thead><tr><th>Endpoint</th><th>Who</th><th class="api-role">Public</th><th class="api-role">Authenticated</th><th>Permission</th></tr></thead>
+      <tbody>
+        <% rows.forEach(({ e, path, legacy, permission, pub: p, auth: a }) => { %>
+        <tr>
+          <td>
+            <div class="api-line"><span class="badge plain <%= methodClass[e.method] || '' %> api-method"><%= e.method %></span><code><%= path %></code></div>
+            <div class="api-title"><%= e.title %></div>
+            <% if (e.lookup) { %><div class="subtle api-legacy">Look up by: <strong><%= e.lookup %></strong></div><% } %>
+            <% if (legacy) { %><div class="subtle api-legacy">Old address (still works): <code><%= legacy %></code></div><% } %>
+          </td>
+          <td><span class="badge plain"><%= accessLabel[e.access] || e.access %></span></td>
+          <td class="api-role"><%- yes(p) %></td>
+          <td class="api-role"><%- yes(a) %></td>
+          <td class="subtle api-perm"><%= permission %></td>
+        </tr>
+        <% }) %>
+        <% if (!rows.length) { %><tr><td colspan="5"><div class="empty"><h3>No endpoints match</h3></div></td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h3>Quick start</h3></div>
+  <div class="card-body api-start">
+    <ol>
+      <li><strong>Website / app without a sign-in:</strong> send <code>x-api-secret: &lt;API_SECRET&gt;</code> — the <em>Public</em> role applies.</li>
+      <li><strong>Customers:</strong> <code>POST /api/v1/auth/local</code> returns a <code>jwt</code>; send <code>Authorization: Bearer &lt;jwt&gt;</code> — their role applies (normally <em>Authenticated Public</em>).</li>
+      <li><strong>Untick an endpoint</strong> in Roles &amp; Permissions → the role → <em>API Endpoint</em> to switch it off for that role; the API then answers 401 / 403.</li>
+      <li><strong>One item by <code>:id</code> or <code>:slug</code>:</strong> wherever an address has <code>:idOrSlug</code> / <code>:idOrNumber</code> / <code>:idOrCode</code>, send the numeric id or the readable value (slug, TQ-1042, WELCOME10…). Public order, booking and wallet pages use only their secret key.</li>
+      <li><strong>Postman:</strong> import the collection and the environment, fill <code>baseUrl</code>, <code>apiSecret</code> and the test accounts, run <em>0 · Start here</em> — tokens and keys are saved for the next requests.</li>
+      <li><strong>Old addresses</strong> such as <code>/api/store/…</code> keep working and answer with a <code>Deprecation</code> header and a <code>Link</code> to the new address.</li>
+    </ol>
+    <p class="subtle">Full documentation: endpoints, payloads, headers, errors and examples — download it above, or read <code>GET /api/v1/endpoints</code> and <code>GET /api/v1/openapi.json</code> (import into Postman / Swagger).</p>
+  </div>
+</section>
+<%- include('../../partials/layout-end') %>

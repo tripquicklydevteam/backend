@@ -1,0 +1,119 @@
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles">
+    <div class="eyebrow">API Endpoint Management · Super Admin</div>
+    <h1>Response fields</h1>
+    <p>Choose what each API response contains, per API version. <strong>Not configured</strong> = the response is sent exactly as today. Every collection type and every single type is listed (<%= collections.length %> collection, <%= singles.length %> single). Content types: only the ticked fields are sent, with a separate setting for <strong>All posts</strong> (the list) and <strong>Single post</strong> (one entry); related entries up to <%= maxDepth %> relations deep, and never more than the related type's own All posts setting allows. Module responses: untick a field to hide it.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="<%= BASE %>?version=<%= version.id %>">API endpoints</a>
+    <a class="btn btn-ghost" href="<%= BASE %>/docs?version=<%= version.id %>">Documentation &amp; Postman</a>
+  </div>
+</div>
+
+<form method="get" class="card aem-bar" action="<%= BASE %>/fields">
+  <label class="field"><span class="label">API version</span>
+    <select class="select" name="version" data-autosubmit>
+      <% versions.forEach((v) => { %><option value="<%= v.id %>" <%= v.id === version.id ? 'selected' : '' %>><%= v.name %><%= v.isDefault ? ' (default)' : '' %><%= v.status !== 'active' ? ` — ${v.status}` : '' %></option><% }) %>
+    </select></label>
+  <label class="field aem-grow"><span class="label">Response</span>
+    <select class="select" name="target" data-autosubmit>
+      <% [['Collection types', collections], ['Single types', singles]].forEach(([groupLabel, list]) => { if (!list.length) return; %>
+      <optgroup label="<%= groupLabel %> (<%= list.length %>)">
+        <% list.forEach((t) => { %><option value="<%= t.key %>" <%= t.key === target ? 'selected' : '' %>><%= t.label %> (<%= t.key %>)<%= configured.has(t.key) ? ' — configured' : '' %><%= t.inVersion ? '' : ' — not in this version' %></option><% }) %>
+      </optgroup>
+      <% }) %>
+      <optgroup label="Module responses">
+        <% modules.forEach((t) => { %><option value="<%= t.key %>" <%= t.key === target ? 'selected' : '' %>><%= t.label %><%= configured.has(t.key) ? ' — configured' : '' %></option><% }) %>
+      </optgroup>
+    </select></label>
+  <noscript><div class="field"><span class="label">&nbsp;</span><button class="btn" type="submit">Show</button></div></noscript>
+</form>
+
+<% if (stale.length) { %>
+  <div class="alert alert-warning">These ticked fields no longer exist (or are no longer in this API version) and are ignored: <% stale.forEach((p, i) => { %><code><%= p %></code><%= i < stale.length - 1 ? ', ' : '' %><% }) %>. Save to drop them.</div>
+<% } %>
+
+<% if (current && !current.inVersion) { %>
+  <div class="alert alert-info">API <%= version.name %> does not serve <strong><%= current.label %></strong> yet (it is not in this version's content types). You can set its fields now from the current schema; they apply once the type is added to the version.</div>
+<% } %>
+
+<% if (!isModule && scopes.length > 1) { %>
+<nav class="aem-scopes" aria-label="Response">
+  <% scopes.forEach((s) => { %>
+    <a class="aem-scope<%= s.active ? ' is-active' : '' %>" href="<%= BASE %>/fields?version=<%= version.id %>&target=<%= encodeURIComponent(target) %>&scope=<%= s.key %>" <%= s.active ? 'aria-current=page' : '' %>>
+      <span><%= s.label %></span>
+      <span class="badge <%= s.configured ? 'badge-success' : '' %>"><%= s.configured ? 'configured' : 'everything' %></span>
+    </a>
+  <% }) %>
+</nav>
+<% } %>
+
+<form method="post" action="<%= BASE %>/fields" class="card aem-fields" data-aem-fields>
+  <%- include("../../partials/csrf") %>
+  <input type="hidden" name="version" value="<%= version.id %>">
+  <input type="hidden" name="target" value="<%= target %>">
+  <% if (scope) { %><input type="hidden" name="scope" value="<%= scope %>"><% } %>
+  <div class="card-head">
+    <div>
+      <h3><%= label %><% if (current) { %> <span class="badge"><%= current.kind === 'singleType' ? 'single type' : 'collection type' %></span><% } %><% if (scope && scopes.length > 1) { %> · <%= scopes.find((s) => s.active).label %><% } %> <span class="badge <%= configuredNow ? 'badge-success' : '' %>"><%= configuredNow ? 'configured' : 'not configured — everything is sent' %></span></h3>
+      <div class="sub"><%= isModule ? 'Untick to hide. Ids, keys, tokens and status cannot be hidden.' : 'Tick what to send. A field that is off removes everything under it. Ticking a group ticks all its fields; untick the ones not wanted. A relation with nothing ticked inside sends only the id.' %></div>
+    </div>
+    <div class="aem-group-actions">
+      <button type="button" class="btn btn-sm btn-ghost" data-aem-expand="1">Expand all</button>
+      <button type="button" class="btn btn-sm btn-ghost" data-aem-expand="0">Collapse all</button>
+      <button type="button" class="btn btn-sm btn-ghost" data-aem-fields-all="1">Tick all</button>
+      <button type="button" class="btn btn-sm btn-ghost" data-aem-fields-all="0">Untick all</button>
+    </div>
+  </div>
+  <% if (!isModule) { %>
+  <div class="aem-policy">
+    <label class="field"><span class="label">A ticked group with no ticked fields</span>
+      <select class="select" name="emptyNode">
+        <option value="keep" <%= policy.emptyNode === 'keep' ? 'selected' : '' %>>Send it empty (only its id)</option>
+        <option value="omit" <%= policy.emptyNode === 'omit' ? 'selected' : '' %>>Leave it out of the response</option>
+      </select>
+      <span class="hint">Components, media and dynamic zones. A relation always sends its id.</span></label>
+    <label class="field"><span class="label">Fields added to the schema later</span>
+      <select class="select" name="newFields">
+        <option value="hide" <%= policy.newFields === 'hide' ? 'selected' : '' %>>Not sent until ticked here (recommended)</option>
+        <option value="show" <%= policy.newFields === 'show' ? 'selected' : '' %>>Sent automatically when their parent is ticked</option>
+      </select>
+      <span class="hint">Fields added since the last save are marked <span class="badge badge-info">new</span>.</span></label>
+  </div>
+  <% } %>
+  <ul class="aem-tree">
+    <% rows.forEach((r) => { %>
+      <li class="aem-tree-row aem-d<%= Math.min(r.depth, 8) %><%= r.group ? ' aem-tree-group' : '' %>" data-row="<%= r.path %>">
+        <% if (r.group) { %><button type="button" class="aem-twisty" data-aem-twisty aria-expanded="true" aria-label="Show or hide the fields of <%= r.name %>"></button><% } else { %><span class="aem-twisty-pad"></span><% } %>
+        <label>
+          <input type="checkbox" name="f" value="<%= r.path %>" data-path="<%= r.path %>" <%= r.checked ? 'checked' : '' %> <%= r.locked ? 'disabled' : '' %> <%= r.def ? 'data-def="1"' : '' %>>
+          <% if (r.locked) { %><input type="hidden" name="f" value="<%= r.path %>"><% } %>
+          <span class="aem-tree-name"><%= r.name %></span>
+          <span class="aem-tree-type"><%= r.type %></span>
+          <% if (r.isNew) { %><span class="badge badge-info">new</span><% } %>
+          <% if (r.note) { %><span class="aem-tree-note"><%= r.note %></span><% } %>
+          <% if (r.locked) { %><span class="aem-tree-note">always sent</span><% } %>
+        </label>
+      </li>
+    <% }) %>
+  </ul>
+  <div class="aem-save card-foot">
+    <button class="btn btn-primary" type="submit">Save response fields</button>
+    <% if (configuredNow) { %><button class="btn btn-ghost" type="submit" name="reset" value="1">Use defaults (send everything)</button><% } %>
+    <% if (scope && scopes.length > 1) { const other = scopes.find((s) => !s.active); if (other.configured) { %><button class="btn btn-ghost" type="submit" name="copyFrom" value="<%= other.key %>" formnovalidate>Copy from <%= other.label %></button><% } } %>
+  </div>
+</form>
+
+<% if (versions.length > 1) { %>
+<form method="post" action="<%= BASE %>/fields/copy" class="card aem-copy-card">
+  <%- include("../../partials/csrf") %>
+  <input type="hidden" name="version" value="<%= version.id %>">
+  <div class="aem-copy">
+    <span>Copy every response-field setting into <strong><%= version.name %></strong> from</span>
+    <select class="select" name="from"><% versions.filter((v) => v.id !== version.id).forEach((v) => { %><option value="<%= v.id %>"><%= v.name %></option><% }) %></select>
+    <button class="btn" type="submit">Copy</button>
+  </div>
+</form>
+<% } %>
+<%- include('../../partials/layout-end') %>

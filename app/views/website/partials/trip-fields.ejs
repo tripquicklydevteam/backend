@@ -1,0 +1,7 @@
+<%# Starting City, Going City, start / end date and guests. p = id prefix, c = city settings of the block, enquiry = fields that change with the enquiry type %>
+<%- include('city-field', { f: { p, key: 'from', name: 'from', label: 'Starting City', question: 'Where are you starting from?', placeholder: 'Type a city', listTitle: 'Popular Cities', place: c.from_city, area: c.from_area, places: c.from_places, cls: enquiry && 'start-field', start: enquiry } }) %>
+<%- include('city-field', { f: { p, key: 'to', name: 'to', label: 'Going City', question: 'Where do you want to go?', placeholder: 'Want to go', listTitle: 'Popular Places', place: c.to_city, area: c.to_area, places: c.to_places, cls: enquiry && 'going-field' } }) %>
+<% if (singleDate) { %><%- include('date-field', { f: { id: `${p}travel-date`, name: 'date', label: 'Travel Date', offset: 7 } }) %>
+<% } else { %><%- include('date-field', { f: { id: `${p}start-date`, name: 'start', label: 'Travel Start Date', offset: 7 } }) %>
+<%- include('date-field', { f: { id: `${p}end-date`, name: 'end', label: 'Travel End Date', offset: 11, after: `${p}start-date` } }) %>
+<% } %><%- include('guest-field', { p, maxAdults: 20 }) %>

@@ -1,0 +1,31 @@
+<% locals.crumbs = [{ label: 'Agent portal' }, { label: 'My coupons' }]; const P = '/admin/plugins/agents/portal'; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Agent portal</div><h1>My coupons</h1><p>Customers enter a coupon at checkout: they get the discount and the booking is credited to you. You can also give your agent code <strong class="mono"><%= agent.code %></strong> (no discount).</p></div></div>
+<section class="card" style="margin-bottom:var(--s4)">
+  <% if (!list.length) { %><div class="empty"><div class="empty-icon">🏷️</div><h3>No coupons yet</h3><p><%= canCreate ? 'Make your first coupon below.' : 'The TripQuickly team will create your coupons.' %></p></div><% } else { %>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Coupon</th><th>Discount</th><th>For</th><th>Valid until</th><th style="text-align:right">Used</th><th style="text-align:right">Your sales</th><th>State</th><th></th></tr></thead><tbody>
+    <% list.forEach(({ ac, coupon: c, bookings, sales, state }) => { %><tr>
+      <td><strong class="mono" style="font-size:1.05rem"><%= ac.code.toUpperCase() %></strong><div class="subtle"><%= ac.byAgent ? 'made by you' : 'made by the team' %></div></td>
+      <td><%= c ? (c.discountType === 'percent' ? `${Number(c.amount)}% off` : `${money(Math.round(Number(c.amount) * 100))} off`) : '—' %><% if (c && Number(c.minSpend)) { %><div class="subtle">min. <%= money(Math.round(Number(c.minSpend) * 100)) %></div><% } %></td>
+      <td><%= c ? { all: 'Everywhere', packages: 'Packages', hotels: 'Hotels', homestays: 'Homestays & Villas' }[c.appliesTo] : '—' %></td>
+      <td class="nowrap"><%= c?.expiresAt || 'No end date' %></td>
+      <td style="text-align:right"><%= c ? `${c.usageCount}${c.usageLimit ? ` / ${c.usageLimit}` : ''}` : bookings %></td>
+      <td style="text-align:right" class="nowrap"><%= money(sales) %></td>
+      <td><%= state %></td>
+      <td class="actions"><% if (ac.byAgent && c && !c.deletedAt) { %><form method="post" action="<%= P %>/coupons/<%= ac.couponId %>" class="inline-form"><%- include('../../partials/csrf') %><input type="hidden" name="enabled" value="<%= c.enabled ? '0' : '1' %>"><button class="btn btn-sm btn-ghost" type="submit"><%= c.enabled ? 'Switch off' : 'Switch on' %></button></form><% } %></td>
+    </tr><% }) %>
+  </tbody></table></div><% } %>
+</section>
+<% if (canCreate) { %>
+<section class="card"><div class="card-head"><div><h3>New coupon</h3><div class="sub">Up to <%= s.agentMaxPercent %>% off · up to <%= s.agentMaxCoupons %> coupons</div></div></div>
+  <form method="post" action="<%= P %>/coupons" class="card-body grid-3" style="align-items:end"><%- include('../../partials/csrf') %><input type="hidden" name="discountType" value="percent">
+    <label class="field"><span class="label">Code</span><input class="input mono" name="code" maxlength="40" required placeholder="<%= agent.code.toLowerCase() %>-goa"></label>
+    <label class="field"><span class="label">Discount (%)</span><input class="input" type="number" name="amount" min="0.5" max="<%= s.agentMaxPercent %>" step="0.5" required value="<%= Math.min(5, s.agentMaxPercent) %>"></label>
+    <label class="field"><span class="label">For</span><select class="select" name="appliesTo"><option value="all">Everywhere</option><option value="packages">Packages only</option><option value="hotels">Hotels only</option><option value="homestays">Homestays &amp; Villas only</option></select></label>
+    <label class="field"><span class="label">Valid until (optional)</span><input class="input" type="date" name="expiresAt"></label>
+    <label class="field"><span class="label">Uses (empty = no limit)</span><input class="input" type="number" name="usageLimit" min="1"></label>
+    <div><button class="btn btn-primary" type="submit">Create coupon</button></div>
+  </form>
+</section>
+<% } %>
+<%- include('../../partials/layout-end') %>

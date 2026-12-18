@@ -1,0 +1,9 @@
+<%- include('../partials/account-head') %>
+
+<div class="trip-tabs" role="tablist" aria-label="Booking type">
+<button type="button" role="tab" id="tab-holiday" aria-controls="panel-holiday" aria-selected="true"><img src="/site/images/icon-holiday-bw.png" alt="">Holiday Package <span class="tab-count" data-count="holiday">0</span></button>
+<button type="button" role="tab" id="tab-hotel" aria-controls="panel-hotel" aria-selected="false" tabindex="-1"><img src="/site/images/icon-hotel-bw.png" alt="">Hotel <span class="tab-count" data-count="hotel">0</span></button>
+</div>
+
+<div class="trip-panel" role="tabpanel" id="panel-holiday" aria-labelledby="tab-holiday"></div>
+<div class="trip-panel" role="tabpanel" id="panel-hotel" aria-labelledby="tab-hotel" hidden></div>

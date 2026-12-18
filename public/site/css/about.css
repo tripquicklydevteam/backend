@@ -1,0 +1,98 @@
+/* =========================================================
+   About Us page (about.html)
+   Loaded after common.css + holiday.css (fixed header, colours).
+   ========================================================= */
+html:has(body.about-page){overflow-x: clip;}
+.icon-sprite{position: absolute; width: 0; height: 0; overflow: hidden;}
+.ic{width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;}
+
+/* Section width shared by every block */
+section.about-intro,
+section.about-team,
+section.about-offices{width: 84%; margin-left: auto; margin-right: auto;}
+
+/* Section titles (Our Member / Our Offices) */
+.about-title{margin-bottom: 30px; font-size: 32px; font-weight: 400; color: var(--heading-blue); text-align: center;}
+
+/* ---------- Mission & Vision: 2 light cards ---------- */
+section.about-intro{display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 50px;}
+.intro-card{position: relative; padding: 34px 36px 36px 36px; border: 1px solid #d6ecf7; border-radius: 24px; background-color: #f2f9fd; box-shadow: 0 10px 24px -18px rgba(4, 53, 109, 0.45);}
+.intro-icon{display: flex; align-items: center; justify-content: center; width: 58px; height: 58px; margin-bottom: 18px; border-radius: 50%; background-image: linear-gradient(135deg, #0071ba, #04356d); color: #ffffff; box-shadow: 0 8px 16px -8px rgba(4, 53, 109, 0.7);}
+.intro-icon .ic{width: 28px; height: 28px;}
+.intro-card h2{margin-bottom: 14px; font-size: 26px; font-weight: 700; color: #04356d;}
+.intro-card p{font-size: 17px; line-height: 1.7; color: #4d4d4d;}
+
+/* ---------- Counters strip ---------- */
+section.about-stats{margin: 60px 0; padding: 46px 0; background: linear-gradient(120deg, #04356d 0%, #0071ba 60%, #1f8bbb 100%);}
+.about-stats ul{display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 84%; margin: 0 auto;}
+.about-stats li{display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 10px; color: #ffffff; text-align: center;}
+.about-stats li + li{border-left: 1px solid rgba(255, 255, 255, 0.25);}
+.about-stats img{width: 58px; height: 54px; object-fit: contain; margin-bottom: 6px; filter: brightness(0) invert(1);}
+.about-stats .stat-num{font-size: 42px; font-weight: 700; line-height: 1.1;}
+.about-stats .stat-label{font-size: 17px; color: #d7ecf8;}
+
+/* ---------- Our Member ---------- */
+.team-list{display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px;}
+.team-card{padding: 16px 16px 22px 16px; border: 1px solid #d6ecf7; border-radius: 22px; background-color: #f2f9fd; text-align: center; box-shadow: 0 8px 20px -16px rgba(4, 53, 109, 0.45); transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;}
+.team-card:hover{transform: translateY(-4px); border-color: var(--light-blue); box-shadow: 0 16px 30px -18px rgba(4, 53, 109, 0.55);}
+.team-photo{aspect-ratio: 25 / 27; border-radius: 16px; overflow: hidden; background: linear-gradient(180deg, #dff3fe 0%, #c7e6f6 100%);}
+.team-photo img{display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center;}
+.team-card h3{margin: 16px 0 4px 0; font-size: 19px; font-weight: 700; color: #222222;}
+.team-card p{font-size: 15px; color: var(--primary-color);}
+
+/* ---------- Our Offices ---------- */
+section.about-offices{margin-top: 64px; margin-bottom: 80px;}
+.office-list{display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;}
+.office-list li{display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px 11px 14px; border: 1px solid #d6ecf7; border-radius: 30px; background-color: #f2f9fd; color: #333333; font-size: 16px;}
+.office-list .ic{color: var(--primary-color);}
+.office-list small{padding: 2px 8px; border-radius: 10px; background-color: #ffffff; color: #777777; font-size: 12px;}
+.office-list li.office-main{border-color: var(--light-blue); background-color: #dff3fe; font-weight: 700;}
+.office-list li.office-main small{background-color: var(--primary-color); color: #ffffff; font-weight: 400;}
+.office-more{margin-top: 34px; text-align: center;}
+.more-btn{display: inline-block; padding: 13px 40px; border-radius: 30px; background-image: linear-gradient(to right, #0071ba, #04356d); color: #ffffff; font-size: 17px; box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.5); transition: filter 0.3s ease;}
+.more-btn:hover{filter: brightness(1.15);}
+
+
+/* =========================================================
+   Responsive
+   ========================================================= */
+@media (max-width: 1366px) {
+  section.about-intro, section.about-team, section.about-offices, .about-stats ul{width: 90%;}
+  .intro-card{padding: 28px 28px 30px 28px;}
+  .intro-card p{font-size: 16px;}
+}
+
+@media (max-width: 991px) {
+  .about-title{font-size: 28px; margin-bottom: 24px;}
+  section.about-intro{grid-template-columns: 1fr; gap: 20px;}
+  section.about-stats{margin: 44px 0; padding: 30px 0;}
+  .about-stats ul{grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 26px;}
+  .about-stats li:nth-child(3){border-left: 0;}
+  .about-stats .stat-num{font-size: 36px;}
+  .team-list{grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px;}
+  section.about-offices{margin-top: 48px; margin-bottom: 60px;}
+}
+
+@media (max-width: 767px) {
+  .about-title{font-size: 25px;}
+  section.about-intro{margin-top: 24px;}
+  .intro-card{padding: 22px 20px 24px 20px; border-radius: 18px;}
+  .intro-icon{width: 48px; height: 48px; margin-bottom: 14px;}
+  .intro-icon .ic{width: 24px; height: 24px;}
+  .intro-card h2{font-size: 22px;}
+  .intro-card p{font-size: 15px; line-height: 1.65;}
+  .about-stats img{width: 46px; height: 42px;}
+  .about-stats .stat-num{font-size: 30px;}
+  .about-stats .stat-label{font-size: 15px;}
+  .team-list{gap: 14px;}
+  .team-card{padding: 10px 10px 16px 10px; border-radius: 16px;}
+  .team-photo{border-radius: 12px;}
+  .team-card h3{margin-top: 12px; font-size: 16px;}
+  .team-card p{font-size: 13px;}
+  .office-list{gap: 8px;}
+  .office-list li{padding: 9px 14px 9px 11px; font-size: 15px;}
+}
+
+@media (max-width: 480px) {
+  section.about-intro, section.about-team, section.about-offices, .about-stats ul{width: 92%;}
+}

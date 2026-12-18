@@ -1,0 +1,14 @@
+<% if (!rows.length) { %><div class="card-body"><p class="subtle"><%= locals.emptyText || 'No bookings yet. Share your coupon to get started.' %></p></div><% } else { %>
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>Booking</th><th>Customer</th><th>Travel</th><th>Code</th><th style="text-align:right">Booking amount</th><th style="text-align:right">Your commission</th><th>Status</th></tr></thead>
+  <tbody><% rows.forEach((r) => { %><tr>
+    <td><strong><%= r.number %></strong><div class="subtle"><%= r.type === 'hotel' ? 'Hotel' : 'Package' %> · <%= (r.title || '').slice(0, 40) %></div></td>
+    <td><%= custName(r.customerName) %><div class="subtle"><%= r.travellers %> traveller<%= r.travellers === 1 ? '' : 's' %></div></td>
+    <td class="nowrap"><%= r.travelDate || '—' %><% if (r.type === 'hotel' && r.endDate) { %><div class="subtle">to <%= r.endDate %></div><% } %></td>
+    <td class="mono subtle"><%= (r.code || '').toUpperCase() %></td>
+    <td style="text-align:right" class="nowrap"><%= money(Math.round(Number(r.amount) * 100)) %></td>
+    <td style="text-align:right" class="nowrap"><strong><%= money(Math.round(Number(r.commission) * 100)) %></strong><div class="subtle"><%= Number(r.rate) %>%</div></td>
+    <td><%- include('_cstatus', { st: r.status }) %></td>
+  </tr><% }) %></tbody>
+</table></div>
+<% } %>

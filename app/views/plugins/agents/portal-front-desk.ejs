@@ -1,0 +1,32 @@
+<% locals.crumbs = [{ label: 'Agent portal' }, { label: 'Front desk' }]; const P = '/admin/plugins/agents/portal'; const dd = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }); const wd = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' }); %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Agent portal</div><h1>Front desk</h1><p>Your customers’ trips and hotel stays in the next 14 days, and money they still have to pay.</p></div></div>
+<div class="viz-stats">
+  <%- viz.stat({ label: 'Travelling today', value: String(fd.todayTrips.reduce((n, r) => n + r.travellers, 0)), sub: `${fd.todayTrips.length} booking(s)`, href: '#today' }) %>
+  <%- viz.stat({ label: 'Travelling in 7 days', value: String(fd.next7), sub: 'travellers / guests', spark: fd.perDay.slice(0, 12).map((x) => x.packages + x.hotels) }) %>
+  <%- viz.stat({ label: 'Trips in 14 days', value: String(fd.trips.length) }) %>
+  <%- viz.stat({ label: 'Still to pay (your customers)', value: money(fd.dueTotal), sub: `${fd.due.length} booking(s) — remind them`, href: '#due', state: fd.due.some((x) => x.nextDue?.date === 'overdue') ? 'bad' : fd.due.length ? 'warn' : '' }) %>
+</div>
+<div class="fd-grid">
+  <section class="card fd-wide"><div class="card-body">
+    <%- viz.columns({ title: 'Your travellers per day · next 14 days', sub: 'Package travellers and hotel guests arriving', categoryName: 'Day', stacked: true, integer: true, width: 1000, height: 240,
+      categories: fd.perDay.map((x, i) => (i === 0 ? 'Today' : `${wd(x.date).slice(0, 2)} ${x.date.slice(8)}`)), fmt: (v) => String(v), tick: (v) => String(v),
+      series: [{ name: 'Package travellers', slot: 1, values: fd.perDay.map((x) => x.packages) }, { name: 'Hotel guests', slot: 2, values: fd.perDay.map((x) => x.hotels) }],
+      tipTitle: (i) => `${wd(fd.perDay[i].date)} ${dd(fd.perDay[i].date)}` }) %>
+  </div></section>
+  <section class="card fd-wide"><div class="card-body">
+    <%- viz.timeline({ title: 'Trip timeline · next 14 days', sub: 'Package departures and hotel stays of your customers', start: fd.today, days: 14,
+      legend: [{ name: 'Package', slot: 1 }, { name: 'Hotel stay', slot: 2 }],
+      rows: fd.trips.slice(0, 20).map((r) => ({ label: custName(r.customerName), sub: r.number, from: r.travelDate, to: r.type === 'hotel' && r.endDate ? r.endDate : (() => { const x = new Date(`${r.travelDate}T00:00:00Z`); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); })(), slot: r.type === 'hotel' ? 2 : 1,
+        tip: `${custName(r.customerName)} · ${r.number}\n${r.title || ''}\n${r.type === 'hotel' ? `${dd(r.travelDate)} → ${dd(r.endDate)}` : `Departs ${dd(r.travelDate)}`} · ${r.travellers} traveller(s)` })) }) %>
+  </div></section>
+</div>
+<section class="card" id="today" style="margin-bottom:var(--s4)"><div class="card-head"><h3>Travelling today</h3></div><%- include('_portal-bookings-table', { rows: fd.todayTrips, emptyText: 'None of your customers travel today.' }) %></section>
+<section class="card" id="due"><div class="card-head"><div><h3>Still to pay</h3><div class="sub">Remind your customers — commission is earned once the booking is paid / travelled.</div></div></div>
+  <% if (!fd.due.length) { %><div class="card-body"><p class="subtle">All your customers have paid.</p></div><% } else { %>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Booking</th><th>Customer</th><th>Travel</th><th>Next payment</th><th style="text-align:right">Balance</th></tr></thead><tbody>
+    <% fd.due.forEach((x) => { %><tr><td><strong><%= x.row.number %></strong><div class="subtle"><%= (x.row.title || '').slice(0, 40) %></div></td><td><%= custName(x.row.customerName) %></td><td class="nowrap"><%= x.row.travelDate || '—' %></td>
+      <td class="nowrap <%= x.nextDue?.date === 'overdue' ? 'hl-due' : '' %>"><%= x.nextDue ? (x.nextDue.date === 'overdue' ? `Overdue ${money(x.nextDue.amount)}` : `${money(x.nextDue.amount)} by ${dd(x.nextDue.date)}`) : '—' %></td><td style="text-align:right" class="nowrap"><strong><%= money(x.balance) %></strong></td></tr><% }) %>
+  </tbody></table></div><% } %>
+</section>
+<%- include('../../partials/layout-end') %>

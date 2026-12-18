@@ -1,0 +1,51 @@
+<% locals.crumbs = [{ label: 'Enquiries' }, { label: 'Contact messages' }];
+   const P = '/admin/plugins/contact-form';
+   const badge = { new: 'badge-scheduled', read: '', replied: 'badge-published', spam: 'badge-danger' };
+   const tabLink = (s) => '?' + new URLSearchParams(Object.entries({ status: s, q, from, to }).filter(([, v]) => v)).toString(); %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Enquiries</div><h1>Contact messages</h1><p><%= counts.new %> new · <%= pagination.total %> shown<%= trash ? ' in the Trash' : '' %>. Sent with the Contact Us form on your website and apps.</p></div>
+  <div class="actions"><%- include('../../partials/data-transfer', { dataset: 'contact-messages', label: 'Contact messages', query: listQueryString, canExport: true, canImport: false }) %><% if (cfPerms.update) { %><a class="btn btn-ghost" href="<%= P %>/settings"><%- include('../../partials/icon', { name: 'settings' }) %> Form settings</a><% } %></div>
+</div>
+<nav class="status-tabs">
+  <a class="<%= !tab ? 'active' : '' %>" href="<%= tabLink('') %>">All</a>
+  <% Object.entries(STATUSES).forEach(([s, label]) => { %><a class="<%= tab === s ? 'active' : '' %>" href="<%= tabLink(s) %>"><%= label %> <span class="count"><%= counts[s] %></span></a><% }) %>
+  <% if (counts.trash || trash) { %><a class="<%= trash ? 'active' : '' %>" href="<%= tabLink('trash') %>">Trash <span class="count"><%= counts.trash %></span></a><% } %>
+</nav>
+<section class="card">
+  <form class="toolbar" method="get">
+    <% if (tab) { %><input type="hidden" name="status" value="<%= tab %>"><% } %>
+    <input class="input search" type="search" name="q" value="<%= q %>" placeholder="Name, email, phone, place, message or reference…">
+    <label class="subtle nowrap">From <input class="input" type="date" name="from" value="<%= from %>"></label>
+    <label class="subtle nowrap">To <input class="input" type="date" name="to" value="<%= to %>"></label>
+    <button class="btn" type="submit">Search</button>
+    <% if (q || from || to) { %><a class="btn btn-ghost" href="<%= tab ? '?status=' + tab : '?' %>">Clear</a><% } %>
+  </form>
+  <% if (!messages.length) { %>
+    <div class="empty"><div class="empty-icon">✉️</div><h3><%= q || from || to ? 'No messages match' : trash ? 'The Trash is empty' : 'No messages yet' %></h3><% if (!q && !trash && !tab) { %><p>Messages sent to <code>POST /api/contact</code> appear here.</p><% } %></div>
+  <% } else { %>
+  <div class="table-wrap"><table class="table cf-table">
+    <thead><tr><th>From</th><th>Contact</th><th>Place</th><th>Message</th><th>Received</th><th>Status</th><th></th></tr></thead>
+    <tbody><% messages.forEach((m) => { %>
+      <tr class="<%= m.status === 'new' ? 'cf-unread' : '' %>">
+        <td><a class="row-link" href="<%= P %>/<%= m.id %>"><strong><%= m.name %></strong></a><div class="subtle mono"><%= m.reference %></div></td>
+        <td class="subtle"><% if (m.email) { %><div><%= m.email %></div><% } %><% if (m.phone) { %><div class="nowrap"><%= m.phoneDisplay || m.phone %></div><% } %></td>
+        <td class="subtle"><%= m.place || '—' %></td>
+        <td class="cf-snippet"><%= (m.message || '').slice(0, 120) %><%= (m.message || '').length > 120 ? '…' : '' %></td>
+        <td class="subtle nowrap"><%= formatDate(m.createdAt) %></td>
+        <td><span class="badge <%= badge[m.status] || '' %>"><%= STATUSES[m.status] || m.status %></span></td>
+        <td class="actions nowrap">
+          <% if (trash) { %>
+            <% if (cfPerms.delete) { %><form method="post" action="<%= P %>/<%= m.id %>/restore" class="inline-form"><%- include('../../partials/csrf') %><button class="btn btn-sm" type="submit">Restore</button></form><% } %>
+          <% } else { %>
+            <% if (cfPerms.update && m.status !== 'replied' && m.status !== 'spam') { %><form method="post" action="<%= P %>/<%= m.id %>/status" class="inline-form"><%- include('../../partials/csrf') %><input type="hidden" name="status" value="replied"><input type="hidden" name="back" value="list"><button class="btn btn-sm btn-ghost" type="submit" title="Mark as replied"><%- include('../../partials/icon', { name: 'check' }) %></button></form><% } %>
+            <% if (cfPerms.delete) { %><form method="post" action="<%= P %>/<%= m.id %>/trash" class="inline-form" data-confirm="Move the message from <%= m.name %> to the Trash? You can restore it later."><%- include('../../partials/csrf') %><button class="btn btn-sm btn-danger-ghost" type="submit" aria-label="Move to Trash"><%- include('../../partials/icon', { name: 'trash' }) %></button></form><% } %>
+          <% } %>
+        </td>
+      </tr>
+    <% }) %></tbody>
+  </table></div>
+  <%- include('../../partials/pagination', { baseQuery: { status: tab, q, from, to } }) %>
+  <% } %>
+</section>
+<%- include('../../partials/layout-end') %>

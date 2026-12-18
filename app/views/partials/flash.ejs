@@ -1,0 +1,6 @@
+<%# Flash messages are shown as toasts by admin.js; errors also render inline for no-JS users. %>
+<noscript>
+  <% (locals.flash || []).forEach((f) => { %>
+    <div class="alert alert-<%= f.type === 'error' ? 'error' : f.type %>"><%= f.message %></div>
+  <% }) %>
+</noscript>

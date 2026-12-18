@@ -1,0 +1,8 @@
+<section class="top-10-des">
+<div class="top-10-box">
+<h2><%- h.br(b.heading) %></h2>
+<ul class="top-10-slider">
+<% for (const t of b.tiles || []) { %><li><a href="<%= h.url(t.url) %>"><div class="top-10-thumb"><img src="<%= h.src(t.image) %>" alt=""></div><p><%= t.title %></p><span><%- h.br(t.text) %></span></a></li>
+<% } %></ul>
+</div>
+</section>

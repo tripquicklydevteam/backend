@@ -1,0 +1,8 @@
+<%# Development / UAT strip — never shown in Production (app.locals.appEnv from config/env.js). %>
+<% if (locals.appEnv && appEnv.key !== 'production') { %>
+<div class="env-banner" role="status" style="--env-color: <%= appEnv.color %>">
+  <strong><%= appEnv.label %></strong>
+  <span><%= appEnv.banner || appEnv.description %></span>
+  <span class="env-banner-meta">Mail: <%= appEnv.mail %></span>
+</div>
+<% } %>

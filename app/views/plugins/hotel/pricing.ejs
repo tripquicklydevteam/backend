@@ -1,0 +1,51 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Festival prices & offers' }]; const P = '/admin/plugins/hotel';
+   const rName = new Map(rooms.map((r) => [r.id, r.name])); const pName = new Map(plans.map((p) => [p.id, p.name])); const hName = new Map(hotels.map((h) => [h.id, h.name]));
+   const hotelsTxt = (r) => { const h = hotelsOf(r); return !h.length ? null : h.length <= 2 ? h.map((id) => hName.get(id) || `#${id}`).join(', ') : `${hName.get(h[0]) || `#${h[0]}`} +${h.length - 1} more`; };
+   const scope = (r) => [
+     (r.roomTypeIds || []).length ? r.roomTypeIds.map((id) => rName.get(id) || `#${id}`).join(', ') : (r.roomCategories || []).length ? r.roomCategories.map((c) => ROOM_CATEGORIES[c] || c).join(', ') : 'All rooms',
+     (r.ratePlanIds || []).length ? r.ratePlanIds.map((id) => pName.get(id) || `#${id}`).join(', ') : (r.mealPlans || []).length ? r.mealPlans.join(', ') : 'all rates'].join(' · ');
+   const money = (v) => hMoney(Math.round(Number(v) * 100));
+   const fest = (r) => (r.mode === 'fixed' ? `${money(r.value)} / night` : `${r.mode.startsWith('increase') ? '+' : '−'}${r.mode.endsWith('percent') ? `${Number(r.value)}%` : money(r.value)}`);
+   const slotTxt = (s) => (s.mode === 'fixed' ? `${money(s.value)}` : s.mode === 'percent_off' ? `${Number(s.value)}% off` : `${money(s.value)} off`); %>
+<%- include('../../partials/layout-start') %>
+<%- include('../../partials/wc-switch', { set: 'pricing' }) %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow"><%= locals.areaLabel %></div><h1>Festival prices & offers</h1><p>Raise or change prices for festival and peak nights, and run sale offers with several sale prices on the same day at different times — for all <%= pw.many %> at once, for chosen <%= pw.many %>, or for one <%= pw.one %>.</p></div>
+  <div class="actions"><% if (hotels.length && hp.pricing.create) { %><a class="btn btn-primary" href="<%= P %>/pricing/new?kind=<%= kind %><%= hotelId ? `&hotel=${hotelId}` : '' %>"><%- include('../../partials/icon', { name: 'plus' }) %> <%= kind === 'offer' ? 'New time offer' : 'New festival price' %></a><% } %></div>
+</div>
+<% if (!hotels.length) { %><div class="alert alert-info">Add a hotel first.</div><% } else { %>
+<nav class="status-tabs">
+  <a class="<%= kind === 'festival' ? 'active' : '' %>" href="?kind=festival<%= hotelId ? `&hotel=${hotelId}` : '' %>">Festival & season prices <span class="count"><%= counts.festival %></span></a>
+  <a class="<%= kind === 'offer' ? 'active' : '' %>" href="?kind=offer<%= hotelId ? `&hotel=${hotelId}` : '' %>">Time offers (sale) <span class="count"><%= counts.offer %></span></a>
+</nav>
+<section class="card">
+  <form class="toolbar" method="get"><input type="hidden" name="kind" value="<%= kind %>"><select class="select" name="hotel" data-autosubmit aria-label="Show rules for"><option value=""><%= locals.hotelKind === 'homestay-villa' ? 'All homestays &amp; villas' : 'All hotels' %> — every rule</option><% hotels.forEach((h) => { %><option value="<%= h.id %>" <%= hotelId === h.id ? 'selected' : '' %>><%= h.name %></option><% }) %></select>
+    <span class="subtle"><%= hotelId ? 'Rules for all hotels are listed too. ' : '' %><%= kind === 'festival' ? 'The price for those nights changes for everyone who books. A price typed for one date in Inventory still wins.' : 'The sale price applies to bookings made during the time slots. Times are in the hotel time zone.' %></span></form>
+  <% if (!rules.length) { %><div class="empty"><div class="empty-icon"><%= kind === 'offer' ? '⏰' : '🪔' %></div><h3><%= kind === 'offer' ? 'No time offers yet' : 'No festival prices yet' %></h3><p><%= kind === 'offer' ? 'e.g. “Happy hours”: 10:00–12:00 ₹3,999 a night, 18:00–20:00 25% off.' : 'e.g. Diwali (29 Oct – 3 Nov) +30%, New Year (30 Dec – 1 Jan) ₹9,999 a night.' %></p></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Name</th><th><%= pw.Many %></th><th><%= kind === 'offer' ? 'Sale days & time slots' : 'Nights' %></th><th>Price</th><th>Rooms</th><th>Status</th><th></th></tr></thead>
+    <tbody><% rules.forEach((r) => { const st = status(r); %>
+      <tr class="<%= r.active ? '' : 'hl-off' %>">
+        <td><a class="row-link" href="<%= P %>/pricing/<%= r.id %><%= hotelId ? `?back=${hotelId}` : '' %>"><%= r.name %></a><% if (r.badge) { %> <span class="badge"><%= r.badge %></span><% } %></td>
+        <td><% const ht = hotelsTxt(r); %><% if (ht) { %><span class="subtle"><%= ht %></span><% } else { %><span class="hl-rule hl-rule-all">All <%= kindOfRule(r).plural.toLowerCase() %></span><% } %></td>
+        <% if (kind === 'festival') { %>
+          <td class="nowrap"><%= hDate(r.stayFrom) %> → <%= hDate(r.stayTo) %><% if ((r.weekdays || []).length) { %><div class="subtle"><%= r.weekdays.map((d) => WEEKDAYS[d]).join(', ') %> nights</div><% } %><% if (r.priority) { %><div class="subtle">priority <%= r.priority %></div><% } %></td>
+          <td class="nowrap"><strong><%= fest(r) %></strong></td>
+        <% } else { %>
+          <td><span class="nowrap"><%= r.saleFrom === r.saleTo ? hDate(r.saleFrom) : `${hDate(r.saleFrom)} → ${hDate(r.saleTo)}` %></span><% if (r.stayFrom || r.stayTo) { %><div class="subtle">for stays <%= r.stayFrom || '…' %> → <%= r.stayTo || '…' %></div><% } %><% if (r.minNights > 1) { %><div class="subtle">min <%= r.minNights %> nights</div><% } %></td>
+          <td><div class="hl-slots-list"><% (r.slots || []).forEach((s, i) => { const n = sold.get(`${r.id}:${i}`) || 0; %><span class="hl-slot <%= st.key === 'live' && st.slot?.from === s.from ? 'is-live' : '' %>"><strong><%= s.from %>–<%= s.to %></strong> <%= slotTxt(s) %><%= s.maxRooms ? ` · ${n}/${s.maxRooms} rooms` : n ? ` · ${n} sold` : '' %></span><% }) %></div></td>
+        <% } %>
+        <td class="subtle"><%= scope(r) %></td>
+        <td><span class="hl-rule hl-rule-<%= st.key %>"><%= st.label %></span></td>
+        <td class="actions nowrap">
+          <% if (hp.pricing.update) { %><form method="post" action="<%= P %>/pricing/<%= r.id %>/toggle" class="inline-form"><%- include('../../partials/csrf') %><input type="hidden" name="back" value="<%= hotelId || '' %>"><button class="btn btn-sm btn-ghost" type="submit"><%= r.active ? 'Switch off' : 'Switch on' %></button></form><% } %>
+          <% if (hp.pricing.create) { %><form method="post" action="<%= P %>/pricing/<%= r.id %>/duplicate" class="inline-form"><%- include('../../partials/csrf') %><input type="hidden" name="back" value="<%= hotelId || '' %>"><button class="btn btn-sm btn-ghost" type="submit" title="Copy, e.g. for another day"><%- include('../../partials/icon', { name: 'copy' }) %></button></form><% } %>
+          <% if (hp.pricing.delete) { %><form method="post" action="<%= P %>/pricing/<%= r.id %>/delete" class="inline-form" data-confirm="Delete “<%= r.name %>”? Bookings already made keep their price."><%- include('../../partials/csrf') %><input type="hidden" name="back" value="<%= hotelId || '' %>"><button class="btn btn-sm btn-danger-ghost" type="submit" aria-label="Delete"><%- include('../../partials/icon', { name: 'trash' }) %></button></form><% } %>
+        </td>
+      </tr>
+    <% }) %></tbody>
+  </table></div>
+  <% } %>
+</section>
+<% } %>
+<%- include('../../partials/layout-end') %>

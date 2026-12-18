@@ -1,0 +1,104 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Inventory' }]; const P = '/admin/plugins/woocommerce';
+   locals.pageScripts = ['/js/wc-inventory.js'];
+   const fmtD = (s) => new Date(`${s}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+   const num = (n) => (n === null || n === undefined ? '—' : Number(n).toLocaleString('en-IN'));
+   const badge = { open: 'badge-success', low: 'badge-warning', 'sold-out': 'badge-danger', overbooked: 'badge-danger', unlimited: 'badge-draft', passed: 'badge-draft' }; %>
+<%- include('../../partials/layout-start') %>
+<%- include('../../partials/inventory-tabs', { kind: 'packages', active: 'dates' }) %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Packages · Inventory</div><h1>Package inventory</h1><p>Seats on every travel date: total vacancy, booked, blocked and available. Group Packages show each travel date; Personal Packages show the dates customers have booked.</p></div>
+  <div class="actions"><%- include('../../partials/data-transfer', { dataset: 'wc-inventory', label: 'Package inventory', query: exportQs, canExport: true, canImport: false }) %></div>
+</div>
+<div class="inv-tiles">
+  <div class="inv-tile"><span>Travel dates</span><strong><%= num(totals.dates) %></strong></div>
+  <div class="inv-tile"><span>Total vacancy</span><strong><%= num(totals.capacity) %></strong></div>
+  <div class="inv-tile"><span>Booked</span><strong><%= num(totals.booked) %></strong></div>
+  <div class="inv-tile"><span>Blocked</span><strong><%= num(totals.blocked) %></strong></div>
+  <div class="inv-tile"><span>Allotted</span><strong><%= num(totals.allotted) %></strong></div>
+  <div class="inv-tile" title="Unpaid online orders hold seats until they expire"><span>On hold (unpaid)</span><strong><%= num(totals.held) %></strong></div>
+  <div class="inv-tile" title="Persons booked in the last 7 days for these dates"><span>Pickup · 7 days</span><strong><%= num(totals.pickup) %></strong></div>
+  <div class="inv-tile <%= totals.waiting ? 'is-warn' : '' %>"><span>Waitlist</span><strong><%= num(totals.waiting) %></strong></div>
+  <div class="inv-tile"><span>Available</span><strong><%= num(totals.available) %></strong></div>
+  <div class="inv-tile <%= totals.low ? 'is-warn' : '' %>"><span>Few seats left</span><strong><%= num(totals.low) %></strong></div>
+  <div class="inv-tile <%= totals.soldOut ? 'is-bad' : '' %>"><span>Sold out</span><strong><%= num(totals.soldOut) %></strong></div>
+  <% if (totals.overbooked) { %><div class="inv-tile is-bad"><span>Overbooked</span><strong><%= num(totals.overbooked) %></strong></div><% } %>
+</div>
+<% if (alerts.length) { %>
+<section class="card inv-alerts">
+  <div class="card-head"><div><h3>Alerts</h3><div class="sub">Upcoming travel dates that are overbooked, sold out or nearly full.</div></div></div>
+  <ul class="inv-alert-list"><% alerts.forEach((r) => { %><li class="inv-alert inv-alert-<%= r.status %>"><a href="<%= P %>/inventory/<%= r.uid %>/<%= r.id %>/<%= r.date %>"><strong><%= r.name %></strong> · <%= fmtD(r.date) %></a> <span class="badge <%= badge[r.status] %>"><%= r.status === 'overbooked' ? `Overbooked by ${r.overbookBy}` : r.status === 'low' ? `${r.available} left` : 'Sold out' %></span><% if (r.waiting) { %> <span class="subtle">· <%= r.waiting %> waiting</span><% } %></li><% }) %></ul>
+</section>
+<% } %>
+<section class="card">
+  <form class="toolbar inv-filters" method="get">
+    <input class="input search" type="search" name="q" value="<%= query.q %>" placeholder="Search packages…">
+    <select class="select" name="type" aria-label="Package type"><option value="">All types</option><% types.forEach((t) => { %><option value="<%= t.uid %>" <%= query.type === t.uid ? 'selected' : '' %>><%= t.name %></option><% }) %></select>
+    <select class="select" name="package" aria-label="Package"><option value="">All packages</option><% packages.forEach((p) => { %><option value="<%= p.key %>" <%= query.packageKey === p.key ? 'selected' : '' %>><%= p.name %></option><% }) %></select>
+    <select class="select" name="status" aria-label="Status"><option value="">Any status</option><% Object.entries(SEAT_STATUSES).filter(([k]) => k !== 'passed').forEach(([k, l]) => { %><option value="<%= k %>" <%= query.status === k ? 'selected' : '' %>><%= l %></option><% }) %></select>
+    <input class="input" type="date" name="from" value="<%= query.from %>" aria-label="From">
+    <input class="input" type="date" name="to" value="<%= query.to %>" aria-label="To">
+    <button class="btn btn-primary" type="submit">Show</button>
+  </form>
+  <% if (!rows.length) { %><div class="empty"><div class="empty-icon">📦</div><h3>No travel dates in this period</h3><p>Group Package travel dates and booked Personal Package dates appear here. Set seats in each package’s Package data box.</p></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Travel date</th><th>Package</th><th style="text-align:right">Total vacancy</th><th style="text-align:right">Booked</th><th style="text-align:right">Blocked</th><th style="text-align:right">Allotted</th><th style="text-align:right">Waiting</th><th style="text-align:right">Available</th><th>Used</th><th>Status</th><th style="text-align:right">Price today</th><th></th></tr></thead>
+    <tbody><% rows.forEach((r) => { %>
+      <tr>
+        <td class="nowrap"><strong><%= fmtD(r.date) %></strong></td>
+        <td style="min-width:180px"><a class="row-link" href="<%= P %>/inventory/<%= r.uid %>/<%= r.id %>/<%= r.date %>"><%= r.name %></a><div class="subtle"><%= r.type %></div></td>
+        <td style="text-align:right"><%= r.capacity === null ? 'no limit' : num(r.capacity) %></td>
+        <td style="text-align:right"><%= num(r.booked) %><% if (r.orders) { %><div class="subtle"><%= r.orders %> order<%= r.orders === 1 ? '' : 's' %></div><% } %></td>
+        <td style="text-align:right"><%= r.blocked ? num(r.blocked) : '—' %></td>
+        <td style="text-align:right"><%= r.allotted ? num(r.allotted) : '—' %></td>
+        <td style="text-align:right"><%= r.waiting ? num(r.waiting) : '—' %></td>
+        <td style="text-align:right"><strong><%= r.available === null ? '∞' : num(r.available) %></strong></td>
+        <td style="min-width:110px"><% if (r.used !== null) { %><div class="wc-meter"><span style="width:<%= r.used %>%" class="<%= r.status === 'sold-out' ? 'is-bad' : r.status === 'low' ? 'is-warn' : '' %>"></span></div><span class="subtle"><%= r.used %>%</span><% } else { %><span class="subtle">—</span><% } %></td>
+        <td><span class="badge <%= badge[r.status] %>"><%= SEAT_STATUSES[r.status] %></span></td>
+        <td style="text-align:right" class="nowrap"><%= r.price === null || r.price === undefined ? '—' : wcMoney(toMinor(r.price)) %></td>
+        <td class="actions"><a class="btn btn-sm btn-ghost" href="<%= P %>/inventory/<%= r.uid %>/<%= r.id %>/<%= r.date %>">Open</a></td>
+      </tr>
+    <% }) %></tbody>
+  </table></div>
+  <% } %>
+</section>
+<div class="layout-split" style="margin-top:var(--s5)">
+  <div class="editor-main">
+    <% if (personal.length) { %>
+    <section class="card">
+      <div class="card-head"><div><h3>Personal Packages</h3><div class="sub">Customers pick any date — the vacancy applies to each date.</div></div></div>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Package</th><th style="text-align:right">Total vacancy per date</th><th style="text-align:right">Dates booked</th><th style="text-align:right">Persons booked</th></tr></thead>
+        <tbody><% personal.forEach((p) => { %><tr><td><a class="row-link" href="?package=<%= p.key %>"><%= p.name %></a></td><td style="text-align:right"><%= p.seatsPerDate === null ? 'no limit' : num(p.seatsPerDate) %></td><td style="text-align:right"><%= p.datesBooked %></td><td style="text-align:right"><%= num(p.booked) %></td></tr><% }) %></tbody>
+      </table></div>
+    </section>
+    <% } %>
+  </div>
+  <aside>
+    <% if (perms.inventory.update) { %>
+    <section class="card">
+      <div class="card-head"><div><h3>Block seats</h3><div class="sub">Hold seats back (agent, VIP group, maintenance). They count as taken until you release them.</div></div></div>
+      <form class="card-body stack" method="post" action="<%= P %>/inventory/block" style="gap:10px" data-inv-block>
+        <%- include('../../partials/csrf') %>
+        <input type="hidden" name="back" value="<%= P %>/inventory">
+        <script type="application/json" data-inv-packages><%- JSON.stringify(packages).replace(/</g, '\\u003c') %></script>
+        <label class="field"><span class="label">Package</span><select class="select" name="packageKey" required data-inv-pkg><option value="">Choose…</option><% packages.forEach((p) => { %><option value="<%= p.key %>"><%= p.name %> · <%= p.type %></option><% }) %></select></label>
+        <label class="field"><span class="label">Travel date</span><input class="input" type="date" name="date" required data-inv-date-input><select class="select" name="date" data-inv-date-select hidden disabled></select></label>
+        <label class="field"><span class="label">Seats</span><input class="input" type="number" name="seats" min="1" required style="max-width:120px"></label>
+        <label class="field"><span class="label">Reason</span><input class="input" name="reason" maxlength="200" placeholder="e.g. Held for Sunrise Travels"></label>
+        <button class="btn btn-primary" type="submit">Block seats</button>
+      </form>
+    </section>
+    <section class="card">
+      <div class="card-head"><h3>Alerts</h3></div>
+      <form class="card-body" method="post" action="<%= P %>/inventory/settings" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+        <%- include('../../partials/csrf') %>
+        <label class="field" style="margin:0"><span class="label">“Few seats left” at</span><input class="input" type="number" name="lowSeats" min="1" max="1000" value="<%= lowSeats %>" style="max-width:110px"></label>
+        <label class="field" style="margin:0"><span class="label">Waitlist offer valid (hours)</span><input class="input" type="number" name="waitlistOfferHours" min="1" max="168" value="<%= locals.offerHours || 24 %>" style="max-width:110px"></label>
+        <label class="field" style="margin:0;flex:1 1 100%"><span class="label">Email alerts to</span><input class="input" type="email" name="stockAlertEmail" value="<%= locals.alertEmail || '' %>" placeholder="ops@yourcompany.com"><span class="hint">One email per date when it is nearly full, sold out or overbooked.</span></label>
+        <button class="btn btn-sm" type="submit">Save</button>
+      </form>
+    </section>
+    <% } %>
+  </aside>
+</div>
+<%- include('../../partials/layout-end') %>

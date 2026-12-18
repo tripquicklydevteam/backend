@@ -1,0 +1,29 @@
+<%- include('../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Extensions</div><h1>Plugins</h1><p>Modular features loaded from <code>/plugins</code>. Toggling takes effect immediately — no restart.</p></div></div>
+<div class="type-list" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">
+  <% plugins.forEach((p) => { %>
+  <section class="card">
+    <div class="card-body">
+      <div class="row" style="align-items:flex-start;flex-wrap:nowrap">
+        <span class="tile-icon" style="width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--primary-soft);font-size:1.3rem;flex:none"><%= p.icon %></span>
+        <div style="flex:1;min-width:0">
+          <h3><%= p.displayName %></h3>
+          <div class="subtle">v<%= p.version %> · <code><%= p.name %></code></div>
+        </div>
+        <span class="badge <%= p.enabled ? 'badge-success' : '' %>"><%= p.alwaysOn ? 'always on' : p.enabled ? 'enabled' : 'disabled' %></span>
+      </div>
+      <p class="muted" style="margin:12px 0 0"><%= p.description %></p>
+    </div>
+    <div class="card-foot">
+<% if (p.alwaysOn) { %><span class="subtle" title="Every API depends on it">Always on</span><% } else { %>      <form method="post" action="/admin/plugins/<%= p.name %>/toggle" class="inline-form" <%- p.enabled && ['mfa', 'password-policy'].includes(p.name) ? `data-confirm="Disabling ${p.displayName} weakens account security. Continue?"` : '' %>>
+        <%- include('../partials/csrf') %>
+        <input type="hidden" name="enabled" value="<%= p.enabled ? 'false' : 'true' %>">
+        <button class="btn btn-sm <%= p.enabled ? '' : 'btn-primary' %>" type="submit"><%= p.enabled ? 'Disable' : 'Enable' %></button>
+      </form><% } %>
+      <span class="spacer"></span>
+      <% if (p.settingsUrl) { %><a class="btn btn-sm btn-ghost" href="<%= p.settingsUrl %>"><%- include('../partials/icon', { name: 'settings' }) %> Configure</a><% } %>
+    </div>
+  </section>
+  <% }) %>
+</div>
+<%- include('../partials/layout-end') %>

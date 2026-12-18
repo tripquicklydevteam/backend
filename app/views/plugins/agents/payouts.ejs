@@ -1,0 +1,28 @@
+<% locals.crumbs = [{ label: 'WooCommerce' }, { label: 'Agents', url: '/admin/plugins/agents' }, { label: 'Payouts' }]; const AB = '/admin/plugins/agents'; const pages = Math.max(1, Math.ceil(data.total / 30)); const M = (v) => money(Math.round(Number(v) * 100)); %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Agent reference codes</div><h1>Payouts</h1><p>Earned commission is paid in payouts: reversed commission is taken back and TDS (<%= s.tdsPercent %>%, <%= s.tdsWithoutPan %>% without PAN) is deducted. Minimum payout <%= money(Math.round(s.minPayout * 100)) %>.</p></div></div>
+<%- include('_tabs', { tab: 'payouts' }) %>
+<section class="card" style="margin-bottom:var(--s4)">
+  <div class="card-head"><div><h3>Ready to pay</h3><div class="sub">Agents with earned commission not yet in a payout</div></div></div>
+  <% if (!payable.length) { %><div class="card-body"><p class="subtle">Nothing to pay right now.</p></div><% } else { %>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Agent</th><th style="text-align:right">Earned</th><th style="text-align:right">Take back</th><th style="text-align:right">TDS</th><th style="text-align:right">To pay</th><th></th></tr></thead><tbody>
+    <% payable.forEach((x) => { %><tr>
+      <td><a href="<%= AB %>/agents/<%= x.agent.id %>"><strong><%= x.agent.company || x.agent.name %></strong></a><div class="subtle"><%= x.earned.length %> booking<%= x.earned.length === 1 ? '' : 's' %><%= x.agent.payout ? '' : ' · no payout details' %></div></td>
+      <td style="text-align:right"><%= money(x.gross) %></td><td style="text-align:right"><%= x.deductions ? `− ${money(x.deductions)}` : '—' %></td><td style="text-align:right">− <%= money(x.tds) %> <span class="subtle">(<%= x.tdsPercent %>%)</span></td><td style="text-align:right"><strong><%= money(x.net) %></strong></td>
+      <td class="actions"><% if (ap.payout) { %><form method="post" action="<%= AB %>/agents/<%= x.agent.id %>/payouts" class="inline-form"><%- include('../../partials/csrf') %><input type="hidden" name="back" value="<%= AB %>/payouts"><button class="btn btn-sm btn-primary" type="submit" <%= x.canPay && x.agent.payout ? '' : 'disabled' %> title="<%= x.canPay ? (x.agent.payout ? 'Create the payout' : 'Add payout details first') : 'Below the minimum payout' %>">Create payout</button></form><% } %></td>
+    </tr><% }) %>
+  </tbody></table></div><% } %>
+</section>
+<nav class="status-tabs" aria-label="Payout status"><a class="<%= !status ? 'active' : '' %>" href="<%= AB %>/payouts">All</a><% Object.entries(PAYOUT_STATUSES).forEach(([k, l]) => { %><a class="<%= status === k ? 'active' : '' %>" href="?status=<%= k %>"><%= l %></a><% }) %></nav>
+<section class="card">
+  <% if (!data.rows.length) { %><div class="empty"><div class="empty-icon">💸</div><h3>No payouts yet</h3></div><% } else { %>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Payout</th><th>Agent</th><th>Created</th><th style="text-align:right">Commission</th><th style="text-align:right">TDS</th><th style="text-align:right">Net</th><th>Status</th><th>Reference</th></tr></thead><tbody>
+    <% data.rows.forEach((p) => { const ag = data.agents.get(p.agentId); %><tr>
+      <td><a class="row-link" href="<%= AB %>/payouts/<%= p.id %>"><%= p.number %></a></td><td><%= ag ? (ag.company || ag.name) : '—' %></td><td class="subtle nowrap"><%= formatDate(p.createdAt) %></td>
+      <td style="text-align:right"><%= M(Number(p.gross) - Number(p.deductions)) %></td><td style="text-align:right"><%= M(p.tds) %></td><td style="text-align:right"><strong><%= M(p.net) %></strong></td>
+      <td><%= PAYOUT_STATUSES[p.status] %><% if (p.paidAt) { %><div class="subtle"><%= formatDate(p.paidAt) %></div><% } %></td><td class="mono subtle"><%= p.reference || '' %></td>
+    </tr><% }) %>
+  </tbody></table></div>
+  <%- include('../../partials/pagination', { pagination: { page, pageCount: pages, total: data.total }, baseQuery: { status } }) %><% } %>
+</section>
+<%- include('../../partials/layout-end') %>

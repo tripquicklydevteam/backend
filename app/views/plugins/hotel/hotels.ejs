@@ -1,0 +1,41 @@
+<% const kindName = locals.hotelKind && PROPERTY_KINDS[hotelKind] ? PROPERTY_KINDS[hotelKind].plural : 'Hotels'; locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: `${kindName} & rooms` }]; const P = '/admin/plugins/hotel';
+   // A hotel opens its edit page (Details | Rooms & rates); without access to the Hotel content type, the overview page.
+   const openUrl = (h) => { const uid = kindOf(h).uid; return h.entryId && can('read', uid) && !h.deletedAt ? `/admin/content/${uid}/${h.entryId}` : `${P}/hotels/${h.id}`; };
+   const newLinks = Object.entries(PROPERTY_KINDS).filter(([uid]) => can('create', uid) && (!locals.hotelKind || uid === hotelKind)); // only this section's "Add" button %>
+<%- include('../../partials/layout-start') %>
+<%- include('../../partials/wc-switch', { set: 'list' }) %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow"><%= kindName %></div><h1><%= kindName %> &amp; rooms</h1><p><%= hotels.length %> <%= hotels.length === 1 ? pw.one : pw.many %><%= trash ? ' in the Trash' : '' %>. Open a <%= pw.one %> to edit its details and, in the <strong>Rooms &amp; rates</strong> tab, its room types and prices.</p></div>
+  <div class="actions"><%- include('../../partials/data-transfer', { dataset: 'hotels', label: 'Hotels', canExport: true, canImport: false }) %><a class="btn btn-ghost" href="<%= P %>/room-options">Room options</a><% newLinks.forEach(([uid, k], i) => { %><a class="btn <%= i ? 'btn-ghost' : 'btn-primary' %>" href="/admin/content/<%= uid %>/new"><%- include('../../partials/icon', { name: 'plus' }) %> <%= k.key === 'hotel' ? 'Add hotel' : 'Add homestay / villa' %></a><% }) %></div>
+</div>
+<nav class="status-tabs">
+  <a class="<%= !query.status ? 'active' : '' %>" href="?">All</a>
+  <% Object.entries(HOTEL_STATUSES).forEach(([s, l]) => { %><a class="<%= query.status === s ? 'active' : '' %>" href="?status=<%= s %>"><%= l %></a><% }) %>
+  <% if (trashCount || trash) { %><a class="<%= trash ? 'active' : '' %>" href="?status=trash">Trash <span class="count"><%= trashCount %></span></a><% } %>
+</nav>
+<section class="card">
+  <form class="toolbar" method="get">
+    <% if (query.status) { %><input type="hidden" name="status" value="<%= query.status %>"><% } %>
+    <input class="input search" type="search" name="q" value="<%= q %>" placeholder="Hotel name or city…">
+    <select class="select" name="stars" data-autosubmit><option value="">Any stars</option><% [5, 4, 3, 2, 1].forEach((s) => { %><option value="<%= s %>" <%= Number(query.stars) === s ? 'selected' : '' %>><%= '★'.repeat(s) %> <%= s %> star</option><% }) %></select>
+    <button class="btn" type="submit">Search</button>
+  </form>
+  <% if (!hotels.length) { %><div class="empty"><div class="empty-icon">🏨</div><h3><%= q ? 'No hotels match' : 'No hotels yet' %></h3><% if (!q && can('create', 'hotel-property') && !trash) { %><p><a href="/admin/content/hotel-property/new">Add your first hotel</a> in Content Manager, publish it, then add its room types and rates.</p><% } %></div><% } else { %>
+  <div class="hl-hotels">
+    <% hotels.forEach((h) => { const st = stats.get(h.id) || {}; const img = images.get(h.coverImageId); %>
+    <a class="hl-hotel" href="<%= openUrl(h) %>">
+      <div class="hl-hotel-img" <% if (img) { %>style="background-image:url('<%= img.url %>')"<% } %>><% if (!img) { %>🏨<% } %><span class="hl-hs hl-hs-<%= h.status %>"><%= HOTEL_STATUSES[h.status] %></span></div>
+      <div class="hl-hotel-body">
+        <strong><%= h.name %></strong>
+        <% if (kindOf(h).uid !== 'hotel-property') { %><span class="badge"><%= kindOf(h).label %></span><% } %>
+        <span class="hl-stars" aria-label="<%= h.starRating || 0 %> stars"><%= h.starRating ? '★'.repeat(h.starRating) : 'Unrated' %></span>
+        <span class="subtle"><%= locs.get(h.locationId)?.fullPath || [h.city, h.state].filter(Boolean).join(', ') || 'No location' %></span>
+        <span class="hl-tags"><% (h.categoryIds || []).slice(0, 4).forEach((id) => { if (cats.get(id)) { %><span class="badge"><%= cats.get(id).name %></span><% } }) %></span>
+        <span class="subtle"><%= st.roomTypes || 0 %> room type<%= st.roomTypes === 1 ? '' : 's' %> · <%= st.rooms || 0 %> rooms<%= st.from ? ` · from ${hMoney(toMinor(st.from))}` : '' %><%= h.ratingCount ? ` · ${Number(h.ratingAvg).toFixed(1)}★ (${h.ratingCount})` : '' %></span>
+      </div>
+    </a>
+    <% }) %>
+  </div>
+  <% } %>
+</section>
+<%- include('../../partials/layout-end') %>

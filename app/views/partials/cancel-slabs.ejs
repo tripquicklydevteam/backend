@@ -1,0 +1,13 @@
+<%# Cancellation charge slabs: csName (form prefix), csSlabs ([{ fromDays, percent }]), csWhat ('travel' | 'check-in') %>
+<% const rows = [...(csSlabs || [])].sort((a, b) => b.fromDays - a.fromDays); %>
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>Cancelled this many days (or more) before <%= csWhat %></th><th>Charge (% of the amount paid)</th><th>Refund to <%= locals.walletName || 'TripQuickly Wallet' %></th></tr></thead>
+  <tbody><% [...rows, {}, {}].forEach((s, i) => { %>
+    <tr<%= i >= rows.length ? ' class="subtle"' : '' %>>
+      <td><input class="input" type="number" min="0" max="730" name="<%= csName %>[<%= i %>][fromDays]" value="<%= s.fromDays ?? '' %>" placeholder="<%= i >= rows.length ? 'add a row' : '' %>" style="max-width:120px"><%= i < rows.length ? (i === 0 ? ' days or more' : ` – ${rows[i - 1].fromDays - 1} days`) : '' %></td>
+      <td><input class="input" type="number" min="0" max="100" step="0.01" name="<%= csName %>[<%= i %>][percent]" value="<%= s.percent ?? '' %>" style="max-width:110px"> %</td>
+      <td class="subtle"><%= i < rows.length ? `${100 - Number(s.percent)}%` : '' %></td>
+    </tr>
+  <% }) %></tbody>
+</table></div>
+<span class="hint">Keep a row for 0 days (cancelling on the <%= csWhat === 'travel' ? 'travel' : 'check-in' %> day). Clear a row to remove it.</span>

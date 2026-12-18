@@ -1,0 +1,124 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Orders', url: '/admin/plugins/woocommerce/orders' }, { label: 'New order' }];
+   const c = customer ? (customer.get ? customer.get({ plain: true }) : customer) : null;
+   const cb = (c && c.billing) || {}; %>
+<%- include('../../partials/layout-start') %>
+<%- include('../../partials/wc-switch', { set: 'newbooking' }) %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Packages</div><h1>New order</h1><p>Create a booking by hand — e.g. for a phone, walk-in or WhatsApp customer. Each line uses today’s price — festival price, time offer or sale when one applies, else the regular price. You can increase or decrease it by % or ₹; tax is added as set on the Taxes page.</p></div>
+  <div class="actions"><a class="btn btn-ghost" href="/admin/plugins/woocommerce/orders">Cancel</a></div>
+</div>
+<% if (locals.allotment) { %><div class="alert alert-info">Booking from the allotment of <strong><%= allotment.partner %></strong><%= allotment.code ? ` (${allotment.code})` : '' %> — <%= allotment.left %> seat<%= allotment.left === 1 ? '' : 's' %> still held on <%= allotment.date %>. The line for this package and date uses those seats first.</div><% } %>
+<script type="application/json" id="wc-preset"><%- JSON.stringify(locals.preset || null).replace(/</g, '\\u003c') %></script>
+<script type="application/json" id="wc-choices"><%- JSON.stringify(choices).replace(/</g, '\\u003c') %></script>
+<script type="application/json" id="wc-customer"><%- JSON.stringify(c ? { id: c.id, name: [c.firstName, c.lastName].filter(Boolean).join(' '), email: c.email, phone: c.phone, whatsappSame: c.whatsappSame !== false, whatsapp: c.whatsapp || null, firstName: c.firstName, lastName: c.lastName, billing: cb } : null).replace(/</g, '\\u003c') %></script>
+
+<form data-allotment="<%= locals.allotment ? allotment.id : '' %>" class="wc-order-form <%= wcPerms.orders && !wcPerms.orders.price ? 'wc-no-price' : '' %>" id="wc-order-form" autocomplete="off" data-currency="<%= wcCurrency %>">
+  <div class="layout-split">
+    <div class="editor-main">
+      <section class="card">
+        <div class="card-head"><h3>Customer</h3><% if (perms.customers.create) { %><a class="subtle" href="/admin/plugins/woocommerce/customers/new" target="_blank" rel="noopener">+ New customer profile</a><% } %></div>
+        <div class="card-body">
+          <div class="field wc-cust-search">
+            <label>Find an existing customer</label>
+            <input class="input" type="search" data-cust-q placeholder="Type a name, email or phone…" aria-autocomplete="list">
+            <div class="wc-cust-results" data-cust-results hidden></div>
+            <span class="hint">Or just fill in the details below — a customer profile is created for a new email automatically.</span>
+          </div>
+          <div class="wc-cust-picked" data-cust-picked hidden><span></span> <button type="button" class="btn btn-sm btn-ghost" data-cust-clear>Change</button></div>
+          <input type="hidden" data-k="customerId" value="<%= c ? c.id : '' %>">
+          <div class="grid-2">
+            <div class="field"><label>First name *</label><input class="input" data-b="firstName" value="<%= c ? c.firstName || '' : '' %>" maxlength="100"></div>
+            <div class="field"><label>Last name</label><input class="input" data-b="lastName" value="<%= c ? c.lastName || '' : '' %>" maxlength="100"></div>
+          </div>
+          <%- include('../../partials/contact-fields', { d: { attr: 'data-b' }, v: { email: c ? c.email : '', phone: c ? c.phone : '', whatsappSame: c ? c.whatsappSame : true, whatsapp: c ? c.whatsapp : '' } }) %>
+          <details class="wc-more" <%= cb.address1 || cb.city ? 'open' : '' %>>
+            <summary>Address</summary>
+            <div class="grid-2">
+              <div class="field"><label>Address</label><input class="input" data-b="address1" value="<%= cb.address1 || '' %>"></div>
+              <div class="field"><label>Address line 2</label><input class="input" data-b="address2" value="<%= cb.address2 || '' %>"></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>City</label><input class="input" data-b="city" value="<%= cb.city || '' %>"></div>
+              <div class="field"><label>State</label><input class="input" data-b="state" value="<%= cb.state || '' %>"></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>PIN code</label><input class="input" data-b="postcode" value="<%= cb.postcode || '' %>"></div>
+              <div class="field"><label>Country (2 letters)</label><input class="input" data-b="country" value="<%= cb.country || 'IN' %>" maxlength="2"></div>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h3>Packages</h3><span class="subtle">Group Package: one of its travel dates · Personal Package: any date</span></div>
+        <div class="card-body">
+          <div class="wc-lines-head"><span>Package</span><span>Travel date</span><span>Persons</span><span>Price change / person</span><span style="text-align:right">Line total</span><span></span></div>
+          <div class="wc-lines" data-lines></div>
+          <button type="button" class="btn btn-sm" data-line-add style="margin-top:8px">+ Add package</button>
+          <% if (!choices.length) { %><p class="subtle" style="margin-top:8px">No Group or Personal Packages yet — create one first.</p><% } %>
+          <div class="wc-order-totals">
+            <div class="field" style="max-width:220px;margin:0"><label>Discount (<%= wcCurrency %>)</label><input class="input" type="number" min="0" step="0.01" data-k="discount" placeholder="0"></div>
+            <dl class="kv">
+              <dt data-t-sub-l data-tax-label="<%= locals.taxLabel || 'tax' %>">Subtotal</dt><dd data-t-sub>—</dd>
+              <dt data-t-disc-l>Discount</dt><dd data-t-disc>—</dd>
+              <dt><%= locals.taxLabel || 'Tax' %></dt><dd data-t-tax>—</dd>
+              <dt><strong>Total</strong></dt><dd><strong data-t-total>—</strong></dd>
+            </dl>
+          </div>
+          <p class="subtle wc-hint">Package names show the Regular price per person. Each line uses today’s price — festival price, time offer or sale when one applies, else the regular price — then your increase / decrease (by % or ₹), then <%= locals.taxLabel || 'tax' %>. Subtotal + <%= locals.taxLabel || 'tax' %> = Total: when prices include <%= locals.taxLabel || 'tax' %>, the subtotal and the discount are shown before it. Rates: <a href="/admin/plugins/woocommerce/taxes">WooCommerce → Taxes</a>.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h3>Travellers &amp; notes</h3></div>
+        <div class="card-body">
+          <div class="field"><label>Travellers <span class="subtle">(one per line: name, age)</span></label><textarea class="textarea" data-k="travellers" rows="3" placeholder="Asha Rao, 34&#10;Vikram Rao, 36"></textarea></div>
+          <div class="field"><label>Customer note <span class="subtle">(visible to the customer)</span></label><textarea class="textarea" data-k="customerNote" rows="2" maxlength="2000"></textarea></div>
+          <div class="field"><label>Private note <span class="subtle">(team only)</span></label><textarea class="textarea" data-k="privateNote" rows="2" maxlength="5000" placeholder="e.g. Booked over the phone, wants a window seat"></textarea></div>
+        </div>
+      </section>
+    </div>
+
+    <aside>
+      <section class="card">
+        <div class="card-head"><h3>Order</h3></div>
+        <div class="card-body stack" style="gap:12px">
+          <div class="field" style="margin:0"><label>Status</label>
+            <select class="select" data-k="status">
+              <% MANUAL_ORDER_STATUSES.forEach((s) => { %><option value="<%= s %>" <%= s === 'on-hold' ? 'selected' : '' %>><%= ORDER_STATUSES[s] %></option><% }) %>
+            </select>
+            <span class="hint">On hold = waiting for payment. Processing / Completed = paid in full. With an amount received below, the order becomes Partly paid.</span>
+          </div>
+          <div class="field" style="margin:0"><label>Payment mode</label>
+            <select class="select" data-k="paymentMethod">
+              <option value="">— not paid yet —</option>
+              <% Object.entries(PAYMENT_METHODS).forEach(([k, l]) => { %><option value="<%= k %>"><%= l %></option><% }) %>
+            </select>
+          </div>
+          <div class="field wc-no-price" style="margin:0"><label>Amount received now</label><input class="input" type="number" min="0" step="0.01" data-k="amountReceived" placeholder="e.g. the 25% first payment"><span class="hint">Leave empty if nothing is paid yet. The rest follows the payment plan (requests are sent automatically).</span></div>
+          <div class="field wc-no-price" style="margin:0"><label>Pay from the customer's <%= locals.walletName || 'TripQuickly Wallet' %></label><input class="input" type="number" min="0" step="0.01" data-k="walletAmount" placeholder="amount (optional)"><span class="hint">Taken from the picked customer's wallet balance.</span></div>
+          <label class="check"><input type="checkbox" data-k="payInFull"> Customer pays in full (no installments)</label>
+          <div class="field" style="margin:0"><label>Office receipt no.</label><input class="input" data-k="receiptNo" maxlength="60" placeholder="optional"></div>
+          <div class="field" style="margin:0"><label>Razorpay payment id / reference</label><input class="input" data-k="transactionId" maxlength="120" placeholder="optional"></div>
+          <label class="check"><input type="checkbox" data-k="notifyCustomer"> Email the order to the customer</label>
+          <div class="field-error" data-form-error hidden></div>
+          <button class="btn btn-primary btn-block" type="submit">Create order</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+</form>
+
+<template id="wc-line-tpl">
+  <div class="wc-line" data-line>
+    <span class="wc-pkg-cell"><select class="select" data-l="pkg" aria-label="Package"><option value="">Choose a package…</option></select><select class="select" data-l="variant" aria-label="Variant" hidden></select></span>
+    <span data-l="dateBox"><input class="input" type="date" data-l="date" aria-label="Travel date"></span>
+    <input class="input" type="number" min="1" step="1" value="1" data-l="qty" aria-label="Persons">
+    <span class="wc-adjust"><select class="select" data-l="adj" aria-label="Increase or decrease the price per person"><option value="">No change</option><option value="inc_pct">Increase %</option><option value="dec_pct">Decrease %</option><option value="inc_amt">Increase ₹</option><option value="dec_amt">Decrease ₹</option></select><input class="input" type="number" min="0" step="0.01" data-l="adjv" aria-label="Increase / decrease value" placeholder="0" hidden></span>
+    <span class="wc-line-total" data-l="total">—</span>
+    <button type="button" class="btn btn-sm btn-ghost" data-line-remove aria-label="Remove">✕</button>
+    <span class="wc-line-hint subtle" data-l="hint"></span>
+  </div>
+</template>
+<script src="/js/wc-order-form.js" defer></script>
+<%- include('../../partials/layout-end') %>

@@ -1,0 +1,9 @@
+<%#
+  Profile photo or initials. Params: u (User), size (px, default 32), cls, href, tip
+%><%
+  const _u = locals.u;
+  const _size = locals.size || 32;
+  const _src = _u && (_u.avatarUrl || (_u.avatar && (_u.avatar.thumbnailUrl || _u.avatar.url)));
+  const _initials = _u ? (_u.initials || ((_u.firstname || _u.email || '?')[0] + (_u.lastname ? _u.lastname[0] : '')).toUpperCase()) : '?';
+  const _tag = locals.href ? 'a' : 'span';
+%><<%= _tag %> class="avatar <%= _src ? 'has-photo' : '' %> <%= locals.cls || '' %>" style="width:<%= _size %>px;height:<%= _size %>px;font-size:<%= Math.round(_size * 0.38) %>px"<% if (locals.href) { %> href="<%= href %>"<% } %><% if (locals.tip) { %> title="<%= tip %>"<% } %>><% if (_src) { %><img src="<%= _src %>" alt="" loading="lazy"><% } else { %><%= _initials %><% } %></<%= _tag %>>

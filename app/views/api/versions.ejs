@@ -1,0 +1,85 @@
+<%
+  const editable = can('manage', 'api');
+  const dateVal = (d) => d ? new Date(d).toISOString().slice(0, 10) : '';
+%>
+<%- include('../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">REST API</div><h1>API Versions</h1><p>Create, deprecate and retire public API versions. Map content types and freeze schema snapshots per version.</p></div>
+</div>
+
+<div class="layout-split">
+  <div class="stack">
+    <% versions.forEach((v) => { %>
+    <section class="card">
+      <div class="card-head">
+        <div style="flex:1">
+          <h2><code>/api/<%= v.name %></code> <span class="badge badge-<%= v.status %>"><%= v.status %></span> <% if (v.isDefault) { %><span class="badge badge-primary plain">default</span><% } %></h2>
+          <div class="sub"><%= v.label || '' %><%= v.snapshotAt ? ` · schema frozen ${formatDate(v.snapshotAt)}` : ' · follows live schema' %></div>
+        </div>
+        <a class="btn btn-sm btn-ghost" href="/api/<%= v.name %>" target="_blank" rel="noopener"><%- include('../partials/icon', { name: 'external' }) %> Explore</a>
+      </div>
+      <form method="post" action="/admin/api-versions/<%= v.id %>" class="card-body">
+        <%- include('../partials/csrf') %>
+        <div class="grid-3">
+          <div class="field"><label>Label</label><input class="input" name="label" value="<%= v.label || '' %>" <%= editable ? '' : 'readonly' %>></div>
+          <div class="field"><label>Status</label>
+            <select class="select" name="status" <%= editable ? '' : 'disabled' %>>
+              <% ['active', 'deprecated', 'inactive'].forEach((s) => { %><option value="<%= s %>" <%= v.status === s ? 'selected' : '' %>><%= s %></option><% }) %>
+            </select>
+          </div>
+          <div class="field"><label>Sunset date</label><input class="input" type="date" name="sunsetAt" value="<%= dateVal(v.sunsetAt) %>" <%= editable ? '' : 'readonly' %>></div>
+          <div class="field"><label>Rate limit (requests)</label><input class="input" type="number" min="1" name="rateLimitMax" value="<%= v.rateLimitMax || '' %>" placeholder="global default" <%= editable ? '' : 'readonly' %>></div>
+          <div class="field"><label>Window (ms)</label><input class="input" type="number" min="1000" step="1000" name="rateLimitWindowMs" value="<%= v.rateLimitWindowMs || '' %>" placeholder="60000" <%= editable ? '' : 'readonly' %>></div>
+          <div class="field"><label>Deprecation message</label><input class="input" name="deprecationMessage" value="<%= v.deprecationMessage || '' %>" placeholder="Shown in X-API-Deprecation-Message" <%= editable ? '' : 'readonly' %>></div>
+          <div class="field span-2"><label>Description</label><input class="input" name="description" value="<%= v.description || '' %>" <%= editable ? '' : 'readonly' %>></div>
+        </div>
+        <div class="field">
+          <label>Exposed content types</label>
+          <label class="switch" style="margin-bottom:8px"><input type="checkbox" name="exposeAll" data-expose-all <%= !Array.isArray(v.contentTypes) ? 'checked' : '' %> <%= editable ? '' : 'disabled' %>><span class="track"></span> Expose all content types (including future ones)</label>
+          <div class="row" data-ct-list <%= !Array.isArray(v.contentTypes) ? 'hidden' : '' %>>
+            <% types.forEach((t) => { %>
+              <label class="check"><input type="checkbox" name="contentTypes" value="<%= t.uid %>" <%= Array.isArray(v.contentTypes) && v.contentTypes.includes(t.uid) ? 'checked' : '' %> <%= editable ? '' : 'disabled' %>> <%= t.displayName %></label>
+            <% }) %>
+          </div>
+        </div>
+        <% if (editable) { %>
+        <div class="form-actions" style="justify-content:space-between">
+          <div class="btn-group">
+            <% if (!v.isDefault && v.status !== 'inactive') { %><button class="btn btn-sm" type="submit" formaction="/admin/api-versions/<%= v.id %>/default">Make default</button><% } %>
+            <button class="btn btn-sm" type="submit" formaction="/admin/api-versions/<%= v.id %>/snapshot" data-confirm="Freeze the current schema for <%= v.name %>? Fields added later will be hidden from this version."><%= v.snapshotAt ? 'Re-snapshot schema' : 'Freeze schema' %></button>
+            <% if (v.snapshotAt) { %><button class="btn btn-sm btn-ghost" type="submit" name="clear" value="true" formaction="/admin/api-versions/<%= v.id %>/snapshot">Follow live schema</button><% } %>
+            <% if (!v.isDefault) { %><button class="btn btn-sm btn-danger-ghost" type="submit" formaction="/admin/api-versions/<%= v.id %>/delete" data-confirm="Delete <%= v.name %>? Clients using it will receive 404.">Delete</button><% } %>
+          </div>
+          <button class="btn btn-primary" type="submit">Save</button>
+        </div>
+        <% } %>
+      </form>
+    </section>
+    <% }) %>
+  </div>
+
+  <aside>
+    <% if (editable) { %>
+    <form class="card" method="post" action="/admin/api-versions">
+      <%- include('../partials/csrf') %>
+      <div class="card-head"><h3>New version</h3></div>
+      <div class="card-body">
+        <div class="field"><label for="nv-name">Name</label><input class="input mono" id="nv-name" name="name" required placeholder="v2" pattern="v[0-9]+(\.[0-9]+)?"></div>
+        <div class="field"><label for="nv-label">Label</label><input class="input" id="nv-label" name="label" placeholder="Version 2"></div>
+        <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="exposeAll" checked><span class="track"></span> Expose all content types</label>
+        <button class="btn btn-primary btn-block" type="submit">Create version</button>
+      </div>
+    </form>
+    <% } %>
+    <section class="card">
+      <div class="card-head"><h3>How versioning works</h3></div>
+      <div class="card-body subtle">
+        <p><strong>Deprecated</strong> versions keep working and send <code>Deprecation</code>, <code>Sunset</code> and <code>Link: successor-version</code> headers.</p>
+        <p><strong>Inactive</strong> versions return <code>404</code>.</p>
+        <p><strong>Freeze schema</strong> pins the field set: new fields stay hidden in that version until you re-snapshot.</p>
+        <p style="margin:0">Aliases: <code>/api/default/…</code> and <code>/api/latest/…</code>.</p>
+      </div>
+    </section>
+  </aside>
+</div>
+<%- include('../partials/layout-end') %>

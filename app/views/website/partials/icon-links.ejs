@@ -1,0 +1,4 @@
+<%# List of links with an icon (tour categories). links %>
+<ul>
+<% for (const l of links || []) { %><li><a href="<%= h.url(l.url) %>"><img src="<%= h.src(l.icon) %>" alt=""><span><%= l.label %></span></a></li>
+<% } %></ul>

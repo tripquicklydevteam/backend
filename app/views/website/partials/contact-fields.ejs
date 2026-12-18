@@ -1,0 +1,14 @@
+<%# Name + phone number. p = id prefix %>
+<div class="search-fields contact-fields">
+<div class="search-field text-field">
+<label for="<%= p %>name"><small>Name</small></label>
+<input type="text" id="<%= p %>name" name="name" placeholder="Your full name" autocomplete="name" maxlength="60" required>
+</div>
+<div class="search-field text-field">
+<label for="<%= p %>phone"><small>Phone Number</small></label>
+<div class="phone-wrap">
+<span class="phone-code">+91</span>
+<input type="tel" id="<%= p %>phone" name="phone" placeholder="10-digit mobile number" autocomplete="tel-national" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" title="Enter a 10-digit mobile number" required>
+</div>
+</div>
+</div>

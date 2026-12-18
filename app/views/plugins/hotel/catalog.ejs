@@ -1,0 +1,59 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Categories & locations' }]; const P = '/admin/plugins/hotel';
+   const E = (key, k) => include('_err', { errors: errors[key] || {}, k }); const V = (key, k, d) => (values[key] && values[key][k] !== undefined ? values[key][k] : d); %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Hotel</div><h1>Categories & locations</h1><p>Star rating is set on each hotel. Categories describe the class (Deluxe, Super Deluxe, Luxury…), property type (Resort, Homestay…) and theme.</p></div>
+  <div class="actions"><%- include('../../partials/data-transfer', { dataset: tab === 'locations' ? 'hotel-locations' : 'hotel-categories', label: tab === 'locations' ? 'Hotel locations' : 'Hotel categories', canExport: true, canImport: hp.catalog.create || hp.catalog.update }) %></div>
+</div>
+<nav class="status-tabs"><a class="<%= tab === 'categories' ? 'active' : '' %>" href="<%= P %>/categories">Categories <span class="count"><%= categories.length %></span></a><a class="<%= tab === 'locations' ? 'active' : '' %>" href="<%= P %>/categories?tab=locations">Locations <span class="count"><%= locations.length %></span></a></nav>
+<% if (tab === 'categories') { %>
+<section class="card">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Name</th><th>Group</th><th>Order</th><th>Hotels</th><th></th></tr></thead>
+    <tbody><% categories.forEach((c) => { const key = `category-${c.id}`; %>
+      <tr><td colspan="5" style="padding:0"><form method="post" action="<%= P %>/categories/<%= c.id %>" class="hl-row-form"><%- include('../../partials/csrf') %>
+        <input class="input" name="name" value="<%= V(key, 'name', c.name) %>" required maxlength="80" aria-label="Name" <%= hp.catalog.update ? '' : 'disabled' %>><%- E(key, 'name') %>
+        <select class="select" name="kind" <%= hp.catalog.update ? '' : 'disabled' %>><% Object.entries(CATEGORY_KINDS).forEach(([k, l]) => { %><option value="<%= k %>" <%= V(key, 'kind', c.kind) === k ? 'selected' : '' %>><%= l %></option><% }) %></select>
+        <input class="input" type="number" name="sortOrder" value="<%= V(key, 'sortOrder', c.sortOrder) %>" style="max-width:90px" aria-label="Order" <%= hp.catalog.update ? '' : 'disabled' %>>
+        <span class="subtle"><%= hotelCounts.cat[c.id] || 0 %> hotel<%= hotelCounts.cat[c.id] === 1 ? '' : 's' %></span>
+        <span class="actions"><% if (hp.catalog.update) { %><button class="btn btn-sm" type="submit">Save</button><% } %><% if (hp.catalog.delete) { %><button class="btn btn-sm btn-danger-ghost" type="submit" formaction="<%= P %>/categories/<%= c.id %>/delete" data-confirm="Delete “<%= c.name %>”?" aria-label="Delete"><%- include('../../partials/icon', { name: 'trash' }) %></button><% } %></span>
+      </form></td></tr>
+    <% }) %></tbody>
+  </table></div>
+  <% if (hp.catalog.create) { %>
+  <div class="card-body"><form method="post" action="<%= P %>/categories" class="hl-row-form"><%- include('../../partials/csrf') %>
+    <input class="input" name="name" value="<%= V('category-new', 'name', '') %>" placeholder="New category, e.g. Eco Lodge" required maxlength="80"><%- E('category-new', 'name') %>
+    <select class="select" name="kind"><% Object.entries(CATEGORY_KINDS).forEach(([k, l]) => { %><option value="<%= k %>"><%= l %></option><% }) %></select>
+    <input class="input" type="number" name="sortOrder" value="0" style="max-width:90px" aria-label="Order">
+    <button class="btn btn-primary btn-sm" type="submit">Add category</button>
+  </form></div>
+  <% } %>
+</section>
+<% } else { %>
+<section class="card">
+  <% if (!locations.length) { %><div class="empty"><div class="empty-icon">📍</div><h3>No locations yet</h3><p>Build a tree like India › Himachal Pradesh › Manali › Old Manali. Guests searching “Himachal Pradesh” see every hotel inside it.</p></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Location</th><th>Type</th><th>Inside</th><th>Order</th><th>Hotels</th><th></th></tr></thead>
+    <tbody><% locations.forEach(({ row, depth }) => { const key = `location-${row.id}`; %>
+      <tr><td colspan="6" style="padding:0"><form method="post" action="<%= P %>/locations/<%= row.id %>" class="hl-row-form"><%- include('../../partials/csrf') %>
+        <span class="hl-indent" style="width:<%= depth * 22 %>px"></span><input class="input" name="name" value="<%= V(key, 'name', row.name) %>" required maxlength="100" aria-label="Name" <%= hp.catalog.update ? '' : 'disabled' %>>
+        <select class="select" name="kind" <%= hp.catalog.update ? '' : 'disabled' %>><% Object.entries(LOCATION_KINDS).forEach(([k, l]) => { %><option value="<%= k %>" <%= row.kind === k ? 'selected' : '' %>><%= l %></option><% }) %></select>
+        <select class="select" name="parentId" <%= hp.catalog.update ? '' : 'disabled' %>><option value="">— top level —</option><% locations.forEach(({ row: o, depth: d }) => { if (o.id === row.id) return; %><option value="<%= o.id %>" <%= row.parentId === o.id ? 'selected' : '' %>><%= '— '.repeat(d) %><%= o.name %></option><% }) %></select><%- E(key, 'parentId') %>
+        <input class="input" type="number" name="sortOrder" value="<%= row.sortOrder %>" style="max-width:80px" aria-label="Order" <%= hp.catalog.update ? '' : 'disabled' %>>
+        <span class="subtle"><%= hotelCounts.loc[row.id] || 0 %></span>
+        <span class="actions"><% if (hp.catalog.update) { %><button class="btn btn-sm" type="submit">Save</button><% } %><% if (hp.catalog.delete) { %><button class="btn btn-sm btn-danger-ghost" type="submit" formaction="<%= P %>/locations/<%= row.id %>/delete" data-confirm="Delete “<%= row.name %>”?" aria-label="Delete"><%- include('../../partials/icon', { name: 'trash' }) %></button><% } %></span>
+      </form></td></tr>
+    <% }) %></tbody>
+  </table></div>
+  <% } %>
+  <% if (hp.catalog.create) { %>
+  <div class="card-body"><form method="post" action="<%= P %>/locations" class="hl-row-form"><%- include('../../partials/csrf') %>
+    <input class="input" name="name" value="<%= V('location-new', 'name', '') %>" placeholder="New location, e.g. Manali" required maxlength="100"><%- E('location-new', 'name') %>
+    <select class="select" name="kind"><% Object.entries(LOCATION_KINDS).forEach(([k, l]) => { %><option value="<%= k %>" <%= k === 'city' ? 'selected' : '' %>><%= l %></option><% }) %></select>
+    <select class="select" name="parentId"><option value="">— top level —</option><% locations.forEach(({ row: o, depth: d }) => { %><option value="<%= o.id %>"><%= '— '.repeat(d) %><%= o.name %></option><% }) %></select>
+    <button class="btn btn-primary btn-sm" type="submit">Add location</button>
+  </form></div>
+  <% } %>
+</section>
+<% } %>
+<%- include('../../partials/layout-end') %>

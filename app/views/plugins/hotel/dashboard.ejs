@@ -1,0 +1,111 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Front desk' }]; const P = '/admin/plugins/hotel'; const o = fd.occupancy; %>
+<%- include('../../partials/layout-start') %>
+<%- include('../../partials/wc-switch', { set: 'frontdesk' }) %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow"><%= locals.areaLabel %></div><h1>Front desk</h1><p><%= hDate(fd.today) %> · today’s arrivals, departures, guests in house and the next two weeks at a glance.</p></div>
+  <div class="actions">
+    <form method="get" class="inline-form"><select class="select" name="hotel" data-autosubmit><option value=""><%= locals.hotelKind === 'homestay-villa' ? 'All homestays &amp; villas' : 'All hotels' %></option><% hotels.forEach((h) => { %><option value="<%= h.id %>" <%= hotelId === h.id ? 'selected' : '' %>><%= h.name %></option><% }) %></select></form>
+    <% if (hp.bookings.create) { %><a class="btn btn-primary" href="<%= P %>/bookings/new<%= hotelId ? `?hotel=${hotelId}` : '' %>"><%- include('../../partials/icon', { name: 'plus' }) %> New booking</a><% } %>
+  </div>
+</div>
+<%
+  const c = charts; const r = c.rooms; const Q = hotelId ? `?hotel=${hotelId}` : '';
+  const dd = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const wd = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });
+  const rupees = (minor) => (moneyHidden ? '••••' : hMoney(minor));
+  const tonightPct = r.available ? Math.round((r.sold / r.available) * 100) : 0;
+%>
+<div class="viz-stats">
+  <%- viz.stat({ label: 'Arrivals today', value: String(fd.arrivals.length), sub: `${c.flow[0]?.arrivals || 0} room${(c.flow[0]?.arrivals || 0) === 1 ? '' : 's'}`, href: '#arrivals', spark: c.flow.map((x) => x.arrivals) }) %>
+  <%- viz.stat({ label: 'Departures today', value: String(fd.departures.length), sub: `${r.departing} room${r.departing === 1 ? '' : 's'} to free up`, href: '#departures', spark: c.flow.map((x) => x.departures) }) %>
+  <%- viz.stat({ label: 'In house', value: String(fd.inHouse.length), sub: `${fd.inHouse.reduce((n, b) => n + b.adults + b.children, 0)} guests`, href: '#inhouse' }) %>
+  <%- viz.stat({ label: 'Occupancy tonight', value: `${tonightPct}%`, sub: `${r.sold} of ${r.available} rooms · next ${c.days} nights ${c.occupancy.occupancy}%`, spark: c.occupancy.days.map((d) => d.occupancy) }) %>
+  <%- viz.stat({ label: 'Waiting for payment / confirmation', value: String(fd.pending.length), href: `${P}/bookings?status=pending`, state: fd.pending.length ? 'warn' : '' }) %>
+  <%- viz.stat({ label: 'Balance due · next 30 days', value: rupees(c.due), sub: `${c.upcomingCount} upcoming stay${c.upcomingCount === 1 ? '' : 's'}`, state: c.payment.unpaid ? 'warn' : '' }) %>
+</div>
+
+<div class="fd-grid">
+  <section class="card fd-third"><div class="card-body">
+    <%- viz.donut({ title: 'Tonight’s rooms', sub: `${dd(c.today)} · ${r.available} rooms open for sale`, valueName: 'Rooms', centerValue: `${tonightPct}%`, centerLabel: 'occupied', parts: [
+      { label: 'Staying on', value: r.stayOn, slot: 1 },
+      { label: 'Arriving today', value: r.arriving, slot: 3 },
+      { label: 'Free', value: r.free, neutral: true },
+    ] }) %>
+  </div></section>
+  <section class="card fd-two-thirds"><div class="card-body">
+    <%- viz.columns({ title: `Occupancy · next ${c.days} nights`, sub: `${c.occupancy.sold} of ${c.occupancy.available} room-nights sold${moneyHidden ? '' : ` · ADR ${hMoney(toMinor(c.occupancy.adr))}`}`, categoryName: 'Night',
+      categories: c.occupancy.days.map((d) => `${wd(d.date).slice(0, 2)} ${d.date.slice(8)}`), max: 100, track: true, tick: (v) => `${v}%`, fmt: (v) => `${v}%`,
+      series: [{ name: 'Occupancy', slot: 1, values: c.occupancy.days.map((d) => d.occupancy) }],
+      tipTitle: (i) => `${wd(c.occupancy.days[i].date)} ${dd(c.occupancy.days[i].date)}`,
+      extra: (i) => `${c.occupancy.days[i].sold} of ${c.occupancy.days[i].available} rooms${moneyHidden ? '' : ` · ADR ${hMoney(toMinor(c.occupancy.days[i].adr))}`}`,
+      href: hp.availability.read ? (i) => `${P}/calendar${Q}` : null,
+      highlight: c.occupancy.days.reduce((m, d, i, a) => (d.occupancy > a[m].occupancy ? i : m), 0), valueLabel: (i) => `${c.occupancy.days[i].occupancy}% peak` }) %>
+  </div></section>
+
+  <section class="card"><div class="card-body">
+    <%- viz.columns({ title: 'Arrivals & departures · next 7 days', sub: 'Rooms per day', categoryName: 'Day',
+      categories: c.flow.map((x, i) => (i === 0 ? 'Today' : wd(x.date))), fmt: (v) => `${v} room${v === 1 ? '' : 's'}`, tick: (v) => String(v), integer: true,
+      series: [{ name: 'Arrivals', slot: 1, values: c.flow.map((x) => x.arrivals) }, { name: 'Departures', slot: 2, values: c.flow.map((x) => x.departures) }],
+      tipTitle: (i) => `${wd(c.flow[i].date)} ${dd(c.flow[i].date)}` }) %>
+  </div></section>
+  <section class="card"><div class="card-body">
+    <% if (moneyHidden) { %><figure class="viz"><figcaption><strong>Booked vs collected</strong><span>Amounts are hidden for your role.</span></figcaption></figure>
+    <% } else { %>
+    <%- viz.lines({ title: 'Booked vs collected · last 30 days', sub: `Booked ${hMoney(c.money.reduce((t, x) => t + x.booked, 0))} · collected ${hMoney(c.money.reduce((t, x) => t + x.collected, 0))}`, categoryName: 'Day',
+      categories: c.money.map((x) => dd(x.date)), fmt: (v) => hMoney(v), tick: (v) => viz.compact(v / 100, { currency: '₹' }),
+      series: [{ name: 'Booked', slot: 1, values: c.money.map((x) => x.booked) }, { name: 'Collected', slot: 3, values: c.money.map((x) => x.collected) }] }) %>
+    <% } %>
+  </div></section>
+
+  <section class="card fd-third"><div class="card-body">
+    <%- viz.donut({ title: 'Upcoming stays by payment', sub: 'Check-ins in the next 30 days and guests in house', valueName: 'Stays', centerLabel: 'stays', parts: [
+      { label: 'Paid', value: c.payment.paid, status: 'good', href: `${P}/bookings?payment=paid` },
+      { label: 'Part paid', value: c.payment.partially_paid, status: 'warn', href: `${P}/bookings?payment=partially_paid` },
+      { label: 'Not paid', value: c.payment.unpaid, status: 'bad', href: `${P}/bookings?payment=unpaid` },
+    ] }) %>
+  </div></section>
+  <section class="card fd-two-thirds"><div class="card-body">
+    <%- viz.hbars({ title: 'Where upcoming stays come from', sub: 'Room-nights, next 30 days', valueName: 'Room-nights', fmt: (v) => `${v} room-night${v === 1 ? '' : 's'}`, rows: c.bySource }) %>
+  </div></section>
+
+  <section class="card fd-wide"><div class="card-body">
+    <%- viz.timeline({ title: 'Stay timeline · next 14 days', sub: 'In house now and arriving within 7 days — click a bar to open the booking', start: c.today, days: 14,
+      legend: [{ name: 'In house', slot: 1 }, { name: 'Confirmed', slot: 3 }, { name: 'Pending', status: 'warn' }],
+      rows: c.stays.map((b) => ({ label: b.customerName || b.number, sub: b.number, from: b.checkIn, to: b.checkOut, href: `${P}/bookings/${b.id}`,
+        slot: b.status === 'checked_in' ? 1 : 3, status: b.status === 'pending' ? 'warn' : null,
+        tip: `${b.customerName || ''} · ${b.number}\n${b.hotelName} · ${b.roomsCount} room${b.roomsCount === 1 ? '' : 's'}\n${dd(b.checkIn)} → ${dd(b.checkOut)} (${b.nights} night${b.nights === 1 ? '' : 's'})\n${BOOKING_STATUSES[b.status] || b.status}` })) }) %>
+  </div></section>
+</div>
+<% const table = (id, title, list, kind) => { %>
+<section class="card" id="<%= id %>">
+  <div class="card-head"><h3><%= title %></h3><span class="subtle"><%= list.length %></span></div>
+  <% if (!list.length) { %><div class="card-body"><p class="subtle">None.</p></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Booking</th><th>Guest</th><th><%= locals.hotelKind === 'homestay-villa' ? 'Homestay / villa' : 'Hotel' %></th><th>Stay</th><th>Status</th><th style="text-align:right">Balance</th><th></th></tr></thead>
+    <tbody><% list.forEach((b) => { const bal = toMinor(b.total) - toMinor(b.amountPaid); %>
+      <tr>
+        <td><a class="row-link" href="<%= P %>/bookings/<%= b.id %>"><%= b.number %></a><% if (b.arrivalTime && kind === 'arrival') { %><div class="subtle">arrives <%= b.arrivalTime %></div><% } %></td>
+        <td><strong><%= b.customerName %></strong><div class="subtle"><%= b.customerPhone || b.customerEmail %></div></td>
+        <td class="subtle"><%= b.hotelName %></td>
+        <td class="subtle nowrap"><%= b.checkIn.slice(5) %> → <%= b.checkOut.slice(5) %> · <%= b.roomsCount %> room<%= b.roomsCount === 1 ? '' : 's' %></td>
+        <td><%- include('_status', { s: b.status }) %></td>
+        <td style="text-align:right" class="nowrap <%= bal > 0 ? 'hl-due' : '' %>"><%= bal > 0 ? hMoney(bal) : 'Paid' %></td>
+        <td class="actions"><% if (hp.bookings.update) { %>
+          <% if (kind === 'arrival' && b.status === 'confirmed') { %><form method="post" action="<%= P %>/bookings/<%= b.id %>/status" class="inline-form"><%- include('../../partials/csrf') %><input type="hidden" name="status" value="checked_in"><button class="btn btn-sm" type="submit">Check in</button></form><% } %>
+          <% if (kind === 'departure') { %><form method="post" action="<%= P %>/bookings/<%= b.id %>/status" class="inline-form" <% if (bal > 0) { %>data-confirm="<%= hMoney(bal) %> is still due. Check out anyway?"<% } %>><%- include('../../partials/csrf') %><input type="hidden" name="status" value="checked_out"><button class="btn btn-sm" type="submit">Check out</button></form><% } %>
+          <% if (kind === 'overdue') { %><form method="post" action="<%= P %>/bookings/<%= b.id %>/status" class="inline-form" data-confirm="Mark <%= b.number %> as a no-show? The rooms are released and the no-show fee applies."><%- include('../../partials/csrf') %><input type="hidden" name="status" value="no_show"><button class="btn btn-sm btn-danger-ghost" type="submit">No-show</button></form><% } %>
+        <% } %></td>
+      </tr>
+    <% }) %></tbody>
+  </table></div>
+  <% } %>
+</section>
+<% } %>
+<div class="stack" style="gap:var(--s4);margin-top:var(--s4)">
+  <% table('arrivals', 'Arrivals today', fd.arrivals, 'arrival') %>
+  <% table('departures', 'Departures today', fd.departures, 'departure') %>
+  <% table('inhouse', 'In house', fd.inHouse, 'inhouse') %>
+  <% if (fd.overdue.length) { table('overdue', 'Did not arrive (check-in date passed)', fd.overdue, 'overdue') } %>
+  <% if (fd.pending.length) { table('pending', 'Waiting for payment / confirmation', fd.pending, 'pending') } %>
+</div>
+<%- include('../../partials/layout-end') %>

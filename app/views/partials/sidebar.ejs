@@ -1,0 +1,131 @@
+<%
+  const isActive = (prefix, exact = false) => exact ? currentPath === prefix || currentPath === prefix + '/' : currentPath === prefix || currentPath.startsWith(prefix + '/');
+  const icon = (n) => include('icon', { name: n });
+%>
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="/admin">
+    <%- include('brand-mark') %>
+    <span class="brand-name"><%= locals.brand ? brand.name : 'Trip Quickly' %><small><%= locals.brand ? brand.tagline : '' %></small></span>
+  </a>
+  <nav class="nav" aria-label="Main">
+  <% if (locals.portalNav) { %>
+    <%# Portal users (e.g. agents) see only their own pages. %>
+    <div class="nav-section">
+      <div class="nav-label"><%= portalNav[0].group || 'My account' %></div>
+      <% portalNav.forEach((item) => { %><a class="nav-link <%= (item.exact ? isActive(item.url, true) : isActive(item.url)) ? 'active' : '' %>" href="<%= item.url %>"><%- icon(item.iconName || 'file') %> <%= item.label %></a><% }) %>
+      <a class="nav-link <%= isActive('/admin/profile') ? 'active' : '' %>" href="/admin/profile"><%- icon('user') %> Login &amp; password</a>
+    </div>
+  <% } else { %>
+    <a class="nav-link <%= isActive('/admin', true) ? 'active' : '' %>" href="/admin"><%- icon('home') %> Dashboard</a>
+    <%
+      // item.exact, item.match (more paths that light it up), item.activeQuery / item.notQuery (?for=hotels), item.heading (sub-title)
+      const q = locals.currentQuery || '';
+      const itemActive = (item) => {
+        const path = item.url.split('?')[0];
+        const qs = q.split('&');
+        // item.also: [[path, 'key=value']] — more pages that light it up, only with that query (e.g. inventory?for=hotels)
+        if ((item.also || []).some(([p, v]) => isActive(p) && qs.includes(v))) return true;
+        const hit = isActive(path, item.exact) || (item.match || []).some((m) => isActive(m));
+        if (!hit) return false;
+        if (item.activeQuery) return qs.includes(item.activeQuery);
+        if (item.notQuery) return ![].concat(item.notQuery).some((v) => qs.includes(v));
+        return true;
+      };
+    %>
+
+    <%# Top-level businesses: Packages, Hotels, Homestays & Villas — their content types. %>
+    <% (locals.navSections || []).filter((sec) => sec.types.length).forEach((sec) => { %>
+    <div class="nav-section">
+      <div class="nav-label"><%= sec.label %></div>
+      <% sec.types.forEach((t) => { %>
+        <a class="nav-link <%= isActive('/admin/content/' + t.uid) ? 'active' : '' %>" href="/admin/content/<%= t.uid %>"><%- typeIcon(t.icon, 'file') %> <%= t.displayName %></a>
+      <% }) %>
+    </div>
+    <% }) %>
+
+    <%# One "Bookings & inventory" group: the store pages of each business under its own sub-heading. %>
+    <% const bookingSecs = (locals.navSections || []).filter((sec) => sec.items.length); %>
+    <% if (bookingSecs.length) { %>
+    <div class="nav-section">
+      <div class="nav-label">Bookings &amp; inventory</div>
+      <% bookingSecs.forEach((sec) => { %>
+        <% if (bookingSecs.length > 1) { %><div class="nav-sublabel"><%= sec.label %></div><% } %>
+        <% sec.items.forEach((item) => { %>
+          <a class="nav-link <%= itemActive(item) ? 'active' : '' %>" href="<%= item.url %>"><%- icon(item.iconName || 'audit') %> <%= item.label %></a>
+        <% }) %>
+      <% }) %>
+    </div>
+    <% } %>
+
+    <div class="nav-section">
+      <div class="nav-label">Other content</div>
+      <% if (!nav.collections.length) { %><div class="nav-empty">No collection types</div><% } %>
+      <% nav.collections.forEach((t) => { %>
+        <a class="nav-link <%= isActive('/admin/content/' + t.uid) ? 'active' : '' %>" href="/admin/content/<%= t.uid %>"><%- typeIcon(t.icon, 'file') %> <%= t.displayName %></a>
+      <% }) %>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Single types</div>
+      <% if (!nav.singles.length) { %><div class="nav-empty">No single types</div><% } %>
+      <% nav.singles.forEach((t) => { %>
+        <a class="nav-link <%= isActive('/admin/content/' + t.uid) ? 'active' : '' %>" href="/admin/content/<%= t.uid %>"><%- typeIcon(t.icon, 'file-text') %> <%= t.displayName %></a>
+      <% }) %>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Build</div>
+      <% if (can('manage', 'schema')) { %><a class="nav-link <%= isActive('/admin/builder') ? 'active' : '' %>" href="/admin/builder"><%- icon('blocks') %> Content-Type Builder</a><% } %>
+      <% if (can('read', 'media')) { %><a class="nav-link <%= isActive('/admin/media') ? 'active' : '' %>" href="/admin/media"><%- icon('image') %> Media Library</a><% } %>
+      <a class="nav-link <%= isActive('/admin/trash') ? 'active' : '' %>" href="/admin/trash"><%- icon('trash') %> Trash<% if (locals.trashBadge) { %><span class="nav-badge" title="<%= trashBadge %> item(s) in the Trash"><%= trashBadge > 99 ? '99+' : trashBadge %></span><% } %></a>
+      <a class="nav-link <%= isActive('/admin/data') ? 'active' : '' %>" href="/admin/data"><%- icon('transfer') %> Import / Export</a>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Administration</div>
+      <% if (can('read', 'users')) { %><a class="nav-link <%= isActive('/admin/users') ? 'active' : '' %>" href="/admin/users"><%- icon('users') %> Users</a><% } %>
+      <% if (can('read', 'roles')) { %><a class="nav-link <%= isActive('/admin/roles') ? 'active' : '' %>" href="/admin/roles"><%- icon('shield') %> Roles &amp; Permissions</a><% } %>
+      <% if (can('read', 'api')) { %>
+        <a class="nav-link <%= isActive('/admin/api-versions') ? 'active' : '' %>" href="/admin/api-versions"><%- icon('git') %> API Versions</a>
+        <a class="nav-link <%= isActive('/admin/api-tokens') ? 'active' : '' %>" href="/admin/api-tokens"><%- icon('key') %> API Tokens</a>
+      <% } %>
+      <% if (can('read', 'api-explorer')) { %><a class="nav-link <%= isActive('/admin/api-explorer') ? 'active' : '' %>" href="/admin/api-explorer"><%- icon('external') %> API Explorer</a><% } %>
+      <% pluginNav.filter((item) => !item.group).forEach((item) => { %>
+        <a class="nav-link <%= isActive(item.url) ? 'active' : '' %>" href="<%= item.url %>"><%- icon(item.iconName || 'audit') %> <%= item.label %></a>
+      <% }) %>
+    </div>
+
+    <% const sectionHit = (locals.navSections || []).some((sec) => sec.items.some(itemActive)); /* a section link is lit: don't light the shared one too */ %>
+    <% [...new Set(pluginNav.filter((item) => item.group && item.url).map((item) => item.group))].forEach((group) => { let lastHeading = null; %>
+    <div class="nav-section">
+      <div class="nav-label"><%= group %></div>
+      <% pluginNav.filter((item) => item.group === group && item.url).forEach((item) => { %>
+        <% if (item.heading && item.heading !== lastHeading) { lastHeading = item.heading; %><div class="nav-sublabel"><%= item.heading %></div><% } %>
+        <a class="nav-link <%= itemActive(item) && !sectionHit ? 'active' : '' %>" href="<%= item.url %>"><%- icon(item.iconName || 'audit') %> <%= item.label %></a>
+      <% }) %>
+    </div>
+    <% }) %>
+
+    <div class="nav-section">
+      <div class="nav-label">Settings</div>
+      <% if (can('manage', 'plugins')) { %><a class="nav-link <%= isActive('/admin/plugins') ? 'active' : '' %>" href="/admin/plugins"><%- icon('plug') %> Plugins</a><% } %>
+      <% if (can('manage', 'settings')) { %>
+        <a class="nav-link <%= isActive('/admin/settings', true) ? 'active' : '' %>" href="/admin/settings"><%- icon('settings') %> General</a>
+        <a class="nav-link <%= isActive('/admin/settings/theme') ? 'active' : '' %>" href="/admin/settings/theme"><%- icon('palette') %> Theme</a>
+        <a class="nav-link <%= isActive('/admin/settings/image-sizes') ? 'active' : '' %>" href="/admin/settings/image-sizes"><%- icon('image') %> Image sizes</a>
+      <% } %>
+    </div>
+  <% } %>
+  </nav>
+  <div class="sidebar-foot">
+    <%- include('avatar', { u: user, size: 32, href: '/admin/profile', tip: 'My profile' }) %>
+    <a class="who" href="/admin/profile">
+      <strong><%= user.fullName %></strong>
+      <span><%= user.role ? user.role.name : '' %></span>
+    </a>
+    <form method="post" action="/admin/auth/logout" class="inline-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="icon-btn-ghost" type="submit" title="Sign out" aria-label="Sign out"><%- icon('logout') %></button>
+    </form>
+  </div>
+</aside>

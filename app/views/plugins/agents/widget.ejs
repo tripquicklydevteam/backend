@@ -1,0 +1,8 @@
+<section class="card">
+  <div class="card-head"><h3>🤝 Agents</h3><a class="btn btn-sm btn-ghost" href="/admin/plugins/agents">Overview</a></div>
+  <div class="card-body wc-widget">
+    <div><span class="subtle">Active agents</span><strong><%= agW.active %></strong><% if (agW.pending) { %><a class="subtle" href="/admin/plugins/agents/agents?status=pending"><%= agW.pending %> waiting for approval</a><% } %></div>
+    <div><span class="subtle">Agent sales this month</span><strong><%= agFmt(agW.month) %></strong></div>
+    <div><span class="subtle">Commission earned, not paid</span><strong><%= agFmt(agW.owed) %></strong><a class="subtle" href="/admin/plugins/agents/payouts"><%= agW.payable %> agent<%= agW.payable === 1 ? '' : 's' %> to pay</a></div>
+  </div>
+</section>

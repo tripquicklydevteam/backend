@@ -1,0 +1,36 @@
+<%- include('../partials/trip-summary', { route: `<span class="summary-from">${h.esc(b.from_city)}</span> to <span class="summary-to">${h.esc(b.to_city)}</span>` }) %>
+<section class="inner-banner" style="background-image: url(<%= h.src(b.background, '/site/images/holiday-main-banner.jpg') %>);">
+<div class="inner-banner-box">
+<div class="banner-heading">
+<h1><%= b.title %></h1>
+<p><%= b.subtitle %></p>
+</div>
+
+<form class="banner-search" id="banner-search" action="#" method="get">
+<ul>
+<li class="city-field">
+<label for="starting-from">Starting From</label>
+<input type="text" id="starting-from" name="from" value="<%= b.from_city %>" placeholder="Enter city" autocomplete="off" data-city-type="from">
+<ul class="city-suggest"></ul>
+</li>
+<li class="city-field">
+<label for="going-to">Going To</label>
+<input type="text" id="going-to" name="to" value="<%= b.to_city %>" placeholder="Enter destination" autocomplete="off" data-city-type="to">
+<ul class="city-suggest"></ul>
+</li>
+<li class="drop-field date-field">
+<label for="starting-date">Starting Date</label>
+<input type="text" id="starting-date" name="date" value="" placeholder="dd/mm/yyyy" readonly aria-haspopup="dialog" aria-expanded="false">
+<div class="drop-panel calendar"></div>
+</li>
+<li class="drop-field guest-field">
+<label for="guest">Guest</label>
+<input type="text" id="guest" value="2 Adults" readonly aria-haspopup="listbox" aria-expanded="false">
+<input type="hidden" name="guest" value="2">
+<ul class="drop-panel guest-list" role="listbox"></ul>
+</li>
+</ul>
+<button type="submit" class="banner-search-btn">Search</button>
+</form>
+</div>
+</section>

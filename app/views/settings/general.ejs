@@ -1,0 +1,71 @@
+<% const s = settings; %>
+<%- include('../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Settings</div><h1>General settings</h1><p>Site details, registration and API defaults.</p></div></div>
+<form method="post" action="/admin/settings" class="stack" style="max-width:860px">
+  <%- include('../partials/csrf') %>
+  <section class="card">
+    <div class="card-head"><h2>Site</h2></div>
+    <div class="card-body grid-2">
+      <div class="field"><label for="siteName">Site name</label><input class="input" id="siteName" name="siteName" value="<%= s['general.siteName'] %>"></div>
+      <div class="field"><label for="siteUrl">Front-end URL</label><input class="input" id="siteUrl" name="siteUrl" type="url" value="<%= s['general.siteUrl'] %>"></div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><div><h2>Registration</h2><div class="sub">Super Admins decide who may create accounts.</div></div></div>
+    <div class="card-body">
+      <div class="field"><label class="switch"><input type="checkbox" name="adminRegistration" <%= s['auth.adminRegistration'] ? 'checked' : '' %> <%= isSuperAdmin ? '' : 'disabled' %>><span class="track"></span> Allow self-registration to the admin panel</label></div>
+      <div class="field" style="max-width:320px"><label for="adminRegistrationRole">Default role for new admin accounts</label>
+        <select class="select" id="adminRegistrationRole" name="adminRegistrationRole" <%= isSuperAdmin ? '' : 'disabled' %>>
+          <% roles.filter((r) => r.adminAccess).forEach((r) => { %><option value="<%= r.code %>" <%= s['auth.adminRegistrationRole'] === r.code ? 'selected' : '' %>><%= r.name %></option><% }) %>
+        </select>
+      </div>
+      <div class="field"><label class="switch"><input type="checkbox" name="apiRegistration" <%= s['auth.apiRegistration'] ? 'checked' : '' %> <%= isSuperAdmin ? '' : 'disabled' %>><span class="track"></span> Allow public registration via <code>POST /api/:version/auth/register</code> (role: Authenticated Public)</label></div>
+      <% if (!isSuperAdmin) { %><p class="hint">Only a Super Admin can change registration settings.</p>
+        <input type="hidden" name="adminRegistration" value="<%= s['auth.adminRegistration'] ? 'on' : '' %>">
+        <input type="hidden" name="adminRegistrationRole" value="<%= s['auth.adminRegistrationRole'] %>">
+        <input type="hidden" name="apiRegistration" value="<%= s['auth.apiRegistration'] ? 'on' : '' %>">
+      <% } %>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><div><h2>Sign-in &amp; passwords</h2><div class="sub">"Keep me signed in" and password reset links. Only a Super Admin can change these.</div></div></div>
+    <div class="card-body">
+      <fieldset class="hl-fieldset" <%= isSuperAdmin ? '' : 'disabled' %>>
+      <div class="grid-2">
+        <div class="field"><label class="switch"><input type="checkbox" name="rememberMe" <%= s['auth.rememberMe'] !== false ? 'checked' : '' %>><span class="track"></span> Show “Keep me signed in” on the login page</label>
+          <span class="hint">Without it, closing the browser signs you out and a session lasts at most 8 hours.</span></div>
+        <div class="field"><label for="rememberMeDays">Keep signed in for (days)</label><input class="input" type="number" min="1" max="90" id="rememberMeDays" name="rememberMeDays" value="<%= s['auth.rememberMeDays'] %>" style="max-width:140px"><span class="hint">1–90. A password change, reset or “Revoke sessions” still signs the user out at once.</span></div>
+        <div class="field"><label for="resetLinkMinutes">“Forgot password” link valid for (minutes)</label><input class="input" type="number" min="10" max="1440" id="resetLinkMinutes" name="resetLinkMinutes" value="<%= s['auth.resetLinkMinutes'] %>" style="max-width:140px"><span class="hint">10–1440. Links work once.</span></div>
+        <div class="field"><label for="resetAdminLinkHours">Links sent by an admin valid for (hours)</label><input class="input" type="number" min="1" max="72" id="resetAdminLinkHours" name="resetAdminLinkHours" value="<%= s['auth.resetAdminLinkHours'] %>" style="max-width:140px"><span class="hint">Users → a user → “Email a reset link”. 1–72.</span></div>
+        <div class="field"><label class="switch"><input type="checkbox" name="passwordChangedEmail" <%= s['auth.passwordChangedEmail'] !== false ? 'checked' : '' %>><span class="track"></span> Email users when their password is changed or reset</label>
+          <span class="hint">A security notice with the time, IP address and device.</span></div>
+        <div class="field"><label for="apiResetUrl">Website reset page (API users)</label><input class="input" type="url" id="apiResetUrl" name="apiResetUrl" value="<%= s['auth.apiResetUrl'] %>" placeholder="<%= (s['general.siteUrl'] || '').replace(/\/+$/, '') %>/reset-password">
+          <span class="hint">Where <code>POST /api/:version/auth/forgot-password</code> links go. <code>?token=…&amp;email=…</code> is added, or use <code>{token}</code> and <code>{email}</code> in the address. Blank = Front-end URL + <code>/reset-password</code>.</span></div>
+      </div>
+      </fieldset>
+      <% if (!isSuperAdmin) { %>
+        <input type="hidden" name="rememberMe" value="<%= s['auth.rememberMe'] !== false ? 'on' : '' %>">
+        <input type="hidden" name="rememberMeDays" value="<%= s['auth.rememberMeDays'] %>">
+        <input type="hidden" name="resetLinkMinutes" value="<%= s['auth.resetLinkMinutes'] %>">
+        <input type="hidden" name="resetAdminLinkHours" value="<%= s['auth.resetAdminLinkHours'] %>">
+        <input type="hidden" name="passwordChangedEmail" value="<%= s['auth.passwordChangedEmail'] !== false ? 'on' : '' %>">
+        <input type="hidden" name="apiResetUrl" value="<%= s['auth.apiResetUrl'] %>">
+      <% } %>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>API &amp; media defaults</h2></div>
+    <div class="card-body grid-3">
+      <div class="field"><label for="defaultPageSize">Default page size</label><input class="input" type="number" min="1" id="defaultPageSize" name="defaultPageSize" value="<%= s['api.defaultPageSize'] %>"></div>
+      <div class="field"><label for="maxPageSize">Max page size</label><input class="input" type="number" min="1" id="maxPageSize" name="maxPageSize" value="<%= s['api.maxPageSize'] %>"></div>
+      <div class="field"><label>Image sizes</label><input type="hidden" name="thumbnailWidth" value="<%= s['media.thumbnailWidth'] %>"><a class="btn btn-ghost" href="/admin/settings/image-sizes">Thumbnail, small, medium, large…</a><span class="hint">Every uploaded image is resized to these sizes.</span></div>
+    </div>
+    <div class="card-foot" style="justify-content:flex-end"><button class="btn btn-primary" type="submit">Save settings</button></div>
+  </section>
+  <% if (isSuperAdmin) { %>
+  <section class="card">
+    <div class="card-head"><div><h2>Demo data</h2><div class="sub">Import or reset the demo data of every section (Packages, Hotels, Homestays &amp; Villas…), clear all data, or save the current data as the demo data.</div></div><a class="btn btn-sm" href="/admin/settings/demo-data">Open</a></div>
+  </section>
+  <% } %>
+</form>
+<%- include('../partials/layout-end') %>

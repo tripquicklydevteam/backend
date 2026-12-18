@@ -1,0 +1,87 @@
+<% const P = '/admin/plugins/woocommerce';
+   locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Package festival & offers', url: `${P}/pricing?kind=${kind}` }, { label: rule ? rule.name : (kind === 'offer' ? 'New time offer' : 'New festival price') }];
+   locals.pageScripts = ['/js/wc-pricing.js'];
+   const err = (k) => (errors[k] ? `<span class="field-error">${String(errors[k]).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}</span>` : '');
+   const val = (k) => (v[k] === null || v[k] === undefined ? '' : v[k]);
+   const wd = new Set([].concat(v.weekdays || []).map(Number)); const types = new Set([].concat(v.packageTypes || [])); const keys = new Set([].concat(v.packageKeys || []));
+   const chosen = v.packageScope === 'chosen' || (v.packageScope === undefined && keys.size > 0);
+   const slots = (Array.isArray(v.slots) ? v.slots : Object.values(v.slots || {})); const slotRows = slots.length ? slots : [{}];
+   const W = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Packages</div><h1><%= rule ? rule.name : (kind === 'offer' ? 'New time offer' : 'New festival price') %></h1>
+  <p><%= kind === 'offer' ? 'Sale prices for bookings made on the sale days, in one or more time slots per day.' : 'A different price per person for festival / peak travel dates.' %></p></div></div>
+<% if (Object.keys(errors).length) { %><div class="alert alert-error">Please fix the highlighted fields.<% Object.entries(errors).filter(([k]) => k.startsWith('slots')).forEach(([, m]) => { %><div><%= m %></div><% }) %></div><% } %>
+<form method="post" action="<%= rule ? `${P}/pricing/${rule.id}` : `${P}/pricing` %>" class="stack" style="gap:var(--s4);max-width:960px">
+  <fieldset class="hl-fieldset" <%= canSave ? '' : 'disabled' %>>
+  <%- include('../../partials/csrf') %>
+  <input type="hidden" name="kind" value="<%= kind %>">
+  <section class="card">
+    <div class="card-head"><h3><%= kind === 'offer' ? 'Offer' : 'Festival' %></h3></div>
+    <div class="card-body">
+      <div class="grid-2">
+        <label class="field"><span class="label">Name *</span><input class="input <%= errors.name ? 'invalid' : '' %>" name="name" value="<%= val('name') %>" required maxlength="120" placeholder="<%= kind === 'offer' ? 'Flash sale' : 'Diwali departures 2026' %>"><%- err('name') %></label>
+        <label class="field"><span class="label">Badge for the website</span><input class="input" name="badge" value="<%= val('badge') %>" maxlength="40" placeholder="<%= kind === 'offer' ? 'Flash sale' : 'Festive special' %>"></label>
+      </div>
+      <% if (kind === 'festival') { %>
+      <div class="grid-2">
+        <label class="field"><span class="label">First travel date *</span><input class="input" type="date" name="stayFrom" value="<%= val('stayFrom') %>" required><%- err('stayFrom') %></label>
+        <label class="field"><span class="label">Last travel date *</span><input class="input" type="date" name="stayTo" value="<%= val('stayTo') %>" required><%- err('stayTo') %></label>
+      </div>
+      <div class="field"><span class="label">Only these days (optional)</span><div class="hl-days"><% W.forEach((w, i) => { %><label><input type="checkbox" name="weekdays" value="<%= i %>" <%= wd.has(i) ? 'checked' : '' %>> <%= w %></label><% }) %></div><span class="hint">None ticked = every travel date in the period.</span></div>
+      <div class="grid-2">
+        <label class="field"><span class="label">Price change</span><select class="select" name="mode"><% Object.entries(FESTIVAL_MODES).forEach(([k, l]) => { %><option value="<%= k %>" <%= v.mode === k ? 'selected' : '' %>><%= l %></option><% }) %></select></label>
+        <label class="field"><span class="label">Value *</span><input class="input <%= errors.value ? 'invalid' : '' %>" type="number" min="0" step="0.01" name="value" value="<%= val('value') === '' ? '' : Number(val('value')) %>" required placeholder="e.g. 20 (%) or 29999 (₹)"><%- err('value') %><span class="hint">Applied to the package price per person (its running sale, else the Regular price).</span></label>
+        <label class="field"><span class="label">Priority</span><input class="input" type="number" min="-100" max="100" name="priority" value="<%= val('priority') || 0 %>" style="max-width:120px"><span class="hint">When festivals overlap, the higher number wins.</span></label>
+      </div>
+      <% } else { %>
+      <div class="grid-2">
+        <label class="field"><span class="label">Sale day *</span><input class="input" type="date" name="saleFrom" value="<%= val('saleFrom') %>" required><%- err('saleFrom') %></label>
+        <label class="field"><span class="label">Last sale day</span><input class="input" type="date" name="saleTo" value="<%= val('saleTo') %>"><%- err('saleTo') %><span class="hint">Same as the sale day for a one-day sale. The time slots repeat every sale day.</span></label>
+      </div>
+      <div class="field"><span class="label">Time slots & sale prices *</span>
+        <div class="hl-slot-rows" data-slots>
+          <% slotRows.forEach((s, i) => { %>
+          <div class="hl-slot-row" data-slot>
+            <label class="field"><span class="label">From</span><input class="input" type="time" name="slots[<%= i %>][from]" value="<%= s.from || '' %>"></label>
+            <label class="field"><span class="label">To</span><input class="input" type="time" name="slots[<%= i %>][to]" value="<%= s.to || '' %>"></label>
+            <label class="field"><span class="label">Sale</span><select class="select" name="slots[<%= i %>][mode]"><% Object.entries(OFFER_MODES).forEach(([k, l]) => { %><option value="<%= k %>" <%= s.mode === k ? 'selected' : '' %>><%= l %></option><% }) %></select></label>
+            <label class="field"><span class="label">Value</span><input class="input" type="number" min="0" step="0.01" name="slots[<%= i %>][value]" value="<%= s.value ?? '' %>" placeholder="19999 or 15"></label>
+            <label class="field"><span class="label">Persons limit</span><input class="input" type="number" min="1" name="slots[<%= i %>][maxPersons]" value="<%= s.maxPersons ?? '' %>" placeholder="no limit"></label>
+            <button class="btn btn-ghost btn-icon" type="button" data-slot-remove aria-label="Remove slot">✕</button>
+            <% if (errors[`slots.${i}`]) { %><span class="field-error hl-slot-err"><%= errors[`slots.${i}`] %></span><% } %>
+          </div>
+          <% }) %>
+        </div>
+        <div><button class="btn btn-sm" type="button" data-slot-add>+ Add time slot</button></div>
+        <%- err('slots') %>
+        <span class="hint">Each slot is a time of day with its own sale price. Slots must not overlap. “Persons limit” = how many persons can book at this price in that slot (all sale days together); after that the price before the sale applies.</span>
+      </div>
+      <div class="grid-2">
+        <label class="field"><span class="label">For travel from (optional)</span><input class="input" type="date" name="stayFrom" value="<%= val('stayFrom') %>"><%- err('stayFrom') %></label>
+        <label class="field"><span class="label">For travel until (optional)</span><input class="input" type="date" name="stayTo" value="<%= val('stayTo') %>"><%- err('stayTo') %><span class="hint">Empty = any travel date.</span></label>
+        <label class="field"><span class="label">Minimum persons</span><input class="input" type="number" min="1" max="100" name="minPersons" value="<%= val('minPersons') || 1 %>" style="max-width:120px"><%- err('minPersons') %></label>
+      </div>
+      <% } %>
+    </div>
+  </section>
+  <section class="card" data-pkg-scope>
+    <div class="card-head"><div><h3>Packages</h3><div class="sub">All packages (also packages added later), only Group or Personal Packages, or the packages you choose.</div></div></div>
+    <div class="card-body">
+      <div class="hl-days" style="margin-bottom:10px">
+        <label><input type="radio" name="packageScope" value="all" <%= chosen ? '' : 'checked' %>> <strong>All packages</strong> <span class="subtle">or by type</span></label>
+        <label><input type="radio" name="packageScope" value="chosen" <%= chosen ? 'checked' : '' %>> Only chosen packages</label>
+      </div>
+      <div class="field" data-pkg-types <%= chosen ? 'hidden' : '' %>><span class="label">Package types</span><div class="hl-days"><% typeList.forEach((t) => { %><label><input type="checkbox" name="packageTypes" value="<%= t.uid %>" <%= types.has(t.uid) ? 'checked' : '' %>> <%= t.name %></label><% }) %></div><span class="hint">None ticked = both.</span></div>
+      <div class="field" data-pkg-list <%= chosen ? '' : 'hidden' %>>
+        <span class="label">Packages *</span>
+        <input class="input" type="search" placeholder="Search packages…" data-pkg-search style="margin-bottom:6px">
+        <div class="rel-list hl-hotel-pick" data-pkg-items><% packages.forEach((p) => { %><label class="rel-opt"><input type="checkbox" name="packageKeys" value="<%= p.key %>" <%= keys.has(p.key) ? 'checked' : '' %>> <span class="rel-label"><%= p.name %></span><small class="subtle"><%= p.type %></small></label><% }) %></div>
+        <%- err('packageKeys') %>
+      </div>
+      <label class="switch"><input type="checkbox" name="active" <%= v.active !== false ? 'checked' : '' %>><span class="track"></span> Switched on</label>
+    </div>
+  </section>
+  <div class="hl-save"><button class="btn btn-primary" type="submit"><%= rule ? 'Save' : 'Create' %></button> <a class="btn btn-ghost" href="<%= P %>/pricing?kind=<%= kind %>">Cancel</a></div>
+  </fieldset>
+</form>
+<%- include('../../partials/layout-end') %>

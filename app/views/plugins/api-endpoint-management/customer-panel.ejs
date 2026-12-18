@@ -1,0 +1,53 @@
+<%# WooCommerce → customer page → website / app sign-in (role permission "Customer sign-in accounts"). %>
+<% const STATUS = { active: 'Active', pending: 'Not verified yet', blocked: 'Blocked' }; const fmt = (d) => d ? new Date(d).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) : '—'; %>
+<section class="card" id="sign-in-account">
+  <div class="card-head"><div><h3>Sign-in account</h3><div class="sub">Website / app sign-in with the mobile number and a password</div></div></div>
+  <div class="card-body stack" style="gap:12px">
+    <% if (!caAccounts.length) { %>
+      <p style="margin:0" class="subtle">No sign-in account yet<%= customer.phoneE164 ? '' : ' — add a mobile number to this customer first (it is the sign-in name)' %>.</p>
+      <% if (caCan.link && customer.phoneE164 && !customer.deletedAt) { %>
+        <form method="post" action="<%= caBase %>/link" class="inline-form">
+          <%- include('../../partials/csrf') %>
+          <button class="btn btn-sm" type="submit">Create set-password link</button>
+          <span class="subtle">Creates the account for <strong><%= customer.phone || customer.phoneE164 %></strong>; the customer chooses the password through the link.</span>
+        </form>
+      <% } %>
+    <% } %>
+    <% caAccounts.forEach(({ account: a, links }) => { %>
+      <div class="ca-account">
+        <div class="ca-row">
+          <strong class="mono"><%= a.phone || a.phoneE164 %></strong>
+          <span class="badge <%= a.status === 'active' ? 'badge-success' : a.status === 'blocked' ? 'badge-danger' : '' %>"><%= STATUS[a.status] || a.status %></span>
+          <span class="subtle">Number <%= a.phoneVerifiedAt ? 'verified' : 'not verified' %> · last sign-in <%= fmt(a.lastLoginAt) %> · password changed <%= fmt(a.passwordChangedAt) %><%= a.lockedUntil && new Date(a.lockedUntil) > new Date() ? ' · locked after wrong passwords' : '' %></span>
+        </div>
+        <% if (links.length) { %>
+          <div class="subtle">Links: <% links.forEach((l, i) => { %><%= l.purpose === 'set' ? 'set-password' : 'reset' %> link by <%= caStaff.get(l.createdById) || 'staff' %>, <%= fmt(l.createdAt) %> — <strong><%= { open: `open until ${fmt(l.expiresAt)}`, used: 'used', replaced: 'replaced', expired: 'expired' }[l.state] %></strong><%= i < links.length - 1 ? '; ' : '' %><% }) %></div>
+        <% } %>
+        <% if (a.status !== 'blocked' && !customer.deletedAt) { %>
+        <div class="ca-actions">
+          <% if (caCan.link) { %>
+            <form method="post" action="<%= caBase %>/link" class="inline-form">
+              <%- include('../../partials/csrf') %>
+              <input type="hidden" name="account" value="<%= a.id %>">
+              <button class="btn btn-sm" type="submit"><%= a.status === 'pending' && !a.passwordChangedAt ? 'Create set-password link' : 'Create reset link' %></button>
+            </form>
+          <% } %>
+          <% if (caCan.password) { %>
+            <details class="ca-set">
+              <summary class="btn btn-sm btn-ghost">Change password</summary>
+              <form method="post" action="<%= caBase %>/password" class="stack" style="gap:8px;margin-top:8px;max-width:420px" novalidate>
+                <%- include('../../partials/csrf') %>
+                <input type="hidden" name="account" value="<%= a.id %>">
+                <input type="text" name="username" value="<%= a.phoneE164 %>" autocomplete="username" hidden>
+                <%- include('../../partials/password-fields', { ruleList, rules, label: 'New password for the customer', email: a.email || '' }) %>
+                <p class="subtle" style="margin:0">The customer is signed out on every device. Prefer a reset link: then nobody else knows the password.</p>
+                <div><button class="btn btn-primary btn-sm" type="submit">Save new password</button></div>
+              </form>
+            </details>
+          <% } %>
+        </div>
+        <% } %>
+      </div>
+    <% }) %>
+  </div>
+</section>

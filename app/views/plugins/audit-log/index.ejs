@@ -1,0 +1,166 @@
+<%
+  locals.crumbs = locals.archive ? [{ label: 'Audit Log', url: '/admin/plugins/audit-log' }, { label: 'Archive' }] : [{ label: 'Audit Log' }];
+  const q = query || {};
+  const f = filters || {};
+  const val = (k) => (q[k] === undefined ? '' : [].concat(q[k]).join(','));
+  const has = (k, v) => [].concat(q[k] || []).flatMap((x) => String(x).split(',')).includes(v);
+  const exportQs = new URLSearchParams({ ...f, ...(sort === 'oldest' ? { sort: 'oldest' } : {}) }).toString();
+  const nActive = Object.keys(f).filter((k) => !['q', 'actionExact', 'ipExact', 'archive'].includes(k)).length;
+  const arch = locals.archive || null;
+  const fmtD = (s) => new Date(`${s}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const archQs = arch ? `?archive=${arch.stamp}` : '';
+  const LABELS = { category: 'Category', status: 'Result', action: 'Action', entityType: 'Entity type', entity: 'Entity', entityId: 'Entity ID', user: 'User', actor: 'Actor', apiToken: 'API token', deviceType: 'Device', clientType: 'Client', browser: 'Browser', os: 'OS', deviceVendor: 'Vendor', deviceModel: 'Model', bot: 'Bots', ip: 'IP', country: 'Country', language: 'Language', source: 'Source', method: 'Method', path: 'Path', referer: 'Referrer', from: 'From', to: 'To', period: 'Period', q: 'Search' };
+  const pretty = (k, v) => (k === 'deviceType' ? v.split(',').map((x) => DEVICE_TYPES[x] || x).join(', ') : k === 'clientType' ? v.split(',').map((x) => CLIENT_TYPES[x] || x).join(', ') : k === 'source' ? v.split(',').map((x) => SOURCES[x] || x).join(', ') : k === 'period' ? ({ '1h': 'last hour', '24h': 'last 24 hours', '7d': 'last 7 days', '30d': 'last 30 days', '90d': 'last 90 days' }[v] || v) : v);
+  const without = (k) => { const sp = new URLSearchParams({ ...f }); sp.delete(k); if (k === 'archive') return '?'; if (k === 'action') sp.delete('actionExact'); if (k === 'ip') sp.delete('ipExact'); return `?${sp.toString()}`; };
+  const DEV_ICON = { desktop: '🖥️', mobile: '📱', tablet: '📲', tv: '📺', bot: '🤖', 'api-client': '🔌', unknown: '❔' };
+  const opt = (list, k) => (list || []).map((v) => `<option value="${String(v).replace(/"/g, '&quot;')}" ${val(k) === String(v) ? 'selected' : ''}>${String(v).replace(/</g, '&lt;')}</option>`).join('');
+  const multi = (k, entries) => entries.map(([v, label]) => `<label class="check al-chip"><input type="checkbox" name="${k}" value="${v}" ${has(k, v) ? 'checked' : ''}> ${label}</label>`).join('');
+  const total = (list) => list.reduce((t, x) => t + x.count, 0) || 1;
+%>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Security</div><h1><%= arch ? `Audit Log archive · ${fmtD(arch.periodStart)} – ${fmtD(arch.periodEnd)}` : 'Audit Log' %></h1><p><%= pagination.total %> event<%= pagination.total === 1 ? '' : 's' %><%= nActive ? ' match these filters' : arch ? ' in this archive (read-only)' : ` in the last ${LIVE_DAYS} days` %><%= enabled || arch ? '' : ' · recording is currently disabled' %>.</p></div>
+  <div class="actions">
+    <%- include('../../partials/data-transfer', { dataset: 'audit-log', label: 'Audit Log', query: exportQs, canExport: true, canImport: false }) %>
+    <% if (can('manage', 'plugins')) { %><a class="btn btn-ghost" href="/admin/plugins/audit-log/settings"><%- include('../../partials/icon', { name: 'settings' }) %> Settings</a><% } %>
+  </div>
+</div>
+
+<form class="al-archive-bar" method="get" action="/admin/plugins/audit-log">
+  <%- include('../../partials/icon', { name: 'archive' }) %>
+  <label for="al-archive">Showing</label>
+  <select class="select" id="al-archive" name="archive" data-autosubmit>
+    <option value="">Last <%= LIVE_DAYS %> days (live)</option>
+    <% archives.forEach((a) => { %><option value="<%= a.stamp %>" <%= arch && arch.stamp === a.stamp ? 'selected' : '' %>>Archive · <%= fmtD(a.periodStart) %> – <%= fmtD(a.periodEnd) %> (<%= Number(a.rowCount).toLocaleString('en-IN') %>)</option><% }) %>
+  </select>
+  <span class="subtle"><%= archives.length ? `${archives.length} archive table${archives.length === 1 ? '' : 's'}` : 'No archive yet' %> · entries older than <%= LIVE_DAYS %> days move to a new archive table every <%= PERIOD_DAYS %> days — never deleted.</span>
+  <noscript><button class="btn btn-sm" type="submit">Show</button></noscript>
+</form>
+
+<form class="card al-filters" method="get" id="al-filters">
+  <% if (arch) { %><input type="hidden" name="archive" value="<%= arch.stamp %>"><% } %>
+  <div class="toolbar al-quick">
+    <input class="input search" type="search" name="q" value="<%= val('q') %>" placeholder="Search action, entity, user, IP, path, browser…">
+    <select class="select" name="period" title="Period"><option value="">Any time</option><% [['1h', 'Last hour'], ['24h', 'Last 24 hours'], ['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['90d', 'Last 90 days']].forEach(([v, l]) => { %><option value="<%= v %>" <%= val('period') === v ? 'selected' : '' %>><%= l %></option><% }) %></select>
+    <select class="select" name="deviceType" title="Device"><option value="">All devices</option><% Object.entries(DEVICE_TYPES).forEach(([v, l]) => { %><option value="<%= v %>" <%= val('deviceType') === v ? 'selected' : '' %>><%= DEV_ICON[v] %> <%= l %></option><% }) %></select>
+    <select class="select" name="status" title="Result"><option value="">Any result</option><option value="success" <%= val('status') === 'success' ? 'selected' : '' %>>Success</option><option value="failure" <%= val('status') === 'failure' ? 'selected' : '' %>>Failure</option></select>
+    <button class="btn btn-primary" type="submit">Apply</button>
+    <button class="btn btn-ghost" type="button" data-al-toggle aria-expanded="<%= nActive ? 'true' : 'false' %>"><%- include('../../partials/icon', { name: 'filter' }) %> All filters<%= nActive ? ` (${nActive})` : '' %></button>
+    <% if (Object.keys(f).filter((k) => k !== 'archive').length) { %><a class="btn btn-ghost" href="/admin/plugins/audit-log<%= archQs %>">Clear all</a><% } %>
+  </div>
+
+  <div class="al-panel" data-al-panel <%= nActive ? '' : 'hidden' %>>
+    <fieldset class="al-group">
+      <legend>Event</legend>
+      <div class="al-grid">
+        <div class="field"><label>Category</label><div class="al-chips"><%- multi('category', categories.map((c) => [c, c])) %></div></div>
+        <div class="field"><label>Action</label><input class="input" name="action" value="<%= val('action') %>" list="al-actions" placeholder="e.g. content.update"><datalist id="al-actions"><%- opt(options.action) %></datalist><label class="check" style="margin-top:4px"><input type="checkbox" name="actionExact" value="1" <%= val('actionExact') ? 'checked' : '' %>> exact match</label></div>
+        <div class="field"><label>Entity type</label><select class="select" name="entityType"><option value="">Any</option><%- opt(options.entityType, 'entityType') %></select></div>
+        <div class="field"><label>Entity name contains</label><input class="input" name="entity" value="<%= val('entity') %>" placeholder="e.g. Kerala"></div>
+        <div class="field"><label>Entity ID</label><input class="input" name="entityId" value="<%= val('entityId') %>"></div>
+      </div>
+    </fieldset>
+
+    <fieldset class="al-group">
+      <legend>Actor</legend>
+      <div class="al-grid">
+        <div class="field"><label>User email</label><input class="input" name="user" value="<%= val('user') %>" list="al-users" placeholder="name@company.com"><datalist id="al-users"><%- opt(options.userEmail) %></datalist></div>
+        <div class="field"><label>Actor type</label><select class="select" name="actor"><option value="">Anyone</option><option value="user" <%= val('actor') === 'user' ? 'selected' : '' %>>Signed-in users</option><option value="token" <%= val('actor') === 'token' ? 'selected' : '' %>>API tokens</option><option value="system" <%= val('actor') === 'system' ? 'selected' : '' %>>System (no user)</option></select></div>
+        <div class="field"><label>API token</label><select class="select" name="apiToken"><option value="">Any</option><%- opt(options.apiTokenName, 'apiToken') %></select></div>
+        <div class="field"><label>Source</label><div class="al-chips"><%- multi('source', Object.entries(SOURCES)) %></div></div>
+      </div>
+    </fieldset>
+
+    <fieldset class="al-group">
+      <legend>Device &amp; browser</legend>
+      <div class="al-grid">
+        <div class="field"><label>Device type</label><div class="al-chips"><%- multi('deviceType', Object.entries(DEVICE_TYPES).map(([v, l]) => [v, `${DEV_ICON[v]} ${l}`])) %></div></div>
+        <div class="field"><label>Client</label><div class="al-chips"><%- multi('clientType', Object.entries(CLIENT_TYPES)) %></div></div>
+        <div class="field"><label>Browser / app</label><select class="select" name="browser"><option value="">Any</option><%- opt(options.browser, 'browser') %></select></div>
+        <div class="field"><label>Operating system</label><select class="select" name="os"><option value="">Any</option><%- opt(options.os, 'os') %></select></div>
+        <div class="field"><label>Device vendor</label><select class="select" name="deviceVendor"><option value="">Any</option><%- opt(options.deviceVendor, 'deviceVendor') %></select></div>
+        <div class="field"><label>Device model contains</label><input class="input" name="deviceModel" value="<%= val('deviceModel') %>" placeholder="e.g. iPhone, SM-S918B"></div>
+        <div class="field"><label>Bots &amp; crawlers</label><select class="select" name="bot"><option value="">Include</option><option value="no" <%= val('bot') === 'no' ? 'selected' : '' %>>Exclude bots</option><option value="yes" <%= val('bot') === 'yes' ? 'selected' : '' %>>Only bots</option></select></div>
+      </div>
+    </fieldset>
+
+    <fieldset class="al-group">
+      <legend>Network &amp; request</legend>
+      <div class="al-grid">
+        <div class="field"><label>IP address</label><input class="input mono" name="ip" value="<%= val('ip') %>" placeholder="e.g. 203.0.113. (starts with)"><label class="check" style="margin-top:4px"><input type="checkbox" name="ipExact" value="1" <%= val('ipExact') ? 'checked' : '' %>> exact match</label></div>
+        <div class="field"><label>Country</label><select class="select" name="country"><option value="">Any</option><%- opt(options.country, 'country') %></select><span class="hint">Needs a CDN / proxy header (e.g. Cloudflare).</span></div>
+        <div class="field"><label>Language</label><select class="select" name="language"><option value="">Any</option><%- opt(options.language, 'language') %></select></div>
+        <div class="field"><label>Method</label><div class="al-chips"><%- multi('method', METHODS.map((m) => [m, m])) %></div></div>
+        <div class="field"><label>Path contains</label><input class="input mono" name="path" value="<%= val('path') %>" placeholder="/admin/content"></div>
+        <div class="field"><label>Referrer contains</label><input class="input" name="referer" value="<%= val('referer') %>" placeholder="google.com"></div>
+      </div>
+    </fieldset>
+
+    <fieldset class="al-group">
+      <legend>Time</legend>
+      <div class="al-grid">
+        <div class="field"><label>From</label><input class="input" type="datetime-local" name="from" value="<%= val('from') %>"></div>
+        <div class="field"><label>To</label><input class="input" type="datetime-local" name="to" value="<%= val('to') %>"></div>
+        <div class="field"><label>Sort</label><select class="select" name="sort"><option value="newest">Newest first</option><option value="oldest" <%= sort === 'oldest' ? 'selected' : '' %>>Oldest first</option></select></div>
+        <div class="field"><label>Rows per page</label><select class="select" name="pageSize"><% PAGE_SIZES.forEach((n) => { %><option value="<%= n %>" <%= pageSize === n ? 'selected' : '' %>><%= n %></option><% }) %></select></div>
+      </div>
+    </fieldset>
+    <div class="form-actions"><a class="btn btn-ghost" href="/admin/plugins/audit-log">Clear all</a><button class="btn btn-primary" type="submit">Apply filters</button></div>
+  </div>
+
+  <% if (Object.keys(f).length) { %>
+  <div class="al-active">
+    <% Object.entries(f).filter(([k]) => !['actionExact', 'ipExact', 'archive'].includes(k)).forEach(([k, v]) => { %>
+      <a class="al-tag" href="<%= without(k) %>" title="Remove this filter"><strong><%= LABELS[k] || k %>:</strong> <%= pretty(k, v) %><%= (k === 'action' && f.actionExact) || (k === 'ip' && f.ipExact) ? ' (exact)' : '' %> <span aria-hidden="true">✕</span></a>
+    <% }) %>
+  </div>
+  <% } %>
+</form>
+
+<% if (pagination.total) { %>
+<div class="al-breakdown">
+  <% [['deviceType', 'Devices'], ['browser', 'Browsers & apps'], ['os', 'Operating systems'], ['clientType', 'Clients'], ['country', 'Countries']].forEach(([k, title]) => { const list = breakdown[k] || []; if (!list.length) return; const t = total(list); %>
+  <section class="card al-break">
+    <h4><%= title %></h4>
+    <% list.forEach((x) => { const pct = Math.round((x.count / t) * 100); const sp = new URLSearchParams({ ...f }); sp.set(k, x.value); %>
+      <a class="al-bar" href="?<%= sp.toString() %>" title="Filter: <%= x.value %>">
+        <span class="al-bar-label"><%= k === 'deviceType' ? `${DEV_ICON[x.value] || ''} ${DEVICE_TYPES[x.value] || x.value}` : k === 'clientType' ? (CLIENT_TYPES[x.value] || x.value) : x.value %></span>
+        <span class="al-bar-n"><%= x.count %></span>
+        <span class="al-bar-fill" style="width:<%= pct %>%"></span>
+      </a>
+    <% }) %>
+  </section>
+  <% }) %>
+</div>
+<% } %>
+
+<section class="card">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Time</th><th>Action</th><th>Entity</th><th>Actor</th><th>Device &amp; browser</th><th>IP / location</th><th>Result</th><th></th></tr></thead>
+      <tbody>
+        <% rows.forEach((r) => { %>
+        <tr>
+          <td class="subtle nowrap"><%= formatDate(r.createdAt) %><% if (r.source) { %><div class="subtle"><%= SOURCES[r.source] || r.source %></div><% } %></td>
+          <td><code><%= r.action %></code><div class="subtle"><%= r.category %><%= r.method ? ` · ${r.method}` : '' %></div></td>
+          <td class="truncate"><%= r.entityLabel || '—' %><div class="subtle"><%= r.entityType || '' %><%= r.entityId ? ` #${r.entityId}` : '' %></div></td>
+          <td class="truncate"><%= r.userEmail || (r.apiTokenName ? `token: ${r.apiTokenName}` : 'system') %></td>
+          <td class="al-dev">
+            <% if (r.deviceType && r.deviceType !== 'unknown') { %>
+              <span class="al-dev-icon" title="<%= DEVICE_TYPES[r.deviceType] || r.deviceType %>"><%= DEV_ICON[r.deviceType] || '❔' %></span>
+              <span><%= r.browser || '—' %><%= r.browserVersion ? ` ${String(r.browserVersion).split('.')[0]}` : '' %><div class="subtle"><%= [r.os && `${r.os}${r.osVersion ? ` ${r.osVersion}` : ''}`, [r.deviceVendor, r.deviceModel].filter(Boolean).join(' ')].filter(Boolean).join(' · ') || (DEVICE_TYPES[r.deviceType] || '') %></div></span>
+            <% } else { %><span class="subtle">—</span><% } %>
+          </td>
+          <td class="mono subtle nowrap"><%= r.ip || '—' %><% if (r.country) { %><div><%= r.country %></div><% } %></td>
+          <td><span class="badge badge-<%= r.status %>"><%= r.status %></span></td>
+          <td class="actions"><a class="btn btn-sm btn-ghost" href="/admin/plugins/audit-log/<%= r.id %><%= archQs %>">Details</a></td>
+        </tr>
+        <% }) %>
+        <% if (!rows.length) { %><tr><td colspan="8"><div class="empty">No audit events match these filters.</div></td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+  <%- include('../../partials/pagination', { baseQueryString: listQueryString, pageSizes: PAGE_SIZES, pageSize }) %>
+</section>
+<script src="/js/audit-log.js" defer></script>
+<%- include('../../partials/layout-end') %>

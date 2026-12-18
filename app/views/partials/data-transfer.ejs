@@ -1,0 +1,22 @@
+<%
+  // Export / Import buttons for a section.
+  // include('partials/data-transfer', { dataset: 'users', label: 'Users', query: 'q=…', canExport: true, canImport: true })
+  const dtFormats = [['csv', 'CSV', '.csv · any spreadsheet'], ['xlsx', 'Excel', '.xlsx'], ['pdf', 'PDF', '.pdf · to print or share'], ['json', 'JSON', '.json · for developers'], ['xml', 'XML', '.xml']];
+  const dtQuery = locals.query ? String(locals.query).replace(/^\?/, '') : '';
+  const dtBase = `/admin/data/${encodeURIComponent(dataset)}`;
+%><div class="dt-actions" data-dt-key="<%= dataset %>" data-dt-label="<%= locals.label || '' %>">
+  <% if (locals.canExport !== false) { %>
+  <details class="dt-menu">
+    <summary class="btn btn-ghost" title="Download <%= locals.label || 'this list' %><%= dtQuery ? ' (with the current search and filters)' : '' %>"><%- include('icon', { name: 'download' }) %> Export <%- include('icon', { name: 'down', cls: 'dt-caret' }) %></summary>
+    <div class="dt-pop" role="menu">
+      <div class="dt-pop-head"><%= dtQuery ? 'Export the filtered list as' : 'Export all as' %></div>
+      <% dtFormats.forEach(([f, name, hint]) => { %>
+        <a role="menuitem" href="<%= dtBase %>/export?<%= dtQuery ? dtQuery + '&' : '' %>format=<%= f %>" data-dt-export="<%= f %>"><strong><%= name %></strong><span><%= hint %></span></a>
+      <% }) %>
+    </div>
+  </details>
+  <% } %>
+  <% if (locals.canImport) { %>
+  <button class="btn btn-ghost" type="button" data-dt-import><%- include('icon', { name: 'upload' }) %> Import</button>
+  <% } %>
+</div>

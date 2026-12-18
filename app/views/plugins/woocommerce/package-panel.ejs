@@ -1,0 +1,95 @@
+<%
+  const m = wcMeta;
+  const v = (x) => (x === null || x === undefined ? '' : x);
+  const today = wcToday;
+  const blankSale = { price: '', startDate: '', endDate: '' };
+  const saleStatus = (x) => (!x.startDate && !x.endDate && x.price === '' ? '' : x.endDate && x.endDate < today ? 'ended' : x.startDate && x.startDate > today ? 'upcoming' : 'running');
+  const depByDate = Object.fromEntries((wcDepartures || []).map((d) => [d.date, d]));
+  const travelDates = (m.travelDates || []).length ? m.travelDates : [{ date: '', sales: [] }];
+  // One sales list (rows + "Add sale" button).
+  const salesBlock = (list) => {
+    const rows = (list && list.length ? list : [blankSale]).map((x) => {
+      const st = saleStatus(x);
+      return `<div class="wc-sale" data-wc-sale>
+            <input class="input" type="number" min="0" step="0.01" data-k="price" value="${esc(v(x.price))}" placeholder="e.g. 19999" aria-label="Sale price">
+            <input class="input" type="date" data-k="startDate" value="${esc(v(x.startDate))}" aria-label="Sale start date">
+            <input class="input" type="date" data-k="endDate" value="${esc(v(x.endDate))}" aria-label="Sale end date">
+            <span class="wc-sale-tail"><span class="badge ${st === 'running' ? 'badge-success' : st === 'upcoming' ? 'badge-warning' : 'badge-draft'}" data-wc-sale-status ${st ? '' : 'hidden'}>${st === 'running' ? 'running now' : st}</span><button type="button" class="btn btn-sm btn-ghost" data-wc-sale-remove aria-label="Remove sale">✕</button></span>
+          </div>`;
+    }).join('');
+    return `<div class="wc-sales" data-wc-sales>
+        <div class="wc-sale-head"><span>Sale price per person (${esc(wcCurrency)})</span><span>Start date</span><span>End date</span><span></span></div>
+        ${rows}
+      </div>
+      <button type="button" class="btn btn-sm" data-wc-sale-add style="margin:8px 0 4px">+ Add sale</button>`;
+  };
+  function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  const n = (m.travelDates || []).length;
+%>
+<section class="card wc-box" id="wc-package-box" data-wc-url="/admin/plugins/woocommerce/package/<%= wcUid %>/<%= wcId %>">
+  <div class="card-head">
+    <div><h3>🛒 Package data</h3><div class="sub">WooCommerce · <%= wcTypeName %> · <%= wcFixed ? (n ? `${n} travel date${n === 1 ? '' : 's'}` : 'fixed travel dates') : 'customer chooses the travel date' %> · <%= wcSold %> person<%= wcSold === 1 ? '' : 's' %> booked so far</div></div>
+    <span class="badge <%= m.enabled === false ? 'badge-draft' : 'badge-success' %>" data-wc-sale-badge><%= m.enabled === false ? 'not for sale' : 'for sale' %></span>
+  </div>
+  <% if (locals.wcInFields) { %><div class="alert alert-info" style="margin:12px 16px 0"><% if (wcCanEdit) { %>Edit price, persons, travel dates, seats and sales here and click <strong>Update package data</strong> — it is saved at once and the <strong>Package data</strong> field above shows the same values. You can also edit them in that field and save the package. Holds and waitlist: Store → Inventory.<% } else { %>Shows the package data and what is booked. You cannot change package data (Store: packages permission, your assigned packages, or prices hidden for you).<% } %></div><% } %>
+  <form class="card-body wc-form" autocomplete="off" data-wc-form>
+    <div class="wc-tabs" role="tablist">
+      <button type="button" class="wc-tab is-active" data-wc-tab="general">Price</button>
+      <button type="button" class="wc-tab" data-wc-tab="persons">Persons</button>
+    </div>
+    <fieldset <%= wcCanEdit ? '' : 'disabled' %> class="wc-fieldset">
+
+    <div class="wc-pane" data-wc-pane="general">
+      <label class="switch" style="margin-bottom:12px"><input type="checkbox" name="enabled" <%= m.enabled === false ? '' : 'checked' %>><span class="track"></span> Sell this package (show it in the store)</label>
+      <div class="field" style="max-width:420px"><label>Regular price per person (<%= wcCurrency %>) *</label><input class="input" type="number" min="0" step="0.01" name="regularPrice" value="<%= v(m.regularPrice) %>" placeholder="e.g. 24999"><span class="hint">Shown when no sale is running today — and struck through while one is.</span></div>
+
+      <% if (wcFixed) { %>
+      <h4 class="wc-sub">Travel dates * <span class="subtle">— fixed dates of this Group Package; customers can book only these dates</span></h4>
+      <div class="wc-tdates" data-wc-tdates>
+        <% travelDates.forEach((t) => { const d = depByDate[t.date]; %>
+        <div class="wc-tdate" data-wc-tdate>
+          <div class="wc-tdate-head">
+            <div class="field" style="margin:0"><label>Travel date</label><input class="input" type="date" data-k="date" value="<%= v(t.date) %>" aria-label="Travel date"></div>
+            <div class="wc-tdate-pay subtle" data-wc-tdate-pay><% if (d) { %>Customer pays today <strong><%= d.price !== null ? wcMoney(locals.wcGross ? wcGross(d.price) : d.price, wcCurrency) : '—' %></strong><% if (locals.wcGross && d.price !== null) { %> <span class="subtle">incl. <%= wcTaxLabel %></span><% } %><% if (d.onSale && d.regularPrice) { %> <s><%= wcMoney(d.regularPrice, wcCurrency) %></s> · sale until <%= d.saleEndsOn %><% } %><% } else if (t.date && t.date < today) { %><span class="badge badge-draft">date passed</span><% } %></div>
+            <button type="button" class="btn btn-sm btn-ghost" data-wc-tdate-remove aria-label="Remove travel date">✕ Remove date</button>
+          </div>
+          <div class="wc-tdate-seats">
+            <div class="field" style="margin:0"><label>Minimum persons per booking</label><input class="input" type="number" min="1" step="1" data-k="minPersons" value="<%= v(t.minPersons) %>" placeholder="<%= m.minPersons || 1 %> (package)"></div>
+            <div class="field" style="margin:0"><label>Maximum persons per booking</label><input class="input" type="number" min="1" step="1" data-k="maxPersons" value="<%= v(t.maxPersons) %>" placeholder="<%= m.maxPersons || 'no limit' %> (package)"></div>
+            <div class="field" style="margin:0"><label>Total vacancy (seats)</label><input class="input" type="number" min="1" step="1" data-k="seats" value="<%= v(t.seats) %>" placeholder="no limit"></div>
+            <div class="wc-seat-meter subtle" data-wc-seat-meter><% if (d && d.seats !== null) { const pct = Math.min(100, Math.round((d.booked / d.seats) * 100)); %><div class="wc-meter"><span style="width:<%= pct %>%"></span></div><strong><%= d.seatsLeft %></strong> of <%= d.seats %> seats left · <%= d.booked %> booked<% if (d.soldOut) { %> <span class="badge badge-danger">sold out</span><% } %><% } else if (d && d.booked) { %><%= d.booked %> booked · no seat limit<% } %></div>
+          </div>
+          <div class="wc-tdate-sales"><span class="label">Sales for this date</span> <span class="subtle">— each must end before the travel date</span>
+            <%- salesBlock(t.sales) %>
+          </div>
+        </div>
+        <% }) %>
+      </div>
+      <button type="button" class="btn btn-sm" data-wc-tdate-add style="margin:10px 0 4px">+ Add travel date</button>
+      <p class="subtle wc-hint">Each travel date has its own minimum / maximum persons per booking and total vacancy (empty = the package’s limits from the Persons tab, and no seat limit). Booked seats count pending, on-hold, processing and completed orders; when the seats left are fewer than the minimum, the date shows as sold out. Each travel date has its own sales; sales of one date cannot overlap. Outside its sales a date is sold at the <strong>Regular price</strong>. “Customer pays today” updates after saving.</p>
+      <% } else { %>
+      <h4 class="wc-sub">Sales <span class="subtle">— the sale price applies only while today is between its start and end date</span></h4>
+      <div data-wc-sales-block><%- salesBlock(m.sales) %></div>
+      <p class="subtle wc-hint">Sales cannot overlap. Outside every sale the <strong>Regular price</strong> is shown and charged. Personal Package: the customer chooses any travel date from today.</p>
+      <% } %>
+    </div>
+
+    <div class="wc-pane" data-wc-pane="persons" hidden>
+      <% if (wcFixed) { %><p class="subtle">Default for every travel date. A travel date can set its own minimum, maximum and total vacancy in the Price tab.</p><% } %>
+      <div class="grid-2">
+        <div class="field"><label>Minimum persons per booking</label><input class="input" type="number" min="1" step="1" name="minPersons" value="<%= v(m.minPersons) || 1 %>"></div>
+        <div class="field"><label>Maximum persons per booking</label><input class="input" type="number" min="1" step="1" name="maxPersons" value="<%= v(m.maxPersons) %>" placeholder="no limit"></div>
+      </div>
+      <div class="field" style="max-width:420px"><label>Overbooking (persons)</label><input class="input" type="number" min="0" step="1" name="overbookSeats" value="<%= v(m.overbookSeats) %>" placeholder="0 — none"><span class="hint">Your team may sell this many seats over the vacancy of a travel date (e.g. 2, for expected no-shows). Website bookings never overbook.</span></div>
+      <% if (!wcFixed) { %>
+      <div class="field" style="max-width:320px"><label>Total vacancy per travel date (persons)</label><input class="input" type="number" min="1" step="1" name="seatsPerDate" value="<%= v(m.seatsPerDate) %>" placeholder="no limit"><span class="hint">How many persons can travel on any one date the customer picks (all bookings together). Booked and blocked seats per date: <a href="/admin/plugins/woocommerce/inventory?package=<%= wcUid %>:<%= wcId %>">Inventory</a>.</span></div>
+      <% } else { %>
+      <p class="subtle" style="margin:0">Seats per travel date: <a href="/admin/plugins/woocommerce/inventory?package=<%= wcUid %>:<%= wcId %>">Inventory</a>.</p>
+      <% } %>
+    </div>
+    </fieldset>
+    <div class="field-error" data-wc-error hidden></div>
+    <% if (wcCanEdit) { %><div class="form-actions" style="margin-top:12px"><button class="btn btn-primary" type="submit">Update package data</button></div><% } %>
+  </form>
+</section>
+<script src="/js/woocommerce.js" defer></script>

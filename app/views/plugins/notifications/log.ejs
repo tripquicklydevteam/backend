@@ -1,0 +1,18 @@
+<% const NB = '/admin/plugins/notifications'; locals.crumbs = [{ label: 'Email & SMS', url: NB }, { label: 'Delivery log', url: `${NB}/logs` }, { label: `#${l.id}` }]; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow"><%= l.channel === 'sms' ? 'SMS' : 'Email' %> #<%= l.id %></div><h1><%= l.subject || (EVENTS[l.event]?.label || 'Message') %></h1><p><%- include('_lstatus', { st: l.status }) %> <%= l.reason || '' %></p></div>
+  <% if (np.update && ['failed', 'skipped'].includes(l.status)) { %><div class="actions"><form method="post" action="<%= NB %>/logs/<%= l.id %>/retry" class="inline-form" data-confirm="Send this message again? The shield still applies."><%- include('../../partials/csrf') %><button class="btn btn-primary" type="submit">Send again</button></form></div><% } %></div>
+<div class="grid-2" style="gap:var(--s4);align-items:start">
+  <section class="card"><div class="card-head"><h3>Details</h3></div><div class="card-body stack" style="gap:8px">
+    <div><div class="subtle">To</div><span class="mono"><%= maskRecipient(l.channel, l.recipient) %></span></div>
+    <div><div class="subtle">Event</div><%= EVENTS[l.event]?.label || l.event %><%= l.ref ? ` · ${l.ref}` : '' %></div>
+    <div><div class="subtle">Created · sent</div><%= formatDate(l.createdAt) %> · <%= l.sentAt ? formatDate(l.sentAt) : '—' %><%= l.sendAfter ? ` · next try ${formatDate(l.sendAfter)}` : '' %></div>
+    <div><div class="subtle">Attempts</div><%= l.attempts %></div>
+    <% if (l.channel === 'sms') { %><div><div class="subtle">MSG91 template · sender</div><span class="mono"><%= l.providerTemplateId || '—' %> · <%= l.senderId || '—' %></span></div><div><div class="subtle">MSG91 request id</div><span class="mono"><%= l.providerId || '—' %></span></div><% } %>
+  </div></section>
+  <section class="card"><div class="card-head"><h3>Message</h3></div>
+    <% if (l.channel === 'email') { %><iframe class="nt-preview" src="<%= NB %>/logs/<%= l.id %>/body" title="Email as sent" sandbox loading="lazy"></iframe>
+    <% } else { %><div class="card-body"><div class="nt-sms"><%= l.body || '' %></div><table class="table table-compact" style="margin-top:10px"><tbody><% Object.entries(l.vars || {}).forEach(([k, v]) => { %><tr><td class="mono"><%= k %></td><td><%= v %></td></tr><% }) %></tbody></table></div><% } %>
+  </section>
+</div>
+<%- include('../../partials/layout-end') %>

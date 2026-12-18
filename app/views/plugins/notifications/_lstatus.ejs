@@ -1,0 +1,1 @@
+<% const cls = { queued: 'on-hold', sent: 'processing', failed: 'cancelled', skipped: 'failed', test: 'completed' }; %><span class="wc-status wc-status-<%= cls[st] || 'pending' %>"><%= LOG_STATUSES[st] || st %></span>

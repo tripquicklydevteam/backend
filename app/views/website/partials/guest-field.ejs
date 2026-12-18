@@ -1,0 +1,15 @@
+<%# Adults / children picker. p = id prefix, maxAdults %>
+<div class="search-field guest-field">
+<button type="button" class="search-drop-btn" aria-expanded="false" aria-controls="<%= p %>guest-dropdown">
+<small>Guest</small>
+<strong class="guest-total">2 Guests</strong>
+<span class="search-sub guest-detail">2 Adults, 0 Children</span>
+</button>
+<input type="hidden" name="adults" value="2" class="guest-adults">
+<input type="hidden" name="children" value="0" class="guest-children">
+<div id="<%= p %>guest-dropdown" class="search-dropdown-content guest-dropdown">
+<%- include('count-row', { r: { type: 'adults', min: 1, max: maxAdults, label: 'Adults', hint: '12+ years', one: 'an adult', value: 2 } }) %>
+<%- include('count-row', { r: { type: 'children', min: 0, max: 10, label: 'Children', hint: '2–11 years', one: 'a child', value: 0 } }) %>
+<button type="button" class="guest-done">Done</button>
+</div>
+</div>

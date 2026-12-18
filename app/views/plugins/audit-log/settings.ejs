@@ -1,0 +1,25 @@
+<% locals.crumbs = [{ label: 'Plugins', url: '/admin/plugins' }, { label: 'Audit Log' }]; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Plugin</div><h1>Audit Log settings</h1><p>Plugin is <strong><%= enabled ? 'enabled' : 'disabled' %></strong>.</p></div><div class="actions"><a class="btn btn-ghost" href="/admin/plugins/audit-log">View log</a></div></div>
+<form class="card" method="post" action="/admin/plugins/audit-log/settings" style="max-width:720px">
+  <%- include('../../partials/csrf') %>
+  <div class="card-body">
+    <div class="field"><label class="switch"><input type="checkbox" name="trackDevices" <%= cfg.trackDevices !== false ? 'checked' : '' %>><span class="track"></span> Track device, browser, OS and request details</label><span class="hint">Device type, browser & version, OS & version, device model, method, path, referrer, language and country (when a CDN such as Cloudflare sends it).</span></div>
+    <div class="field"><label class="switch"><input type="checkbox" name="logModelChanges" <%= cfg.logModelChanges ? 'checked' : '' %>><span class="track"></span> Record generic model changes (users, roles, media, folders)</label></div>
+    <div class="field"><label class="switch"><input type="checkbox" name="logHttpRequests" <%= cfg.logHttpRequests ? 'checked' : '' %>><span class="track"></span> Record every mutating HTTP request (verbose)</label><span class="hint">Denied (401/403) requests are always recorded.</span></div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Save</button></div>
+  </div>
+</form>
+<section class="card" style="max-width:720px;margin-top:var(--s5)">
+  <div class="card-head"><div><h3>Archive</h3><div class="sub">The Audit Log shows the last <%= LIVE_DAYS %> days. Older entries are moved — never deleted — to an archive table, one per <%= PERIOD_DAYS %>-day period, created automatically. This runs at start-up and every 6 hours.</div></div>
+    <form method="post" action="/admin/plugins/audit-log/archive/run" class="inline-form"><%- include('../../partials/csrf') %><button class="btn btn-sm" type="submit">Archive now</button></form></div>
+  <% if (!archives.length) { %><div class="card-body"><p class="subtle" style="margin:0">No archive tables yet — every entry is from the last <%= LIVE_DAYS %> days.</p></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Period</th><th>Table</th><th style="text-align:right">Entries</th><th>Last moved</th><th></th></tr></thead>
+    <tbody><% archives.forEach((a) => { %>
+      <tr><td class="nowrap"><%= a.periodStart %> → <%= a.periodEnd %></td><td><code><%= a.archiveTable %></code></td><td style="text-align:right"><%= Number(a.rowCount).toLocaleString('en-IN') %></td><td class="subtle nowrap"><%= a.lastMovedAt ? formatDate(a.lastMovedAt) : '—' %></td><td><a class="btn btn-sm btn-ghost" href="/admin/plugins/audit-log?archive=<%= a.stamp %>">Open</a></td></tr>
+    <% }) %></tbody>
+  </table></div>
+  <% } %>
+</section>
+<%- include('../../partials/layout-end') %>

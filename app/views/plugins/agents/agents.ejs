@@ -1,0 +1,32 @@
+<% locals.crumbs = [{ label: 'WooCommerce' }, { label: 'Agents', url: '/admin/plugins/agents' }, { label: 'All agents' }]; const AB = '/admin/plugins/agents'; const all = Object.values(data.counts).reduce((a, b) => a + b, 0); const pages = Math.max(1, Math.ceil(data.total / 30)); %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Agent reference codes</div><h1>Agents</h1><p><%= all %> agent<%= all === 1 ? '' : 's' %>. Each agent signs in to their own portal and sells with their coupon codes.</p></div>
+  <% if (ap.create) { %><div class="actions"><a class="btn btn-primary" href="<%= AB %>/agents/new"><%- include('../../partials/icon', { name: 'plus' }) %> New agent</a></div><% } %>
+</div>
+<%- include('_tabs', { tab: 'agents' }) %>
+<nav class="status-tabs" aria-label="Agent status">
+  <a class="<%= !status ? 'active' : '' %>" href="<%= AB %>/agents">All <span class="count"><%= all %></span></a>
+  <% Object.entries(AGENT_STATUSES).forEach(([k, l]) => { if (!data.counts[k] && status !== k) return; %><a class="<%= status === k ? 'active' : '' %>" href="?status=<%= k %>"><%= l %> <span class="count"><%= data.counts[k] %></span></a><% }) %>
+</nav>
+<section class="card">
+  <form class="toolbar" method="get"><% if (status) { %><input type="hidden" name="status" value="<%= status %>"><% } %><input class="input" type="search" name="q" value="<%= q %>" placeholder="Name, company, email, mobile or agent code" aria-label="Search agents"><button class="btn" type="submit">Search</button></form>
+  <% if (!data.rows.length) { %><div class="empty"><div class="empty-icon">🤝</div><h3>No agents</h3><p>Add an agent, or let agents apply through the website (Store API).</p></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Agent</th><th>Code</th><th>Tier</th><th style="text-align:right">Bookings</th><th style="text-align:right">Sales</th><th style="text-align:right">To pay</th><th>Status</th></tr></thead>
+    <tbody><% data.rows.forEach((a) => { const st = data.stats.get(a.id); %>
+      <tr>
+        <td><a class="row-link" href="<%= AB %>/agents/<%= a.id %>"><strong><%= a.name %></strong></a><div class="subtle"><%= [a.company, a.city].filter(Boolean).join(' · ') %></div></td>
+        <td class="mono"><%= a.code %></td>
+        <td><%= st.tier %><% if (a.packagesRate !== null || a.hotelsRate !== null) { %><div class="subtle">own rates</div><% } %></td>
+        <td style="text-align:right"><%= st.bookings %></td>
+        <td style="text-align:right" class="nowrap"><%= money(st.sales) %></td>
+        <td style="text-align:right" class="nowrap"><%= st.owed ? money(st.owed) : '—' %></td>
+        <td><%- include('_cstatus', { st: a.status, kind: 'agent' }) %></td>
+      </tr>
+    <% }) %></tbody>
+  </table></div>
+  <%- include('../../partials/pagination', { pagination: { page, pageCount: pages, total: data.total }, baseQuery: { status, q } }) %>
+  <% } %>
+</section>
+<%- include('../../partials/layout-end') %>

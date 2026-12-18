@@ -1,0 +1,8 @@
+<%# Policy boxes. policies %>
+<% for (const p of policies || []) { %><div class="policy-box">
+<h3><%= p.title %></h3>
+<ul class="tick-list">
+<% for (const [a, rest] of h.pairs(p.rules)) { %><li><% if (rest) { %><strong><%= a %></strong> <%= rest %><% } else { %><%= a %><% } %></li>
+<% } %></ul>
+</div>
+<% } %>

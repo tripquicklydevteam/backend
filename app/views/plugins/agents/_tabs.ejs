@@ -1,0 +1,8 @@
+<% const AB = '/admin/plugins/agents'; %>
+<nav class="kind-tabs" aria-label="Agent pages">
+  <a class="<%= tab === 'dashboard' ? 'active' : '' %>" href="<%= AB %>"><%- include('../../partials/icon', { name: 'chart' }) %> Overview</a>
+  <a class="<%= tab === 'agents' ? 'active' : '' %>" href="<%= AB %>/agents"><%- include('../../partials/icon', { name: 'users' }) %> Agents</a>
+  <a class="<%= tab === 'bookings' ? 'active' : '' %>" href="<%= AB %>/bookings"><%- include('../../partials/icon', { name: 'cart' }) %> Commissions</a>
+  <a class="<%= tab === 'payouts' ? 'active' : '' %>" href="<%= AB %>/payouts"><%- include('../../partials/icon', { name: 'archive' }) %> Payouts</a>
+  <a class="<%= tab === 'settings' ? 'active' : '' %>" href="<%= AB %>/settings"><%- include('../../partials/icon', { name: 'settings' }) %> Settings</a>
+</nav>

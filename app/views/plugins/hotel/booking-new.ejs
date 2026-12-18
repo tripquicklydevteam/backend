@@ -1,0 +1,77 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Hotel bookings', url: '/admin/plugins/hotel/bookings' }, { label: 'New booking' }];
+   locals.pageScripts = ['/js/hotel-booking.js']; %>
+<%- include('../../partials/layout-start') %>
+<%- include('../../partials/wc-switch', { set: 'newbooking' }) %>
+<div class="page-head"><div class="titles"><div class="eyebrow"><%= locals.areaLabel %></div><h1>New booking</h1><p>Phone, walk-in, email or agent bookings. Availability and prices are checked live.</p></div></div>
+<% if (!formData.hotels.length) { %><div class="alert alert-warning">Add a hotel with rooms first — <a href="/admin/plugins/hotel/hotels/new">New hotel</a>.</div><% } else { %>
+<% if (locals.hAllotment) { %><div class="alert alert-info">Booking from the allotment of <strong><%= hAllotment.partner %></strong><%= hAllotment.code ? ` (${hAllotment.code})` : '' %>: <%= hAllotment.roomName %>, nights <%= hAllotment.from %> → <%= hAllotment.to %>. Choose that room type — the held rooms are used first.</div><% } %>
+<form id="hb-form" class="hl-grid <%= hp.bookings.price ? '' : 'hl-no-price' %> <%= hp.bookings.payment && !locals.moneyHidden ? '' : 'hl-no-payment' %>" autocomplete="off">
+  <div class="stack" style="gap:var(--s4)">
+    <section class="card">
+      <div class="card-head"><h3>Stay</h3></div>
+      <div class="card-body">
+        <div class="grid-2">
+          <label class="field"><span class="label"><%= pw.One %></span><select class="select" name="hotelId" id="hb-hotel"></select></label>
+          <div class="grid-2" style="gap:0 var(--s3)">
+            <label class="field"><span class="label">Check-in</span><input class="input" type="date" name="checkIn" id="hb-in" required></label>
+            <label class="field"><span class="label">Check-out</span><input class="input" type="date" name="checkOut" id="hb-out" required></label>
+          </div>
+        </div>
+        <div id="hb-rooms" class="stack" style="gap:var(--s3)"></div>
+        <button class="btn btn-sm" type="button" id="hb-add"><span aria-hidden="true">＋</span> Add room</button>
+      </div>
+    </section>
+    <section class="card" id="hb-extras-card" hidden>
+      <div class="card-head"><div><h3>Stay packages</h3><div class="sub">Extras offered by this <%= pw.one %> — set them in the <%= pw.One %> entry (field “Stay packages”). Coupons do not discount them.</div></div></div>
+      <div class="card-body hb-extras" id="hb-extras"></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h3>Customer</h3></div>
+      <div class="card-body">
+        <% if (formData.wcOn) { %>
+        <div class="field">
+          <span class="label">Existing customer <span class="subtle">(shared with WooCommerce packages)</span></span>
+          <div class="wc-cust-search" data-hb-cust-search>
+            <input class="input" type="search" data-hb-cust-q placeholder="Type a name, email or phone…" aria-autocomplete="list">
+            <div class="wc-cust-results" data-hb-cust-results hidden></div>
+          </div>
+          <div class="wc-cust-picked" data-hb-cust-picked hidden><span></span> <button type="button" class="btn btn-sm btn-ghost" data-hb-cust-clear>Change</button></div>
+          <span class="hint">Or fill in a new guest below — they become a WooCommerce customer when the booking is saved.</span>
+        </div>
+        <% } %>
+        <div class="grid-2">
+          <label class="field"><span class="label">Name *</span><input class="input" name="name" required maxlength="160"></label>
+          <label class="field"><span class="label">Arrival time</span><input class="input" name="arrivalTime" placeholder="15:30"></label>
+        </div>
+        <%- include('../../partials/contact-fields', { n: { email: 'email', phone: 'phone', whatsappSame: 'whatsappSame', whatsapp: 'whatsapp' }, v: {} }) %>
+        <label class="field"><span class="label">Other guests (one per line, optional age)</span><textarea class="input" name="guestsText" rows="2" placeholder="Asha Rao, 34"></textarea></label>
+        <label class="field"><span class="label">Special requests</span><textarea class="input" name="specialRequests" rows="2" maxlength="2000"></textarea></label>
+        <div class="field-errors" id="hb-guest-errors"></div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h3>Booking & payment</h3></div>
+      <div class="card-body">
+        <div class="grid-2">
+          <label class="field"><span class="label">Source</span><select class="select" name="source" id="hb-source"></select></label>
+          <label class="field"><span class="label">Status</span><select class="select" name="status"><option value="confirmed">Confirmed</option><option value="pending">Pending</option><option value="checked_in">Checked in (walk-in today)</option></select></label>
+          <label class="field"><span class="label">Coupon</span><input class="input" name="coupon" placeholder="Optional" maxlength="64"></label>
+          <label class="field"><span class="label">Payment method</span><select class="select" name="paymentMethod" id="hb-pay"></select></label>
+          <label class="field"><span class="label">Payment received now (₹)</span><input class="input" type="number" name="paymentAmount" min="0" step="0.01" placeholder="0"></label>
+          <label class="field"><span class="label">Reference / UTR</span><input class="input" name="paymentRef" maxlength="120"></label>
+          <label class="field hl-no-payment"><span class="label">Pay from the customer's <%= locals.walletName || 'TripQuickly Wallet' %> (₹)</span><input class="input" type="number" name="walletAmount" min="0" step="0.01" placeholder="0"><span class="hint">Pick the customer first; taken from their wallet balance.</span></label>
+        </div>
+      </div>
+    </section>
+  </div>
+  <aside class="stack" style="gap:var(--s4)">
+    <section class="card hl-sticky">
+      <div class="card-head"><h3>Price</h3></div>
+      <div class="card-body" id="hb-quote"><p class="subtle">Choose dates and rooms.</p></div>
+      <div class="card-body"><button class="btn btn-primary" type="submit" id="hb-submit" disabled style="width:100%">Create booking</button></div>
+    </section>
+  </aside>
+</form>
+<% } %>
+<script type="application/json" id="hb-data"><%- json(formData) %></script>
+<%- include('../../partials/layout-end') %>

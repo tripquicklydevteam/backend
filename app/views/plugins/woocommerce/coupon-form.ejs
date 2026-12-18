@@ -1,0 +1,80 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Coupons', url: '/admin/plugins/woocommerce/coupons' }, { label: coupon ? coupon.code : 'New coupon' }];
+   const v = values || {}; const val = (k) => (v[k] === null || v[k] === undefined ? '' : v[k]); const err = (k) => errors[k] ? `<span class="field-error">${errors[k]}</span>` : '';
+   const sel = (k) => new Set([].concat(v[k] || []));
+   const forWhat = COUPON_FOR[v.appliesTo] ? v.appliesTo : 'all';
+   const hIds = new Set([].concat(v.hotelIds || []).map(Number)); const rIds = new Set([].concat(v.roomTypeIds || []).map(Number));
+   const listUrl = `/admin/plugins/woocommerce/coupons${forWhat !== 'all' ? `?for=${forWhat}` : ''}`; const stays = ['hotels', 'homestays'].includes(forWhat);
+   locals.crumbs[1].url = listUrl; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Coupon</div><h1><%= coupon ? coupon.code : 'Add coupon' %></h1><% if (coupon) { %><p>Used <%= coupon.usageCount %> time<%= coupon.usageCount === 1 ? '' : 's' %>.</p><% } %></div></div>
+<% if (Object.keys(errors).length) { %><div class="alert alert-error">Please fix the highlighted fields.</div><% } %>
+<form class="card" method="post" action="/admin/plugins/woocommerce/coupons<%= coupon ? `/${coupon.id}` : '' %>" style="max-width:860px" autocomplete="off">
+  <%- include('../../partials/csrf') %>
+  <div class="card-head"><h2>General</h2></div>
+  <div class="card-body">
+    <div class="grid-2">
+      <div class="field"><label>Coupon code *</label><input class="input mono" name="code" value="<%= val('code') %>" required maxlength="64" placeholder="e.g. monsoon10"><span class="hint">Not case-sensitive.</span><%- err('code') %></div>
+      <div class="field"><label>Description</label><input class="input" name="description" value="<%= val('description') %>" maxlength="300" placeholder="For your team"></div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label>Discount type</label><select class="select" name="discountType" data-coupon-type><% Object.entries(COUPON_TYPES).forEach(([k, l]) => { %><option value="<%= k %>" <%= v.discountType === k ? 'selected' : '' %> <%= k === 'fixed_night' ? 'data-hotels-only' : '' %>><%= l %></option><% }) %></select><span class="hint">Per traveller / guest = each person in the package or hotel room. Per room-night: e.g. ₹500 × 2 rooms × 3 nights = ₹3,000 off.</span><%- err('discountType') %></div>
+      <div class="field"><label>Amount *</label><input class="input" type="number" name="amount" min="0" step="0.01" value="<%= val('amount') %>" required><span class="hint">Percent, or <%= wcCurrency %> for fixed discounts.</span><%- err('amount') %></div>
+    </div>
+    <div class="field"><label>Applies to</label>
+      <div class="wc-for" data-coupon-for>
+        <% Object.entries(COUPON_FOR).forEach(([k, l]) => { %><label class="wc-for-opt"><input type="radio" name="appliesTo" value="<%= k %>" <%= forWhat === k ? 'checked' : '' %>> <span><%- include('../../partials/icon', { name: k === 'hotels' ? 'hotel' : k === 'homestays' ? 'home' : k === 'packages' ? 'package' : 'layers' }) %> <%= l %></span></label><% }) %>
+      </div>
+      <span class="hint">Where customers can use the code: the package cart / checkout, hotel bookings, homestay &amp; villa bookings (website, app and New booking), or everywhere.</span>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label>Expiry date</label><input class="input" type="date" name="expiresAt" value="<%= val('expiresAt') %>"><span class="hint">Valid until the end of this day.</span></div>
+      <div class="field" style="align-self:end"><label class="switch"><input type="checkbox" name="enabled" <%= v.enabled !== false ? 'checked' : '' %>><span class="track"></span> Enabled</label></div>
+    </div>
+  </div>
+  <div class="card-head"><h2>Usage restriction</h2></div>
+  <div class="card-body">
+    <div class="grid-2">
+      <div class="field"><label>Minimum spend (<%= wcCurrency %>)</label><input class="input" type="number" name="minSpend" min="0" step="0.01" value="<%= val('minSpend') %>" placeholder="no minimum"><%- err('minSpend') %></div>
+      <div class="field"><label>Maximum spend (<%= wcCurrency %>)</label><input class="input" type="number" name="maxSpend" min="0" step="0.01" value="<%= val('maxSpend') %>" placeholder="no maximum"><%- err('maxSpend') %></div>
+    </div>
+    <label class="check" style="margin-bottom:12px"><input type="checkbox" name="individualUse" <%= v.individualUse ? 'checked' : '' %>> Individual use only (cannot be combined with other coupons)</label>
+    <div class="grid-2" data-for-packages <%= stays ? 'hidden' : '' %>>
+      <div class="field"><label>Packages</label><select class="select" name="packages" multiple size="6"><% packageOptions.forEach((o) => { %><option value="<%= o.value %>" <%= sel('packages').has(o.value) ? 'selected' : '' %>><%= o.label %></option><% }) %></select><span class="hint">Only these packages (none selected = all). Ctrl/⌘-click to select several.</span></div>
+      <div class="field"><label>Exclude packages</label><select class="select" name="excludePackages" multiple size="6"><% packageOptions.forEach((o) => { %><option value="<%= o.value %>" <%= sel('excludePackages').has(o.value) ? 'selected' : '' %>><%= o.label %></option><% }) %></select></div>
+    </div>
+    <div class="field"><label>Allowed emails</label><textarea class="textarea" name="allowedEmails" rows="2" placeholder="one@example.com, two@example.com"><%= [].concat(v.allowedEmails || []).join(', ') %></textarea><span class="hint">Checked against the customer’s email (packages and hotels). Empty = anyone.</span><%- err('allowedEmails') %></div>
+  </div>
+  <div data-for-hotels <%= forWhat === 'packages' ? 'hidden' : '' %>>
+  <div class="card-head"><div><h2>Stay rules</h2><div class="sub">Only for hotel and homestay &amp; villa bookings. Leave empty for every property, room and stay.</div></div></div>
+  <div class="card-body">
+    <% if (!hotels.length) { %><p class="subtle">No hotels yet.</p><% } else { %>
+    <div class="field"><label>Hotels</label>
+      <div class="wc-hotel-pick">
+        <% hotels.forEach((h) => { %><label data-coupon-area="<%= h.area %>" <%= stays && h.area !== forWhat ? 'hidden' : '' %>><input type="checkbox" name="hotelIds" value="<%= h.id %>" data-coupon-hotel <%= hIds.has(h.id) ? 'checked' : '' %>> <%= h.name %><% if (h.city) { %> <span class="subtle">· <%= h.city %></span><% } %></label><% }) %>
+      </div>
+      <span class="hint">None ticked = every property.</span>
+    </div>
+    <div class="field"><label>Room types</label>
+      <div class="wc-room-pick">
+        <% hotels.forEach((h) => { if (!h.rooms.length) return; %><div class="wc-room-group" data-coupon-rooms="<%= h.id %>"><div class="subtle"><%= h.name %></div><% h.rooms.forEach((r) => { %><label><input type="checkbox" name="roomTypeIds" value="<%= r.id %>" <%= rIds.has(r.id) ? 'checked' : '' %>> <%= r.name %></label><% }) %></div><% }) %>
+      </div>
+      <span class="hint">Only these rooms get the discount (none ticked = all rooms). Example: 10% off Suites only.</span>
+    </div>
+    <% } %>
+    <div class="grid-3">
+      <div class="field"><label>Minimum nights</label><input class="input" type="number" name="minNights" min="1" max="365" step="1" value="<%= val('minNights') %>" placeholder="any"><span class="hint">e.g. 3 — “stay 3 nights, get ₹1,000 off”.</span><%- err('minNights') %></div>
+      <div class="field"><label>Stay dates from</label><input class="input" type="date" name="stayFrom" value="<%= val('stayFrom') %>"><span class="hint">First night allowed (check-in).</span><%- err('stayFrom') %></div>
+      <div class="field"><label>Stay dates until</label><input class="input" type="date" name="stayTo" value="<%= val('stayTo') %>"><span class="hint">Last night allowed. e.g. monsoon stays 1 Jul → 30 Sep.</span><%- err('stayTo') %></div>
+    </div>
+  </div>
+  </div>
+  <div class="card-head"><h2>Usage limits</h2></div>
+  <div class="card-body">
+    <div class="grid-2">
+      <div class="field"><label>Usage limit per coupon</label><input class="input" type="number" name="usageLimit" min="0" step="1" value="<%= val('usageLimit') %>" placeholder="unlimited"><%- err('usageLimit') %></div>
+      <div class="field"><label>Usage limit per customer</label><input class="input" type="number" name="usageLimitPerUser" min="0" step="1" value="<%= val('usageLimitPerUser') %>" placeholder="unlimited"><span class="hint">Counted by billing email.</span><%- err('usageLimitPerUser') %></div>
+    </div>
+    <div class="form-actions"><a class="btn btn-ghost" href="<%= listUrl %>">Cancel</a><% if (canSave) { %><button class="btn btn-primary" type="submit"><%= coupon ? 'Save coupon' : 'Create coupon' %></button><% } else { %><span class="subtle">View only — you can’t change coupons.</span><% } %></div>
+  </div>
+</form>
+<%- include('../../partials/layout-end') %>

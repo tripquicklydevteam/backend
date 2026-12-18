@@ -1,0 +1,25 @@
+    </main>
+  </div>
+</div>
+
+<!-- Global search (Cmd/Ctrl + K) -->
+<div class="overlay" id="search-overlay" hidden>
+  <div class="modal cmdk" role="dialog" aria-modal="true" aria-label="Search">
+    <div class="cmdk-input">
+      <%- include('icon', { name: 'search', cls: 'icon-lg' }) %>
+      <input type="search" id="search-input" placeholder="Search content types, entries, media, users, settings…" autocomplete="off" spellcheck="false">
+      <kbd>Esc</kbd>
+    </div>
+    <div class="cmdk-results" id="search-results"><div class="cmdk-empty">Start typing to search across the CMS.</div></div>
+    <div class="cmdk-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> navigate</span><span><kbd>↵</kbd> open</span><span><kbd>Esc</kbd> close</span></div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script type="application/json" id="flash-data"><%- json(flash) %></script>
+<script src="/js/admin.js"></script>
+<script src="/js/data-transfer.js"></script>
+<% (locals.pageScripts || []).forEach((src) => { %><script src="<%= src %>"></script>
+<% }) %>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<%- include('../partials/head') %>
+<body>
+<%- include('../partials/env-banner') %>
+<div class="error-page">
+  <div>
+    <div class="code"><%= status %></div>
+    <h1 style="margin-top:12px"><%= title %></h1>
+    <p class="muted" style="max-width:520px;margin:12px auto 24px"><%= message %></p>
+    <% if (locals.reference) { %><p class="subtle" style="margin:-12px auto 24px">Error reference: <code><%= reference %></code></p><% } %>
+    <% if (locals.details && details.errors) { %>
+      <div class="alert alert-error" style="text-align:left;max-width:520px;margin:0 auto 24px">
+        <ul><% Object.entries(details.errors).forEach(([k, v]) => { %><li><strong><%= k %>:</strong> <%= typeof v === 'object' ? JSON.stringify(v) : v %></li><% }) %></ul>
+      </div>
+    <% } %>
+    <div class="row" style="justify-content:center">
+      <% if (status === 401 || status === 403) { %><a class="btn" href="/admin/auth/login">Sign in</a><% } %>
+      <a class="btn btn-primary" href="/admin">Go to dashboard</a>
+    </div>
+    <% if (locals.stack) { %><pre style="text-align:left;max-width:900px;margin:32px auto 0"><%= stack %></pre><% } %>
+  </div>
+</div>
+</body>
+</html>

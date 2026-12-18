@@ -1,0 +1,17 @@
+<%# Side panel of the account pages (filled by js/account.js) %>
+<aside class="account-side" aria-label="My account">
+<div class="side-user">
+<span class="side-avatar" aria-hidden="true">TQ</span>
+<div class="side-user-info">
+<small>Hello,</small>
+<strong class="side-name">Traveller</strong>
+<span class="side-phone"></span>
+</div>
+</div>
+<nav>
+<ul class="side-nav">
+<% for (const [to, icon, label] of [['/profile', 'profile', 'My Profile'], ['/my-trips', 'my-tour', 'My Trips'], ['/tq-coin', 'coin', 'My TQ Coin'], ['/refer-a-friend', 'refer-icon', 'Refer a Friend']]) { if (!h.isShown(to)) continue; %><li><a href="<%= to %>"<% if (h.isHere(to)) { %> aria-current="page"<% } %>><img src="/site/images/<%= icon %>.png" alt=""><%= label %><% if (to === '/tq-coin') { %> <span class="side-coin" title="TQ Coin balance"></span><% } %></a></li>
+<% } %><li><button type="button" class="side-logout"><img src="/site/images/logout.png" alt="">Logout</button></li>
+</ul>
+</nav>
+</aside>

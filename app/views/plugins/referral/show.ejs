@@ -1,0 +1,38 @@
+<% locals.crumbs = [{ label: 'WooCommerce' }, { label: 'Referrals', url: '/admin/plugins/referral/referrals' }, { label: `#${r.id}` }]; const RB = '/admin/plugins/referral'; const W = '/admin/plugins/woocommerce'; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Referral</div><h1>#<%= r.id %> · <span class="mono"><%= r.code %></span></h1><p><%- include('_status', { st: r.status }) %> <% if (r.lockedAt) { %><span class="subtle">· final since <%= formatDate(r.lockedAt) %></span><% } %></p></div>
+  <div class="actions">
+    <% if (rp.update && r.status === 'pending') { %><form method="post" action="<%= RB %>/referrals/<%= r.id %>/recheck" class="inline-form"><%- include('../../partials/csrf') %><button class="btn btn-ghost" type="submit">Check bookings now</button></form><% } %>
+    <% if (rp.reward && r.status === 'qualified') { %><form method="post" action="<%= RB %>/referrals/<%= r.id %>/approve" class="inline-form" data-confirm="Credit <%= rMoney(Number(r.referrerReward) * 100) %> to the sender and <%= rMoney(Number(r.refereeReward) * 100) %> to the receiver?"><%- include('../../partials/csrf') %><button class="btn btn-primary" type="submit">Approve &amp; credit</button></form><% } %>
+  </div>
+</div>
+<div class="grid-2" style="align-items:start;gap:var(--s4)">
+  <section class="card">
+    <div class="card-head"><h3>People</h3></div>
+    <div class="card-body stack" style="gap:10px">
+      <div><div class="subtle">Sender (code owner)</div><a href="<%= W %>/customers/<%= r.referrerId %>#referral"><strong><%= rfName(referrer) %></strong></a></div>
+      <div><div class="subtle">Receiver (new customer)</div><% if (referee) { %><a href="<%= W %>/customers/<%= referee.id %>#referral"><strong><%= rfName(referee) %></strong></a><% } else { %><strong><%= r.refereeName || '—' %></strong><div class="subtle"><%= r.refereeEmail || '' %> <%= r.refereePhone || '' %> · not booked yet</div><% } %></div>
+      <div><div class="subtle">Started</div><%= formatDate(r.createdAt) %> · <%= { checkout: 'at checkout', api: 'Store API', admin: 'added by the team' }[r.source] || r.source %><% if (r.status === 'pending' && r.expiresAt) { %> · expires <%= formatDate(r.expiresAt) %><% } %></div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h3>Booking &amp; rewards</h3></div>
+    <div class="card-body stack" style="gap:10px">
+      <div><div class="subtle">Qualifying booking</div><% if (r.qualifyingId) { %><a href="<%= r.qualifyingType === 'hotel' ? `/admin/plugins/hotel/bookings/${r.qualifyingId}` : `${W}/orders/${r.qualifyingId}` %>"><strong><%= r.qualifyingNumber %></strong></a> · <%= rMoney(Number(r.qualifyingAmount) * 100) %><% } else { %>None yet — <%= TRIGGERS[s.trigger].toLowerCase() %><%= s.minBooking ? `, ${rMoney(s.minBooking * 100)} or more` : '' %>.<% } %></div>
+      <div class="grid-2"><div><div class="subtle">Sender gets</div><strong><%= rMoney(Number(r.referrerReward) * 100) %></strong></div><div><div class="subtle">Receiver gets</div><strong><%= rMoney(Number(r.refereeReward) * 100) %></strong></div></div>
+      <% if (r.status === 'reversed') { %><div><div class="subtle">Taken back</div><%= rMoney(Number(r.recovered) * 100) %><% if (Number(r.shortfall)) { %> · <span class="hl-due"><%= rMoney(Number(r.shortfall) * 100) %> already spent</span><% } %></div><% } %>
+      <% if (r.closedReason) { %><div><div class="subtle">Reason</div><%= r.closedReason %></div><% } %>
+    </div>
+  </section>
+</div>
+<% if ((rp.update && ['pending', 'qualified'].includes(r.status)) || (rp.reward && r.status === 'rewarded')) { %>
+<section class="card" style="margin-top:var(--s4)"><div class="card-head"><h3>Actions</h3></div><div class="card-body grid-2">
+  <% if (rp.update && ['pending', 'qualified'].includes(r.status)) { %><form method="post" action="<%= RB %>/referrals/<%= r.id %>/reject" class="stack" style="gap:6px" data-confirm="Reject this referral? No rewards will be paid."><%- include('../../partials/csrf') %><label class="field"><span class="label">Reject — reason</span><input class="input" name="reason" maxlength="300" placeholder="e.g. same family, duplicate account"></label><button class="btn btn-danger-ghost" type="submit">Reject</button></form><% } %>
+  <% if (rp.reward && r.status === 'rewarded') { %><form method="post" action="<%= RB %>/referrals/<%= r.id %>/reverse" class="stack" style="gap:6px" data-confirm="Take both rewards back from the wallets?"><%- include('../../partials/csrf') %><label class="field"><span class="label">Reverse rewards — reason</span><input class="input" name="reason" required maxlength="300" placeholder="e.g. booking cancelled outside the system"></label><span class="hint">Takes back what is still in each <%= walletName %>; any amount already spent is recorded.</span><button class="btn btn-danger-ghost" type="submit">Reverse rewards</button></form><% } %>
+</div></section>
+<% } %>
+<section class="card" style="margin-top:var(--s4)"><div class="card-head"><h3>Timeline</h3></div>
+  <ul class="card-body stack" style="gap:8px;list-style:none;margin:0"><% (r.notes || []).slice().reverse().forEach((n) => { %><li><strong><%= n.text %></strong><div class="subtle"><%= formatDate(n.at) %> · <%= n.by %></div></li><% }) %></ul>
+</section>
+<%- include('../../partials/layout-end') %>

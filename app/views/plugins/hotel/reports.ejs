@@ -1,0 +1,42 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Reports' }]; const o = r.occupancy;
+   const max = Math.max(1, ...o.days.map((d) => d.revenue)); %>
+<%- include('../../partials/layout-start') %>
+<%- include('../../partials/wc-switch', { set: 'reports' }) %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow"><%= locals.areaLabel %></div><h1>Reports</h1><p><%= hDate(from) %> → <%= hDate(to) %>. Bookings are counted by booking date; occupancy, ADR and RevPAR by night stayed.</p></div>
+  <div class="actions"><%- include('../../partials/data-transfer', { dataset: 'hotel-bookings', label: 'Hotel bookings', query: `by=created&from=${from}&to=${to}${hotelId ? `&hotel=${hotelId}` : ''}`, canExport: hp.bookings.read, canImport: false }) %></div>
+</div>
+<section class="card">
+  <form class="toolbar" method="get">
+    <select class="select" name="range" data-autosubmit><% [['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['month', 'This month'], ['next30', 'Next 30 days (on the books)'], ['custom', 'Custom']].forEach(([k, l]) => { %><option value="<%= k %>" <%= range === k ? 'selected' : '' %>><%= l %></option><% }) %></select>
+    <% if (range === 'custom') { %><input class="input" type="date" name="from" value="<%= from %>"><input class="input" type="date" name="to" value="<%= to %>"><% } %>
+    <select class="select" name="hotel" data-autosubmit><option value=""><%= locals.hotelKind === 'homestay-villa' ? 'All homestays &amp; villas' : 'All hotels' %></option><% hotels.forEach((h) => { %><option value="<%= h.id %>" <%= hotelId === h.id ? 'selected' : '' %>><%= h.name %></option><% }) %></select>
+    <button class="btn" type="submit">Show</button>
+  </form>
+</section>
+<div class="hl-kpis" style="margin-top:var(--s4)">
+  <div class="hl-kpi"><span>Occupancy</span><strong><%= o.occupancy %>%</strong><small><%= o.sold %> of <%= o.available %> room-nights</small></div>
+  <div class="hl-kpi"><span>ADR (average daily rate)</span><strong><%= hMoney(toMinor(o.adr)) %></strong><small>room revenue ÷ rooms sold</small></div>
+  <div class="hl-kpi"><span>RevPAR</span><strong><%= hMoney(toMinor(o.revpar)) %></strong><small>room revenue ÷ rooms available</small></div>
+  <div class="hl-kpi"><span>Room revenue (nights stayed)</span><strong><%= hMoney(toMinor(o.revenue)) %></strong><small>before tax</small></div>
+</div>
+<div class="hl-kpis">
+  <div class="hl-kpi"><span>Bookings made</span><strong><%= r.bookings %></strong><small><%= r.confirmed %> kept · <%= r.cancelled %> cancelled (<%= r.cancellationRate %>%)</small></div>
+  <div class="hl-kpi"><span>Booked value</span><strong><%= hMoney(r.revenue) %></strong><small>tax <%= hMoney(r.tax) %> · discounts <%= hMoney(r.discounts) %></small></div>
+  <div class="hl-kpi"><span>Collected (net of refunds)</span><strong><%= hMoney(r.collected) %></strong><small>cancellation fees <%= hMoney(r.cancellationFees) %></small></div>
+  <div class="hl-kpi"><span>Average stay · lead time</span><strong><%= r.avgStay %> nights</strong><small>booked <%= r.avgLead %> days ahead · <%= r.roomNights %> room-nights</small></div>
+</div>
+<section class="card" style="margin-top:var(--s4)">
+  <div class="card-head"><h3>Occupancy & revenue by night</h3></div>
+  <div class="card-body hl-chart"><% o.days.forEach((d) => { %><div class="hl-col" title="<%= hDate(d.date) %>: <%= d.occupancy %>% · <%= hMoney(toMinor(d.revenue)) %>"><div class="hl-col-bar" style="height:<%= Math.round(d.revenue / max * 100) %>%"></div><div class="hl-col-occ" style="bottom:<%= Math.min(100, d.occupancy) %>%"></div><span><%= d.date.slice(8) %></span></div><% }) %></div>
+  <div class="card-body hl-legend subtle"><span><i class="hl-sw hl-sw-bar"></i>Room revenue</span><span><i class="hl-sw hl-sw-occ"></i>Occupancy %</span></div>
+</section>
+<div class="grid-2" style="gap:var(--s4);margin-top:var(--s4)">
+  <% [[`By ${pw.one}`, r.byHotel], ['By source', r.bySource]].forEach(([title, rows]) => { %>
+  <section class="card"><div class="card-head"><h3><%= title %></h3></div>
+    <% if (!rows.length) { %><div class="card-body"><p class="subtle">No bookings.</p></div><% } else { %>
+    <div class="table-wrap"><table class="table"><thead><tr><th></th><th>Bookings</th><th>Room-nights</th><th style="text-align:right">Value</th></tr></thead><tbody><% rows.forEach((x) => { %><tr><td><%= x.label %></td><td><%= x.bookings %></td><td><%= x.roomNights %></td><td style="text-align:right"><%= hMoney(x.revenue) %></td></tr><% }) %></tbody></table></div><% } %>
+  </section>
+  <% }) %>
+</div>
+<%- include('../../partials/layout-end') %>

@@ -1,0 +1,30 @@
+<%- include('../partials/auth-start') %>
+<h1>Welcome back</h1>
+<p class="lead">Sign in to the Trip Quickly admin panel.</p>
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %><% if (/invalid email or password|locked/i.test(error)) { %> <a href="/admin/auth/forgot-password<%= email ? `?email=${encodeURIComponent(email)}` : '' %>">Reset your password</a><% } %></div><% } %>
+<form method="post" action="/admin/auth/login" novalidate>
+  <%- include('../partials/csrf') %>
+  <input type="hidden" name="next" value="<%= next %>">
+  <div class="field">
+    <label for="email">Email</label>
+    <input class="input" id="email" name="email" type="email" autocomplete="username" required <%= email ? '' : 'autofocus' %> value="<%= email %>">
+  </div>
+  <div class="field">
+    <label for="password">Password <a href="/admin/auth/forgot-password" style="margin-left:auto;font-weight:500">Forgot password?</a></label>
+    <div class="pw-input">
+      <input class="input" id="password" name="password" type="password" autocomplete="current-password" required <%= email ? 'autofocus' : '' %>>
+      <button type="button" class="pw-toggle" data-pw-toggle aria-label="Show password" aria-pressed="false"><span class="pw-show">Show</span><span class="pw-hide">Hide</span></button>
+    </div>
+  </div>
+  <% if (rememberMe.enabled) { %>
+  <div class="field remember-row">
+    <label class="check"><input type="checkbox" name="remember" value="on" <%= remember ? 'checked' : '' %>> Keep me signed in for <%= rememberMe.days %> day<%= rememberMe.days === 1 ? '' : 's' %></label>
+    <span class="hint">Don’t tick this on a shared or public computer.</span>
+  </div>
+  <% } %>
+  <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+</form>
+<% if (registrationEnabled) { %>
+<div class="auth-links"><span class="muted">New here?</span><a href="/admin/auth/register">Create an account</a></div>
+<% } %>
+<%- include('../partials/auth-end', { pwUi: true }) %>

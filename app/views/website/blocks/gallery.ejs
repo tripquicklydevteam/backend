@@ -1,0 +1,46 @@
+<section class="gallery-head">
+<% if (b.intro) { %><p><%= b.intro %></p><% } %>
+<div class="gallery-tabs" role="tablist" aria-label="Gallery type">
+<button type="button" role="tab" id="tab-btn-images" aria-controls="tab-images" aria-selected="true" class="active">Image Gallery <span class="tab-count"></span></button>
+<button type="button" role="tab" id="tab-btn-videos" aria-controls="tab-videos" aria-selected="false" tabindex="-1">Video Gallery <span class="tab-count"></span></button>
+</div>
+</section>
+
+<section class="gallery-body">
+<div class="gallery-panel" id="tab-images" role="tabpanel" aria-labelledby="tab-btn-images">
+<ul class="gallery-grid album-grid">
+<% for (const a of b.albums || []) { const n = (a.photos || []).length; const count = `${n} Photo${n === 1 ? '' : 's'}`; %><li class="gallery-card">
+<button type="button" class="album-open" data-title="<%= a.title %>" data-photos="<%= (a.photos || []).map((p) => h.src(p)).join('|') %>" aria-label="Open album: <%= a.title %> (<%= count %>)">
+<span class="card-thumb"><img src="<%= h.src(a.cover || a.photos?.[0]) %>" alt="" loading="lazy"><span class="photo-count"><%= count %></span></span>
+<span class="card-info"><strong><%= a.title %></strong><% if (a.date) { %><small><%= a.date %></small><% } %></span>
+</button>
+</li>
+<% } %></ul>
+</div>
+
+<div class="gallery-panel" id="tab-videos" role="tabpanel" aria-labelledby="tab-btn-videos" hidden>
+<ul class="gallery-grid video-grid">
+<% for (const v of b.videos || []) { %><li class="gallery-card">
+<button type="button" class="video-open" data-title="<%= v.title %>" data-kind="<%= v.source %>" data-src="<%= h.url(v.embed_url) %>" aria-label="Play video: <%= v.title %>">
+<span class="card-thumb"><img src="<%= h.src(v.cover) %>" alt="" loading="lazy"><span class="play-icon" aria-hidden="true"></span></span>
+<span class="card-info"><strong><%= v.title %></strong><% if (v.subtitle) { %><small><%= v.subtitle %></small><% } %></span>
+</button>
+</li>
+<% } %></ul>
+</div>
+</section>
+
+<dialog class="gallery-viewer" aria-labelledby="viewer-title">
+<div class="viewer-head">
+<h2 id="viewer-title"></h2>
+<span class="viewer-count"></span>
+<button type="button" class="viewer-close" aria-label="Close"></button>
+</div>
+<div class="viewer-stage">
+<img class="viewer-img" src="" alt="">
+<div class="viewer-frame"></div>
+<button type="button" class="viewer-prev" aria-label="Previous photo"></button>
+<button type="button" class="viewer-next" aria-label="Next photo"></button>
+</div>
+<ul class="viewer-thumbs" aria-label="All photos in this album"></ul>
+</dialog>

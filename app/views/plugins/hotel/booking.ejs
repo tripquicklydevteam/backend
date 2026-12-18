@@ -1,0 +1,168 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Hotel bookings', url: '/admin/plugins/hotel/bookings' }, { label: b.number }];
+   const P = '/admin/plugins/hotel'; const U = `${P}/bookings/${b.id}`;
+   const total = toMinor(b.total); const paid = toMinor(b.amountPaid); const refunded = toMinor(b.refundedTotal);
+   const closed = ['cancelled', 'no_show'].includes(b.status); const fee = toMinor(b.cancellationFee || 0);
+   const due = closed ? Math.max(0, fee - paid + refunded) : Math.max(0, total - paid);
+   const refundable = paid - refunded; const canUpd = hp.bookings.update && !b.deletedAt;
+   const act = (status, label, cls = '', confirm = '') => { %><form method="post" action="<%= U %>/status" class="inline-form" <% if (confirm) { %>data-confirm="<%= confirm %>"<% } %>><%- include('../../partials/csrf') %><input type="hidden" name="status" value="<%= status %>"><button class="btn <%= cls %>" type="submit"><%= label %></button></form><% }; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Hotel booking · <%= SOURCES[b.source] || b.source %></div><h1><%= b.number %> · <%= b.customerName %></h1>
+    <p><%- include('_status', { s: b.status }) %> <span class="hl-pay hl-pay-<%= b.paymentStatus %>"><%= PAYMENT_STATUSES[b.paymentStatus] %></span> · booked <%= formatDate(b.createdAt) %><% if (b.status === 'pending' && b.holdExpiresAt) { %> · rooms held until <%= formatDate(b.holdExpiresAt) %><% } %></p></div>
+  <div class="actions">
+    <% if (invoice && invoice.can) { %><a class="btn" href="<%= U %>/invoice" title="<%= invoice.number ? `Invoice ${invoice.number}` : 'The invoice number is given on the first download' %>"><%- include('../../partials/icon', { name: 'download' }) %> Invoice (PDF)</a><% } %>
+    <% if (canUpd) { %>
+      <% if (b.status === 'pending') act('confirmed', 'Confirm', 'btn-primary') %>
+      <% if (hp.bookings.checkin && b.status === 'confirmed' && b.checkIn <= hToday) act('checked_in', 'Check in', 'btn-primary') %>
+      <% if (hp.bookings.checkin && b.status === 'checked_in') act('checked_out', 'Check out', 'btn-primary', due > 0 ? `${hMoney(due, b.currency)} is still due. Check out anyway?` : '') %>
+      <% if (hp.bookings.checkin && b.status === 'confirmed' && b.checkIn <= hToday) act('no_show', 'No-show', 'btn-danger-ghost', 'Mark as no-show? Rooms are released and the full amount is charged under the policy.') %>
+      <% if (b.status === 'no_show') act('confirmed', 'Re-open booking') %>
+      <form method="post" action="<%= U %>/email" class="inline-form"><%- include('../../partials/csrf') %><button class="btn btn-ghost" type="submit"><%- include('../../partials/icon', { name: 'mail' }) %> Email guest</button></form>
+    <% } %>
+  </div>
+</div>
+<% if (b.deletedAt) { %><div class="alert alert-warning">This booking is in the Trash.<% if (hp.bookings.delete) { %> <form method="post" action="<%= U %>/restore" class="inline-form"><%- include('../../partials/csrf') %><button class="btn btn-sm" type="submit">Restore</button></form><% } %></div><% } %>
+<% if (b.specialRequests) { %><div class="alert alert-info"><strong>Special requests:</strong> <%= b.specialRequests %></div><% } %>
+<div class="hl-grid">
+  <div class="stack" style="gap:var(--s4)">
+    <section class="card">
+      <div class="card-head"><h3><%= b.hotelName %></h3><% if (hotel) { %><span class="subtle"><%= [hotel.address, hotel.city].filter(Boolean).join(', ') %></span><% } %></div>
+      <div class="card-body hl-stay">
+        <div><span>Check-in</span><strong><%= hDate(b.checkIn) %></strong><small>from <%= hotel?.checkInTime || '14:00' %><%= b.arrivalTime ? ` · arriving ${b.arrivalTime}` : '' %></small></div>
+        <div><span>Check-out</span><strong><%= hDate(b.checkOut) %></strong><small>by <%= hotel?.checkOutTime || '11:00' %></small></div>
+        <div><span>Stay</span><strong><%= b.nights %> night<%= b.nights === 1 ? '' : 's' %></strong><small><%= b.roomsCount %> room<%= b.roomsCount === 1 ? '' : 's' %> · <%= b.adults %> adult<%= b.adults === 1 ? '' : 's' %><%= b.children ? `, ${b.children} child${b.children === 1 ? '' : 'ren'}` : '' %></small></div>
+      </div>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Room</th><th>Rate</th><th>Guests</th><th>Room no.</th><th style="text-align:right">Total</th></tr></thead>
+        <tbody><% rooms.forEach((r) => { %>
+          <tr>
+            <td><strong><%= r.roomTypeName %></strong><details class="hl-nightly"><summary class="subtle"><%= (r.nightly || []).length %> night<%= (r.nightly || []).length === 1 ? '' : 's' %></summary><% (r.nightly || []).forEach((n) => { %><div><span><%= hDate(n.date) %><%= n.festival ? ` · ${n.festival}` : '' %></span><span><% if (n.regular && Number(n.regular) > Number(n.rate)) { %><s class="hl-strike"><%= hMoney(toMinor(n.regular) + toMinor(n.extra || 0), b.currency) %></s><% } %><%= hMoney(toMinor(n.rate) + toMinor(n.extra || 0), b.currency) %><%= n.changed ? ` (${Number(n.changed) > 0 ? '+' : '−'}${hMoney(Math.abs(toMinor(n.changed)), b.currency)} change)` : '' %><%= n.taxRate ? ` + ${n.taxRate}% ${locals.taxLabel || 'GST'}` : '' %></span></div><% }) %></details><% if (r.offerName) { %><span class="badge badge-published">Sale: <%= r.offerName %></span><% } %><% if (r.priceChange) { const pc = r.priceChange; %> <span class="badge badge-draft" title="Price changed by staff">Price <%= pc.mode.startsWith('inc') ? '+' : '−' %><%= pc.mode.endsWith('_pct') ? `${pc.value}%` : `${hMoney(toMinor(pc.value), b.currency)}/night` %> · <%= pc.from === pc.to ? hDate(pc.from) : `${hDate(pc.from)} – ${hDate(pc.to)}` %></span><% } %></td>
+            <td class="subtle"><%= r.ratePlanName %><div><%= MEAL_PLANS[r.mealPlan] || r.mealPlan %></div></td>
+            <td class="subtle"><%= r.adults %>A<%= r.children ? ` · ${r.children}C${(r.childAges || []).length ? ` (${r.childAges.join(', ')})` : ''}` : '' %></td>
+            <td><% if (canUpd && !closed && b.status !== 'checked_out') { %>
+              <form method="post" action="<%= U %>/assign" class="hl-assign"><%- include('../../partials/csrf') %><input type="hidden" name="bookingRoomId" value="<%= r.id %>">
+                <% if ((free[r.id] || []).length || r.roomNumber) { %><select class="select" name="roomNumber" data-autosubmit><option value="">—</option><% [...new Set([r.roomNumber, ...(free[r.id] || [])].filter(Boolean))].forEach((n) => { %><option <%= n === r.roomNumber ? 'selected' : '' %>><%= n %></option><% }) %></select>
+                <% } else { %><input class="input" name="roomNumber" value="<%= r.roomNumber || '' %>" placeholder="e.g. 204" maxlength="20"><button class="btn btn-sm" type="submit">Save</button><% } %>
+              </form>
+            <% } else { %><%= r.roomNumber || '—' %><% } %></td>
+            <td style="text-align:right" class="nowrap"><%= hMoney(toMinor(r.total), b.currency) %><% if (toMinor(r.tax)) { %><small class="price-split">Price <%= hMoney(toMinor(r.total) - toMinor(r.tax), b.currency) %> + <%= locals.taxLabel || 'GST' %> <%= hMoney(toMinor(r.tax), b.currency) %></small><% } %></td>
+          </tr>
+        <% }) %></tbody>
+      </table></div>
+      <div class="card-body hl-totals">
+        <%# Room charges + stay packages − discount + GST = Total: with prices that include GST, these are shown before GST. %>
+        <% const _ex = Array.isArray(b.extras) ? b.extras : []; const _bt = shown.taxIncluded ? ` (before ${locals.taxLabel || 'GST'})` : ''; %>
+        <div><span>Room charges<%= _bt %></span><span><%= hMoney(shown.rooms, b.currency) %></span></div>
+        <% _ex.forEach((x, i) => { %><div class="hl-extra-line"><span>🎁 <%= x.name %><%= x.qty > 1 ? ` × ${x.qty}` : '' %> <small class="subtle">(<%= x.units %> × <%= hMoney(toMinor(x.price), b.currency) %><%= x.taxRate ? ` ${shown.taxIncluded ? 'incl.' : '+'} ${x.taxRate}% ${locals.taxLabel || 'GST'}` : '' %>)</small></span><span><%= hMoney(shown.extraLines[i], b.currency) %><% if (Number(x.tax)) { %><small class="price-split">+ <%= locals.taxLabel || 'GST' %> <%= hMoney(Math.round(Number(x.tax) * 100), b.currency) %> = <%= hMoney(Math.round(Number(x.total) * 100), b.currency) %></small><% } %></span></div><% }) %>
+        <% if (shown.discount) { %><div><span>Discount<%= b.couponCode ? ` (${b.couponCode})` : '' %><%= _bt %></span><span>− <%= hMoney(shown.discount, b.currency) %></span></div><% } %>
+        <% (b.taxLines || []).forEach((t) => { %><div><span><%= locals.taxLabel || "GST" %> <%= t.rate %>%</span><span><%= hMoney(toMinor(t.amount), b.currency) %></span></div><% }) %>
+        <div class="hl-total"><span>Total</span><span><%= hMoney(total, b.currency) %></span></div>
+        <div><span>Paid</span><span><%= hMoney(paid, b.currency) %></span></div>
+        <% if (refunded) { %><div><span>Refunded</span><span>− <%= hMoney(refunded, b.currency) %></span></div><% } %>
+        <% if (closed) { %><div><span>Cancellation fee</span><span><%= hMoney(fee, b.currency) %></span></div><% } %>
+        <div class="hl-total <%= due > 0 ? 'hl-due' : '' %>"><span><%= closed ? 'Still to collect' : 'Balance due' %></span><span><%= hMoney(due, b.currency) %></span></div>
+        <% if (!closed && toMinor(b.payNow) && toMinor(b.payNow) < total) { %><p class="subtle">Due at booking: <%= hMoney(toMinor(b.payNow), b.currency) %> · rest at the hotel.</p><% } %>
+      </div>
+    </section>
+
+    <% if (canUpd) { %>
+    <section class="card">
+      <div class="card-head"><h3>Payments</h3><span class="subtle"><%= b.paymentMethodTitle %><%= b.transactionId ? ` · ${b.transactionId}` : '' %></span></div>
+      <div class="card-body stack" style="gap:var(--s3)">
+        <% if ((b.payments || []).length) { %><ul class="hl-list"><% b.payments.forEach((p) => { %><li><span><%= formatDate(p.at) %> · <%= p.title || p.method %><%= p.ref ? ` · ${p.ref}` : '' %></span><strong><%= hMoney(toMinor(p.amount), b.currency) %></strong></li><% }) %><% (b.refunds || []).forEach((p) => { %><li class="hl-refund"><span><%= formatDate(p.at) %> · refund<%= p.reason ? ` · ${p.reason}` : '' %><%= p.gatewayRefundId ? ` · ${p.gatewayRefundId}` : '' %></span><strong>− <%= hMoney(toMinor(p.amount), b.currency) %></strong></li><% }) %></ul><% } %>
+        <% if (!closed && total - paid > 0 && hp.bookings.payment && !moneyHidden && !b.deletedAt) { %>
+        <form method="post" action="<%= U %>/payment" class="hl-inline-form"><%- include('../../partials/csrf') %>
+          <input class="input" type="number" name="amount" min="1" step="0.01" max="<%= fromMinor(total - paid) %>" value="<%= fromMinor(total - paid) %>" required aria-label="Amount">
+          <select class="select" name="method"><% [['cash', 'Cash'], ['upi', 'UPI'], ['card', 'Card (POS)'], ['bacs', 'Bank transfer'], ['razorpay', 'Razorpay'], ['cheque', 'Cheque'], ['other', 'Other']].forEach(([k, l]) => { %><option value="<%= k %>"><%= l %></option><% }) %></select>
+          <input class="input" name="ref" placeholder="Reference / UTR (optional)" maxlength="120">
+          <button class="btn" type="submit">Record payment</button>
+        </form>
+        <% } %>
+        <% if (refundable > 0 && hp.bookings.refund && !moneyHidden) { %>
+        <details><summary class="btn btn-sm btn-ghost">Refund…</summary>
+          <form method="post" action="<%= U %>/refund" class="hl-inline-form" style="margin-top:var(--s2)"><%- include('../../partials/csrf') %>
+            <input class="input" type="number" name="amount" min="1" step="0.01" max="<%= fromMinor(refundable) %>" value="<%= fromMinor(closed ? Math.max(0, paid - refunded - fee) || refundable : refundable) %>" required aria-label="Refund amount">
+            <input class="input" name="reason" placeholder="Reason" maxlength="300">
+            <label class="check"><input type="checkbox" name="toWallet" checked> To the guest's <%= locals.walletName || 'TripQuickly Wallet' %> (for a future package or hotel booking)</label>
+            <% if (b.paymentMethod === 'razorpay' && b.transactionId) { %><label class="check"><input type="checkbox" name="viaGateway"> Refund through Razorpay instead</label><% } %>
+            <button class="btn btn-danger-ghost" type="submit">Refund</button>
+          </form>
+        </details>
+        <% } %>
+      </div>
+    </section>
+    <% } %>
+
+    <section class="card">
+      <div class="card-head"><h3>Activity</h3></div>
+      <div class="card-body">
+        <ul class="hl-timeline"><% [...(b.notes || [])].reverse().forEach((n) => { %><li><span class="subtle"><%= formatDate(n.at) %> · <%= n.by %></span><div><%= n.text %></div></li><% }) %></ul>
+        <% if (hp.bookings.update) { %><form method="post" action="<%= U %>/note" class="hl-inline-form" style="margin-top:var(--s3)"><%- include('../../partials/csrf') %><input class="input" name="note" placeholder="Add a note for the team…" maxlength="2000" required><button class="btn" type="submit">Add note</button></form><% } %>
+      </div>
+    </section>
+  </div>
+
+  <aside class="stack" style="gap:var(--s4)">
+    <section class="card">
+      <div class="card-head"><h3>Guest</h3><% if (wcOn && b.customerId) { %><a class="btn btn-sm btn-ghost" href="/admin/plugins/woocommerce/customers/<%= b.customerId %>">Customer</a><% } %></div>
+      <div class="card-body">
+        <dl class="hl-dl">
+          <dt>Name</dt><dd><%= b.customerName %></dd>
+          <dt>Phone</dt><dd><% if (b.customerPhone) { %><a href="tel:<%= b.customerPhone.replace(/\s/g, '') %>"><%= b.customerPhone %></a><% } else { %>—<% } %></dd>
+          <dt>WhatsApp</dt><dd><% const wa = b.customerWhatsapp || b.customerPhone; %><% if (wa) { %><a href="https://wa.me/<%= wa.replace(/\D/g, '') %>" target="_blank" rel="noopener"><%= wa %></a><%= b.customerWhatsapp ? '' : ' (same number)' %><% } else { %>—<% } %></dd>
+          <dt>Email</dt><dd><% if (b.customerEmail) { %><a href="mailto:<%= b.customerEmail %>"><%= b.customerEmail %></a><% } else { %><span class="subtle">not given</span><% } %></dd>
+          <% if ((b.guests || []).length) { %><dt>Guests</dt><dd><%= b.guests.map((g) => g.name + (g.age !== null && g.age !== undefined ? ` (${g.age})` : '')).join(', ') %></dd><% } %>
+        </dl>
+        <% if (canUpd && !closed) { %>
+        <details style="margin-top:var(--s3)"><summary class="btn btn-sm btn-ghost">Edit guest details</summary>
+          <form method="post" action="<%= U %>/guest" class="stack" style="gap:8px;margin-top:var(--s2)"><%- include('../../partials/csrf') %>
+            <input class="input" name="name" value="<%= b.customerName %>" required maxlength="160" aria-label="Name">
+            <%- include('../../partials/contact-fields', { n: { email: 'email', phone: 'phone', whatsappSame: 'whatsappSame', whatsapp: 'whatsapp' }, v: { email: b.customerEmail, phone: b.customerPhone, whatsappSame: !b.customerWhatsapp, whatsapp: b.customerWhatsapp } }) %>
+            <textarea class="input" name="guestsText" rows="3" placeholder="Other guests, one per line: Asha Rao, 34"><%= (b.guests || []).map((g) => g.name + (g.age !== null && g.age !== undefined ? `, ${g.age}` : '')).join('\n') %></textarea>
+            <input class="input" name="arrivalTime" value="<%= b.arrivalTime || '' %>" placeholder="Arrival time, e.g. 15:30">
+            <textarea class="input" name="specialRequests" rows="2" placeholder="Special requests"><%= b.specialRequests || '' %></textarea>
+            <button class="btn btn-sm" type="submit">Save guest</button>
+          </form>
+        </details>
+        <% } %>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h3>Cancellation</h3></div>
+      <div class="card-body stack" style="gap:var(--s3)">
+        <p class="subtle" style="margin:0"><%= b.policy?.text || 'No policy recorded.' %></p>
+        <% if (closed) { %><p style="margin:0"><strong><%= BOOKING_STATUSES[b.status] %></strong> <%= b.cancelledAt ? formatDate(b.cancelledAt) : '' %><%= b.cancelReason ? ` — ${b.cancelReason}` : '' %></p><% } %>
+        <% if (canUpd && hp.bookings.cancel && ['pending', 'confirmed'].includes(b.status)) { %>
+        <details><summary class="btn btn-sm btn-danger-ghost">Cancel booking…</summary>
+          <form method="post" action="<%= U %>/status" class="stack" style="gap:8px;margin-top:var(--s2)" data-confirm="Cancel <%= b.number %>? The rooms are released and the guest is emailed."><%- include('../../partials/csrf') %>
+            <input type="hidden" name="status" value="cancelled">
+            <label class="field"><span class="label">Cancellation fee (₹)</span><input class="input" type="number" name="fee" min="0" step="0.01" max="<%= fromMinor(total) %>" value="<%= preview.fee ?? 0 %>"><span class="hint">Policy today<%= preview.days !== undefined ? ` (${preview.days} day${preview.days === 1 ? '' : 's'} before check-in)` : '' %>: <%= preview.percent ?? 100 %>% of <%= hMoney(toMinor(preview.paid || 0), b.currency) %> paid = <%= hMoney(toMinor(preview.fee || 0), b.currency) %>. The rest goes to the guest's wallet. You can waive or change the fee.</span></label>
+            <input class="input" name="reason" placeholder="Reason (e.g. guest request)" maxlength="300">
+            <button class="btn btn-danger" type="submit">Cancel booking</button>
+          </form>
+        </details>
+        <% } %>
+      </div>
+    </section>
+
+    <% if (canUpd && ['pending', 'confirmed'].includes(b.status)) { %>
+    <section class="card">
+      <div class="card-head"><h3>Change dates</h3></div>
+      <div class="card-body">
+        <form method="post" action="<%= U %>/modify" class="stack" style="gap:8px" data-confirm="Change the dates? Prices are recalculated for the new nights."><%- include('../../partials/csrf') %>
+          <div class="grid-2"><label class="field"><span class="label">Check-in</span><input class="input" type="date" name="checkIn" value="<%= b.checkIn %>" required></label><label class="field"><span class="label">Check-out</span><input class="input" type="date" name="checkOut" value="<%= b.checkOut %>" required></label></div>
+          <button class="btn btn-sm" type="submit">Check & change</button>
+        </form>
+      </div>
+    </section>
+    <% } %>
+
+    <% if (others.length) { %>
+    <section class="card"><div class="card-head"><h3>Other stays</h3></div><div class="card-body"><ul class="hl-list"><% others.forEach((o) => { %><li><a href="<%= P %>/bookings/<%= o.id %>"><%= o.number %></a><span class="subtle"><%= o.hotelName %> · <%= o.checkIn %></span></li><% }) %></ul></div></section>
+    <% } %>
+
+    <% if (hp.bookings.delete && !b.deletedAt && closed) { %><form method="post" action="<%= U %>/trash" data-confirm="Move this booking to the Trash?"><%- include('../../partials/csrf') %><button class="btn btn-sm btn-danger-ghost" type="submit"><%- include('../../partials/icon', { name: 'trash' }) %> Move to Trash</button></form><% } %>
+  </aside>
+</div>
+<%- include('../../partials/layout-end') %>

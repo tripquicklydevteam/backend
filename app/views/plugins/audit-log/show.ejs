@@ -1,0 +1,74 @@
+<%
+  locals.crumbs = [{ label: 'Audit Log', url: '/admin/plugins/audit-log' }, ...(locals.archive ? [{ label: 'Archive', url: `/admin/plugins/audit-log?archive=${locals.archive}` }] : []), { label: `#${row.id}` }];
+  const pretty = (v) => JSON.stringify(v, null, 2);
+%>
+<%- include('../../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Audit event #<%= row.id %></div><h1><code><%= row.action %></code></h1><p><%= formatDate(row.createdAt) %> · <span class="badge badge-<%= row.status %>"><%= row.status %></span></p></div></div>
+<div class="layout-split">
+  <div class="stack">
+    <% if (row.diff) { %>
+    <section class="card">
+      <div class="card-head"><h2>Changes</h2><span class="subtle"><%= Object.keys(row.diff).length %> field(s)</span></div>
+      <div class="compare">
+        <div class="chead">Field</div><div class="chead">Before</div><div class="chead">After</div>
+        <% Object.entries(row.diff).forEach(([k, d]) => { %>
+          <div class="cname"><%= k %></div>
+          <div class="cval"><pre><%= pretty(d.from) %></pre></div>
+          <div class="cval changed"><pre><%= pretty(d.to) %></pre></div>
+        <% }) %>
+      </div>
+    </section>
+    <% } %>
+    <% if (row.before) { %><section class="card"><div class="card-head"><h3>Before</h3></div><div class="card-body"><pre><%= pretty(row.before) %></pre></div></section><% } %>
+    <% if (row.after) { %><section class="card"><div class="card-head"><h3>After</h3></div><div class="card-body"><pre><%= pretty(row.after) %></pre></div></section><% } %>
+  </div>
+  <aside>
+    <section class="card">
+      <div class="card-head"><h3>Context</h3></div>
+      <div class="card-body">
+        <dl class="kv">
+          <dt>Category</dt><dd><%= row.category %></dd>
+          <dt>Entity</dt><dd><%= row.entityType || '—' %> <%= row.entityId ? `#${row.entityId}` : '' %></dd>
+          <dt>Label</dt><dd><%= row.entityLabel || '—' %></dd>
+          <dt>User</dt><dd><%= row.userEmail || '—' %><%= row.userId ? ` (#${row.userId})` : '' %></dd>
+          <dt>API token</dt><dd><%= row.apiTokenName || '—' %></dd>
+          <dt>User-Agent</dt><dd class="subtle"><%= row.userAgent || '—' %></dd>
+        </dl>
+      </div>
+    </section>
+    <% const c = row.client || {}; const h = c.hints || {}; const DEV = { desktop: '🖥️ Desktop', mobile: '📱 Mobile', tablet: '📲 Tablet', tv: '📺 TV', bot: '🤖 Bot / crawler', 'api-client': '🔌 API client', unknown: '❔ Unknown' }; const CL = { browser: 'Web browser', app: 'Mobile app', 'api-client': 'API client / tool', bot: 'Bot', unknown: 'Unknown' }; const SRC = { admin: 'Admin panel', api: 'API', system: 'System / background', seed: 'Seeder' }; %>
+    <section class="card">
+      <div class="card-head"><h3>Device &amp; browser</h3></div>
+      <div class="card-body">
+        <dl class="kv">
+          <dt>Device</dt><dd><%= DEV[row.deviceType] || row.deviceType || '—' %></dd>
+          <dt>Vendor / model</dt><dd><%= [row.deviceVendor, row.deviceModel].filter(Boolean).join(' ') || '—' %></dd>
+          <dt>Client</dt><dd><%= CL[row.clientType] || row.clientType || '—' %><%= row.isBot ? ' · bot' : '' %></dd>
+          <dt>Browser / app</dt><dd><%= row.browser ? `${row.browser}${row.browserVersion ? ` ${row.browserVersion}` : ''}` : '—' %></dd>
+          <dt>Engine</dt><dd><%= c.engine || '—' %></dd>
+          <dt>Operating system</dt><dd><%= row.os ? `${row.os}${row.osVersion ? ` ${row.osVersion}` : ''}` : '—' %></dd>
+          <% if (c.appVersion) { %><dt>App version</dt><dd><%= c.appVersion %></dd><% } %>
+          <% if (h.brands) { %><dt>Client hints</dt><dd class="subtle"><%= [h.platform, h.platformVersion, h.mobile === '?1' ? 'mobile' : null, h.model].filter(Boolean).join(' · ') %><div><%= h.brands %></div></dd><% } %>
+        </dl>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h3>Request</h3></div>
+      <div class="card-body">
+        <dl class="kv">
+          <dt>Source</dt><dd><%= SRC[row.source] || row.source || '—' %></dd>
+          <dt>Method &amp; path</dt><dd class="mono"><%= row.method ? `${row.method} ${row.path || ''}` : '—' %></dd>
+          <dt>IP</dt><dd class="mono"><%= row.ip || '—' %></dd>
+          <dt>Country</dt><dd><%= row.country || '—' %></dd>
+          <dt>Language</dt><dd><%= c.acceptLanguage || row.language || '—' %></dd>
+          <% if (c.timezone) { %><dt>Time zone</dt><dd><%= c.timezone %></dd><% } %>
+          <dt>Referrer</dt><dd class="subtle" style="word-break:break-all"><%= row.referer || '—' %></dd>
+          <dt>Origin / host</dt><dd class="subtle"><%= [row.origin, c.host].filter(Boolean).join(' · ') || '—' %><%= c.protocol ? ` (${c.protocol})` : '' %></dd>
+          <% if (c.requestId) { %><dt>Request ID</dt><dd class="mono"><%= c.requestId %></dd><% } %>
+        </dl>
+      </div>
+    </section>
+    <% if (row.meta) { %><section class="card"><div class="card-head"><h3>Metadata</h3></div><div class="card-body"><pre><%= pretty(row.meta) %></pre></div></section><% } %>
+  </aside>
+</div>
+<%- include('../../partials/layout-end') %>

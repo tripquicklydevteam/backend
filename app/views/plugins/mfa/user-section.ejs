@@ -1,0 +1,22 @@
+<section class="card">
+  <div class="card-head"><h3>Two-factor authentication</h3><span class="badge <%= enabled ? 'badge-success' : 'badge-warning' %>"><%= enabled ? 'enrolled' : 'not enrolled' %></span></div>
+  <div class="card-body">
+    <p class="muted"><%= enforced ? 'MFA is mandatory for this user’s role.' : 'MFA is optional for this role.' %></p>
+    <% if (locals.canViewQr) { %>
+    <form method="post" action="/admin/plugins/mfa/qr/<%= userId %>" class="stack" style="gap:8px;margin-bottom:12px" autocomplete="off">
+      <%- include('../../partials/csrf') %>
+      <span class="subtle" style="font-size:.84rem">Super Admin: confirm with <strong>your own</strong> password or code to see this user’s QR code. Every view is recorded in the audit log.</span>
+      <input class="input" type="password" name="password" placeholder="Your password or 6-digit code" required autocomplete="current-password">
+      <button class="btn btn-block" type="submit"><%- include('../../partials/icon', { name: 'eye' }) %> Show QR code</button>
+    </form>
+    <% } else if (enabled) { %>
+    <p class="subtle" style="font-size:.84rem">The user can show their QR code in their own profile.</p>
+    <% } %>
+    <% if (enabled && can('update', 'users')) { %>
+    <form method="post" action="/admin/plugins/mfa/reset/<%= userId %>" data-confirm="Reset this user’s MFA? They will need to enrol again.">
+      <%- include('../../partials/csrf') %>
+      <button class="btn btn-block" type="submit">Reset MFA (lost device)</button>
+    </form>
+    <% } %>
+  </div>
+</section>

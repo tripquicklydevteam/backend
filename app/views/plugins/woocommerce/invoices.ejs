@@ -1,0 +1,158 @@
+<%#
+  WooCommerce → <section> → Invoices (?for=packages | hotels | homestays).
+  Tabs: Issued (all invoices of the section) · To invoice (bookings without one yet) · Payments (every part / full payment and refund)
+        · Settings (the section's own series & texts).
+%>
+<% locals.crumbs = [{ label: areaName }, { label: 'Invoices' }];
+   const W = '/admin/plugins/woocommerce';
+   const base = `${W}/invoices?for=${area}`;
+   const fmtDay = (v) => (v ? formatDate(v).replace(/,?\s*\d{1,2}:\d{2}.*$/, '') : '—');
+   const bookingWord = area === 'packages' ? 'order' : 'booking';
+   const propWord = { packages: 'Package', hotels: 'Hotel', homestays: 'Homestay / villa' }[area];
+   const filterQs = new URLSearchParams(Object.entries({ for: area, q: opts.q, fy: opts.fy, from: opts.from, to: opts.to }).filter(([, v]) => v)).toString();
+   const sample = `${s.prefix}/${fys[0] || '2026-27'}/0001`; %>
+<%- include('../../partials/layout-start') %>
+<%- include('../../partials/wc-switch', { set: 'invoices' }) %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow"><%= areaName %></div><h1>Invoices</h1>
+    <p><%= total %> invoice<%= total === 1 ? '' : 's' %> · numbers <span class="mono"><%= s.prefix %>/<em>financial year</em>/0001</span><%= s.enabled ? '' : ' · invoices are switched off for this section' %>.</p></div>
+  <div class="actions">
+    <% if (tab === 'payments' && txn) { %><a class="btn" href="<%= W %>/invoices/payments.csv?<%= new URLSearchParams(Object.entries({ for: area, ...txn.f }).filter(([, v]) => v)).toString() %>"><%- include('../../partials/icon', { name: 'download' }) %> Export CSV</a><% } %>
+    <% if (tab === 'issued') { %><a class="btn" href="<%= W %>/invoices/export.csv?<%= filterQs %>"><%- include('../../partials/icon', { name: 'download' }) %> Export CSV</a><% } %>
+    <% if (tab !== 'pending') { %><a class="btn btn-primary" href="<%= base %>&tab=pending"><%- include('../../partials/icon', { name: 'plus' }) %> Issue invoices</a><% } %>
+  </div>
+</div>
+<% if (!s.enabled) { %><div class="alert alert-warning">Invoices are switched off for <%= areaName %> — nobody can issue or download one.<% if (canSettings) { %> <a href="<%= base %>&tab=settings">Switch them on</a>.<% } %></div><% } %>
+<nav class="status-tabs">
+  <a class="<%= tab === 'issued' ? 'active' : '' %>" href="<%= base %>">Issued <span class="count"><%= total %></span></a>
+  <a class="<%= tab === 'pending' ? 'active' : '' %>" href="<%= base %>&tab=pending">To invoice</a>
+  <a class="<%= tab === 'payments' ? 'active' : '' %>" href="<%= base %>&tab=payments">Payments<% if (txn) { %> <span class="count"><%= txn.total %></span><% } %></a>
+  <% if (canSettings) { %><a class="<%= tab === 'settings' ? 'active' : '' %>" href="<%= base %>&tab=settings">Settings</a><% } %>
+</nav>
+
+<% if (tab === 'issued') { %>
+<section class="card">
+  <form class="toolbar" method="get">
+    <input type="hidden" name="for" value="<%= area %>">
+    <input class="input search" type="search" name="q" value="<%= opts.q %>" placeholder="Invoice no., <%= bookingWord %> no. or customer…">
+    <select class="select" name="fy" aria-label="Financial year"><option value="">Any financial year</option><% fys.forEach((f) => { %><option value="<%= f %>" <%= opts.fy === f ? 'selected' : '' %>>FY <%= f %></option><% }) %></select>
+    <input class="input" type="date" name="from" value="<%= opts.from %>" aria-label="Issued from" title="Issued from">
+    <input class="input" type="date" name="to" value="<%= opts.to %>" aria-label="Issued until" title="Issued until">
+    <button class="btn" type="submit">Filter</button>
+    <% if (opts.q || opts.fy || opts.from || opts.to) { %><a class="btn btn-ghost" href="<%= base %>">Clear</a><% } %>
+  </form>
+  <% if (!rows.length) { %>
+    <div class="empty"><div class="empty-icon">🧾</div><h3><%= opts.q || opts.fy || opts.from || opts.to ? 'No invoices match' : 'No invoices yet' %></h3><p>An invoice gets its number the first time it is issued here, opened from the <%= bookingWord %> or downloaded by the customer.</p></div>
+  <% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Invoice</th><th><%= area === 'packages' ? 'Order' : 'Booking' %></th><th>Customer</th><th><%= propWord %></th><th style="text-align:right">Total</th><th>Issued by</th><th style="text-align:center">Downloads</th><th></th></tr></thead>
+    <tbody><% rows.forEach((r) => { const x = src.get(r.sourceId) || {}; %>
+      <tr>
+        <td><strong class="mono"><%= r.number %></strong><div class="subtle"><%= fmtDay(r.issuedAt) %> · FY <%= r.fy %></div></td>
+        <td><% if (x.url) { %><a href="<%= x.url %>"><%= r.sourceNumber || x.number %></a><% } else { %><%= r.sourceNumber || '—' %><% } %><% if (x.status) { %><div class="subtle"><%= String(x.status).replace(/_/g, ' ') %></div><% } %></td>
+        <td><%= r.customerName || x.customerName || '—' %><% if (x.customerEmail) { %><div class="subtle"><%= wcContact(x.customerEmail) %></div><% } %></td>
+        <td class="subtle"><%= x.property || '—' %><% if (x.date) { %><div><%= fmtDay(x.date) %><%= x.until ? ` → ${fmtDay(x.until)}` : '' %></div><% } %></td>
+        <td style="text-align:right" class="nowrap"><%= (r.total ?? x.total) != null ? wcMoney(toMinor(r.total ?? x.total)) : '—' %></td>
+        <td class="subtle"><%= r.issuedBy || 'Customer / automatic' %></td>
+        <td style="text-align:center"><%= r.downloads %></td>
+        <td class="actions nowrap"><a class="btn btn-sm btn-ghost" href="<%= W %>/invoices/<%= r.id %>/pdf?inline=1" target="_blank" rel="noopener">View</a><a class="btn btn-sm btn-ghost" href="<%= W %>/invoices/<%= r.id %>/pdf">Download</a></td>
+      </tr>
+    <% }) %></tbody>
+  </table></div>
+  <%- include('../../partials/pagination', { pagination: { page, pageSize: 50, total, pageCount }, baseQuery: { for: area, q: opts.q, fy: opts.fy, from: opts.from, to: opts.to } }) %>
+  <% } %>
+</section>
+<% } %>
+
+<% if (tab === 'payments' && txn) { const t = txn; const typeBadge = { full: 'badge-success', part: 'badge-warning', final: 'badge-info', refund: 'badge-danger' }; %>
+<div class="stats" style="margin-bottom:var(--s5)">
+  <div class="stat"><div class="label">Received</div><div class="value"><%= wcMoney(toMinor(t.totals.received)) %></div><div class="sub"><%= t.totals.full %> full · <%= t.totals.part %> part · <%= t.totals.final %> final</div></div>
+  <div class="stat"><div class="label">Refunded</div><div class="value"><%= wcMoney(toMinor(t.totals.refunded)) %></div><div class="sub"><%= t.totals.refund %> refund<%= t.totals.refund === 1 ? '' : 's' %></div></div>
+  <div class="stat"><div class="label">Net</div><div class="value"><%= wcMoney(toMinor(t.totals.net)) %></div><div class="sub"><%= t.totals.bookings %> <%= bookingWord %><%= t.totals.bookings === 1 ? '' : 's' %></div></div>
+</div>
+<section class="card">
+  <form class="toolbar" method="get">
+    <input type="hidden" name="for" value="<%= area %>"><input type="hidden" name="tab" value="payments">
+    <input class="input search" type="search" name="q" value="<%= t.f.q %>" placeholder="<%= bookingWord[0].toUpperCase() + bookingWord.slice(1) %> no., customer, reference, invoice…">
+    <select class="select" name="type" aria-label="Type"><option value="">All types</option><% Object.entries(t.TXN_TYPES).forEach(([k, l]) => { %><option value="<%= k %>" <%= t.f.type === k ? 'selected' : '' %>><%= l %></option><% }) %></select>
+    <select class="select" name="method" aria-label="Method"><option value="">Any method</option><% t.methods.forEach(([k, l]) => { %><option value="<%= k %>" <%= t.f.method === k ? 'selected' : '' %>><%= l %></option><% }) %></select>
+    <input class="input" type="date" name="from" value="<%= t.f.from %>" aria-label="Paid from" title="Paid from">
+    <input class="input" type="date" name="to" value="<%= t.f.to %>" aria-label="Paid until" title="Paid until">
+    <button class="btn" type="submit">Filter</button>
+    <% if (t.f.q || t.f.type || t.f.method || t.f.from || t.f.to) { %><a class="btn btn-ghost" href="<%= base %>&tab=payments">Clear</a><% } %>
+  </form>
+  <% if (!t.rows.length) { %>
+    <div class="empty"><div class="empty-icon">💳</div><h3><%= t.f.q || t.f.type || t.f.method || t.f.from || t.f.to ? 'No payments match' : 'No payments yet' %></h3><p>Every payment of a <%= bookingWord %> — the first part payment, each installment or balance, a full payment — and every refund appears here.</p></div>
+  <% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Date</th><th><%= area === 'packages' ? 'Order' : 'Booking' %></th><th>Customer</th><th>Type</th><th>Method / reference</th><th style="text-align:right">Amount</th><th style="text-align:right">Paid so far</th><th style="text-align:right">Balance</th><th>Invoice</th></tr></thead>
+    <tbody><% t.rows.forEach((r) => { %>
+      <tr>
+        <td class="nowrap"><%= r.at ? formatDate(r.at) : '—' %></td>
+        <td><% if (r.url) { %><a href="<%= r.url %>"><%= r.number %></a><% } else { %><%= r.number || '—' %><% } %><div class="subtle"><%= r.property || '' %></div></td>
+        <td><%= r.customerName || '—' %><% if (r.customerEmail) { %><div class="subtle"><%= wcContact(r.customerEmail) %></div><% } %></td>
+        <td class="nowrap"><span class="badge <%= typeBadge[r.type] || '' %>"><%= t.TXN_TYPES[r.type] || r.type %></span><% if (r.no && r.of > 1) { %><div class="subtle">payment <%= r.no %> of <%= r.of %></div><% } %></td>
+        <td><%= r.methodTitle || '—' %><% if (r.ref || r.receipt) { %><div class="subtle mono"><%= [r.receipt, r.ref].filter(Boolean).join(' · ') %></div><% } %><% if (r.note) { %><div class="subtle"><%= r.note %></div><% } %></td>
+        <td style="text-align:right" class="nowrap"><strong><%= wcMoney(toMinor(r.amount)) %></strong></td>
+        <td style="text-align:right" class="nowrap subtle"><%= r.paidSoFar != null ? wcMoney(toMinor(r.paidSoFar)) : '' %><div>of <%= wcMoney(toMinor(r.total)) %></div></td>
+        <td style="text-align:right" class="nowrap"><%= r.balance != null ? wcMoney(toMinor(r.balance)) : '' %></td>
+        <td class="nowrap"><% if (r.invoice) { %><a href="<%= W %>/invoices/<%= r.invoice.id %>/pdf?inline=1" target="_blank" rel="noopener" class="mono"><%= r.invoice.number %></a><% } else { %><span class="subtle">—</span><% } %></td>
+      </tr>
+    <% }) %></tbody>
+  </table></div>
+  <%- include('../../partials/pagination', { pagination: { page: t.page, pageSize: 50, total: t.total, pageCount: t.pageCount }, baseQuery: { for: area, tab: 'payments', ...t.f } }) %>
+  <% } %>
+</section>
+<% } %>
+
+<% if (tab === 'pending') { %>
+<section class="card">
+  <form class="toolbar" method="get">
+    <input type="hidden" name="for" value="<%= area %>"><input type="hidden" name="tab" value="pending">
+    <input class="input search" type="search" name="q" value="<%= opts.q %>" placeholder="<%= area === 'packages' ? 'Order' : 'Booking' %> no.<%= area === 'packages' ? ' or email' : ', guest or email' %>…">
+    <button class="btn" type="submit">Search</button>
+    <% if (opts.q) { %><a class="btn btn-ghost" href="<%= base %>&tab=pending">Clear</a><% } %>
+  </form>
+  <% if (!pending.length) { %>
+    <div class="empty"><div class="empty-icon">✅</div><h3>Nothing to invoice</h3><p>Every confirmed or paid <%= bookingWord %><%= opts.q ? ' that matches' : '' %> already has an invoice. <%= area === 'packages' ? 'Orders' : 'Bookings' %> appear here once they are confirmed<%= area === 'packages' ? ' (or booked with a payment plan)' : '' %>.</p></div>
+  <% } else { %>
+  <form method="post" action="<%= W %>/invoices/issue" data-confirm="Issue invoices for the ticked <%= bookingWord %>s? Each gets the next number of the <%= s.prefix %> series — numbers cannot be taken back.">
+    <%- include('../../partials/csrf') %><input type="hidden" name="for" value="<%= area %>">
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th style="width:36px"><input type="checkbox" aria-label="Tick all" onclick="this.closest('table').querySelectorAll('tbody input[type=checkbox]').forEach((c) => { c.checked = this.checked; })"></th><th><%= area === 'packages' ? 'Order' : 'Booking' %></th><th>Customer</th><th><%= propWord %></th><th>Status</th><th style="text-align:right">Total</th></tr></thead>
+      <tbody><% pending.forEach((x) => { %>
+        <tr>
+          <td><input type="checkbox" name="ids" value="<%= x.id %>" aria-label="Invoice <%= x.number %>"></td>
+          <td><a href="<%= x.url %>"><strong><%= x.number %></strong></a></td>
+          <td><%= x.customerName || '—' %><% if (x.customerEmail) { %><div class="subtle"><%= wcContact(x.customerEmail) %></div><% } %></td>
+          <td class="subtle"><%= x.property || '—' %><% if (x.date) { %><div><%= fmtDay(x.date) %><%= x.until ? ` → ${fmtDay(x.until)}` : '' %></div><% } %></td>
+          <td><span class="badge"><%= String(x.status).replace(/[_-]/g, ' ') %></span></td>
+          <td style="text-align:right" class="nowrap"><%= x.total != null ? wcMoney(toMinor(x.total)) : '—' %></td>
+        </tr>
+      <% }) %></tbody>
+    </table></div>
+    <div class="card-body" style="display:flex;gap:12px;align-items:center"><button class="btn btn-primary" type="submit" <%= s.enabled ? '' : 'disabled' %>>Issue invoices for ticked</button><span class="subtle">Showing up to 200 <%= bookingWord %>s, newest first. Next number: <span class="mono"><%= s.prefix %>/…</span></span></div>
+  </form>
+  <% } %>
+</section>
+<% } %>
+
+<% if (tab === 'settings' && canSettings) { const v = values || s; %>
+<form method="post" action="<%= W %>/invoices/settings" class="card">
+  <%- include('../../partials/csrf') %><input type="hidden" name="for" value="<%= area %>">
+  <div class="card-head"><div><h2><%= areaName %> invoices</h2><div class="sub">Only for <%= areaName %>. The business details printed on every invoice (name, address, GSTIN, PAN…) are shared — <a href="<%= W %>/settings#invoices">Store settings → Invoices</a>.</div></div></div>
+  <div class="card-body stack">
+    <label class="switch"><input type="checkbox" name="enabled" <%= v.enabled !== false ? 'checked' : '' %>><span class="track"></span> Make invoices for <%= areaName %></label>
+    <label class="switch"><input type="checkbox" name="customerCanDownload" <%= v.customerCanDownload !== false ? 'checked' : '' %>><span class="track"></span> Customers can download their invoice (booking page, My account, API)</label>
+    <div class="grid-2">
+      <div class="field"><label>Number prefix *</label><input class="input mono" name="prefix" value="<%= v.prefix %>" maxlength="12" style="max-width:180px" required><% if (errors.prefix) { %><span class="error"><%= errors.prefix %></span><% } else { %><span class="hint">Numbers run per financial year (April–March): <span class="mono"><%= v.prefix %>/<%= fys[0] || '2026-27' %>/0001</span>. Use a prefix of its own so each section has its own series.<%= takenBy && !values ? ` Now shared with ${takenBy}.` : '' %></span><% } %></div>
+      <div class="field"><label>Invoice title</label><input class="input" name="title" value="<%= v.title %>" maxlength="40" placeholder="Tax invoice"></div>
+    </div>
+    <div class="field"><label>Footer line</label><input class="input" name="footer" value="<%= v.footer %>" maxlength="300"></div>
+    <div class="field"><label>Terms (printed under the invoice)</label><textarea class="textarea" name="terms" rows="4" maxlength="1500"><%= v.terms %></textarea></div>
+    <p class="subtle" style="margin:0">A new prefix applies to invoices issued from now on; issued numbers never change. Business: <strong><%= shared.businessName || 'not set' %></strong><%= shared.gstin ? ` · GSTIN ${shared.gstin}` : ' · no GSTIN yet' %>.</p>
+  </div>
+  <div class="card-foot"><button class="btn btn-primary" type="submit">Save <%= areaName %> invoice settings</button></div>
+</form>
+<% } %>
+<%- include('../../partials/layout-end') %>

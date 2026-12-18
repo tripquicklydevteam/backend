@@ -1,0 +1,48 @@
+<%
+  const backUrl = back && back.startsWith('?') ? `/admin/plugins/error-log${back}` : '/admin/plugins/error-log';
+  locals.crumbs = [{ label: 'Error Log', url: backUrl }, { label: e.id || `Line ${e.line}` }];
+  const rows = [
+    ['Reference', e.id ? `<code>${e.id}</code>` : null],
+    ['Time', e.time ? formatDate(e.time) : null],
+    ['Level', LEVELS[e.level] || e.level],
+    ['Type', KINDS[e.kind] || e.kind],
+    ['Where', SOURCES[e.source] || e.source],
+    ['HTTP status', e.status],
+    ['Request', e.method || e.path ? `<code>${e.method || ''}</code> ${String(e.path || '').replace(/</g, '&lt;')}` : null],
+    ['User', e.user ? `${String(e.user).replace(/</g, '&lt;')}${e.role ? ` · ${String(e.role).replace(/</g, '&lt;')}` : ''}` : null],
+    ['API token', e.apiToken],
+    ['IP', e.ip],
+    ['Request ID', e.requestId],
+    ['Error name', e.name ? `<code>${e.name}</code>` : null],
+    ['Error code', e.code ? `<code>${e.code}</code>` : null],
+    ['Process', e.pid],
+    ['Browser / client', e.userAgent],
+    ['File', `error-${e.day}.log, line ${e.line}`],
+  ].filter(([, v]) => v !== null && v !== undefined && v !== '');
+  const raw = { ...e }; delete raw.day; delete raw.line;
+  const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+%>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles">
+    <div class="eyebrow">Error Log · <%= e.day %></div>
+    <h1 style="word-break:break-word"><%= String(e.message || 'Error').slice(0, 160) %><%= String(e.message || '').length > 160 ? '…' : '' %></h1>
+    <p><span class="badge <%= e.level === 'error' ? 'badge-danger' : 'badge-warning' %>"><%= LEVELS[e.level] || e.level %></span> <%= e.time ? formatDate(e.time) : '' %></p>
+  </div>
+  <div class="actions"><a class="btn btn-ghost" href="<%= backUrl %>">Back to the list</a><a class="btn btn-ghost" href="/admin/plugins/error-log/download/<%= e.day %>"><%- include('../../partials/icon', { name: 'download' }) %> Download the day's file</a></div>
+</div>
+<div class="layout-split">
+  <div class="stack">
+    <section class="card"><div class="card-head"><h3>Message</h3></div><div class="card-body"><pre style="white-space:pre-wrap;word-break:break-word;margin:0"><%= e.message || '' %></pre></div></section>
+    <% if (e.stack) { %><section class="card"><div class="card-head"><h3>Stack trace</h3></div><div class="card-body"><pre style="margin:0;overflow:auto"><%= e.stack %></pre></div></section><% } %>
+    <section class="card"><div class="card-head"><h3>Log line (as stored)</h3></div><div class="card-body"><pre style="margin:0;overflow:auto"><%= JSON.stringify(raw, null, 2) %></pre></div></section>
+  </div>
+  <aside>
+    <section class="card"><div class="card-head"><h3>Details</h3></div>
+      <div class="card-body"><dl class="kv" style="margin:0">
+        <% rows.forEach(([k, v]) => { %><dt class="subtle"><%= k %></dt><dd style="margin:0 0 10px;word-break:break-word"><%- ['Reference', 'Request', 'User', 'Error name', 'Error code'].includes(k) ? v : esc(v) %></dd><% }) %>
+      </dl></div>
+    </section>
+  </aside>
+</div>
+<%- include('../../partials/layout-end') %>

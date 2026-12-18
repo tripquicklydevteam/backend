@@ -1,0 +1,61 @@
+<% locals.crumbs = [{ label: 'Enquiries' }, { label: 'Contact form settings' }];
+   const err = (k) => (errors[k] ? `<span class="field-error">${String(errors[k]).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])}</span>` : '');
+   const STATE_LABELS = { required: 'Required', optional: 'Optional', hidden: 'Hidden (not asked)' }; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Enquiries</div><h1>Contact form settings</h1><p>Your website and apps send the form to <code>POST /api/contact</code>. Everything below is checked again on the server.</p></div>
+  <div class="actions"><a class="btn btn-ghost" href="/admin/plugins/contact-form"><%- include('../../partials/icon', { name: 'mail' }) %> Messages</a></div></div>
+<form method="post" action="/admin/plugins/contact-form/settings" class="stack" style="gap:var(--s5);max-width:900px" autocomplete="off">
+  <%- include('../../partials/csrf') %>
+  <section class="card">
+    <div class="card-head"><div><h2>Fields</h2><div class="sub">Name is always required.</div></div></div>
+    <div class="card-body">
+      <div class="grid-2">
+        <% Object.entries(FIELD_LABELS).forEach(([k, label]) => { const v = cfg.fields?.[k] || 'optional'; %>
+          <div class="field"><label><%= label %><%= k === 'phone' ? ' (Indian + international)' : '' %></label>
+            <select class="select" name="field_<%= k %>"><% FIELD_STATES.forEach((s) => { %><option value="<%= s %>" <%= v === s ? 'selected' : '' %>><%= STATE_LABELS[s] %></option><% }) %></select><%- err('field_' + k) %></div>
+        <% }) %>
+      </div>
+      <label class="switch"><input type="checkbox" name="requireReplyChannel" <%= cfg.requireReplyChannel !== false ? 'checked' : '' %>><span class="track"></span> Ask for email <em>or</em> phone when both are optional (so you can always reply)</label>
+      <ul class="dt-notes" style="margin-top:var(--s3)">
+        <li>Name: 2–100 letters (any language), spaces and . ' -</li>
+        <li>Email: a real address format; common typos like gmial.com are caught.</li>
+        <li>Phone: 10-digit Indian numbers with or without +91 / 0 (98765 43210, +91 98765 43210, 011 2345 6789), or international numbers with + and the country code (+44 20 7946 0958, +1 415 555 0132, +971 50 123 4567). Saved as +919876543210.</li>
+        <li>Place: 2–100 characters. Message: 10–2,000 characters, no HTML.</li>
+      </ul>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Spam protection</h2></div>
+    <div class="card-body">
+      <div class="grid-2">
+        <div class="field"><label>Messages per hour from one network</label><input class="input <%= errors.perHour ? 'invalid' : '' %>" type="number" name="perHour" min="1" max="100" value="<%= cfg.perHour %>" style="max-width:140px"><%- err('perHour') %></div>
+        <div class="field"><label>Links allowed in a message</label><input class="input <%= errors.maxLinks ? 'invalid' : '' %>" type="number" name="maxLinks" min="0" max="10" value="<%= cfg.maxLinks %>" style="max-width:140px"><%- err('maxLinks') %></div>
+      </div>
+      <span class="hint">Also: a hidden <code>website</code> field catches bots (their messages go to Spam), and the same message sent twice within a day is saved once.</span>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>After sending</h2></div>
+    <div class="card-body">
+      <div class="field"><label>Thank-you message</label><textarea class="input <%= errors.successMessage ? 'invalid' : '' %>" name="successMessage" rows="2" maxlength="300"><%= cfg.successMessage %></textarea><%- err('successMessage') %><span class="hint">Returned by the API so your website and apps can show it.</span></div>
+      <div class="field"><label>Email alerts to</label><input class="input <%= errors.notifyEmails ? 'invalid' : '' %>" name="notifyEmails" value="<%= cfg.notifyEmails %>" placeholder="enquiries@yourcompany.com, sales@yourcompany.com"><%- err('notifyEmails') %><span class="hint">Comma-separated. Leave empty for no alerts.</span></div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>API</h2></div>
+    <div class="card-body">
+      <pre class="cf-code">POST <%= apiUrl %>
+Content-Type: application/json
+x-api-secret: &lt;your API secret&gt;
+
+{ "name": "Ravi Kumar", "email": "ravi@example.com", "phone_no": "+91 98765 43210",
+  "place": "Pune", "message": "We are 4 people looking for a 5-day Kerala trip.", "website": "" }
+
+201 → { "data": { "reference": "CQ-000123", "message": "Thank you! …" } }
+422 → { "error": { "message": "Please fix the highlighted fields.", "details": { "errors": { "phone_no": "…" } } } }</pre>
+      <span class="hint"><code>GET /api/contact</code> returns which fields are required, so forms can follow these settings.</span>
+    </div>
+  </section>
+  <div><button class="btn btn-primary" type="submit">Save settings</button></div>
+</form>
+<%- include('../../partials/layout-end') %>

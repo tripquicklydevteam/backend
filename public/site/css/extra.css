@@ -1,0 +1,30 @@
+/* Small additions to the website templates (loaded last, on every page). */
+
+/* Message below the Customized Tour form (home page) */
+.custom-tour .enquiry-msg{margin: 12px 4px 0 4px; font-size: 15px;}
+.custom-tour .enquiry-msg.success{color: #1a8f3c;}
+.custom-tour .enquiry-msg.error{color: #d93025;}
+
+/* Text pages: policies, terms … (block "Text") */
+.text-page{width: 90%; max-width: 1000px; margin: 0 auto; padding: 40px 0 60px 0; font-size: 16px; line-height: 1.7; color: #444444;}
+.text-page h1{margin: 0 0 20px 0; font-size: 34px; line-height: 1.25; font-weight: 700; color: #04356d;}
+.text-page h2{margin: 32px 0 12px 0; font-size: 24px; line-height: 1.3; font-weight: 700; color: #04356d;}
+.text-page h3{margin: 24px 0 10px 0; font-size: 19px; line-height: 1.35; font-weight: 700; color: #04356d;}
+.text-page p{margin: 0 0 14px 0;}
+.text-page ul,.text-page ol{margin: 0 0 16px 0; padding-left: 24px;}
+.text-page ul{list-style: disc;}
+.text-page ol{list-style: decimal;}
+.text-page li{margin-bottom: 6px;}
+.text-page a{color: #0071ba; text-decoration: underline;}
+.text-page img{max-width: 100%; height: auto;}
+.text-page table{display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 0 0 16px 0;}
+.text-page th,.text-page td{padding: 10px 14px; border: 1px solid #dddddd; text-align: left;}
+
+@media (max-width: 767px){
+  .text-page{padding: 26px 0 40px 0;}
+  .text-page h1{font-size: 27px;}
+  .text-page h2{font-size: 21px;}
+}
+
+/* Icon set (partials/icons.ejs): needed by blocks whose own stylesheet does not bring these rules */
+.icon-sprite{position: absolute; width: 0; height: 0; overflow: hidden;}

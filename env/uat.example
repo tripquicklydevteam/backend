@@ -1,0 +1,101 @@
+# ─────────────────────────────────────────────────────────────
+#  Trip Quickly CMS — UAT (testing server for the team / client sign-off)
+#  Copy to .env.uat (in the project folder) and fill in. Start with: npm run start:uat
+#  UAT runs hardened like Production (secure cookies, no stack traces, secrets required)
+#  but with test payments and mail kept away from real customers.
+# ─────────────────────────────────────────────────────────────
+APP_ENV=uat
+NODE_ENV=production
+PORT=1338
+APP_URL=https://uat-cms.tripquickly.com
+# PUBLIC_URL=https://uat-cms.tripquickly.com
+
+# Own database — never the Production one
+DB_DIALECT=mysql
+# Also accepted: DATABASE_HOST, DATABASE_PORT, DATABASE_NAME, DATABASE_USER, DATABASE_PASSWORD (same meaning as DB_*; set only one of each pair)
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=trip_quickly_uat
+DB_USER=tq_uat
+DB_PASSWORD=
+DB_SSL=false
+# Or SQLite: DB_DIALECT=sqlite  DB_STORAGE=./data/trip-quickly-uat.sqlite
+
+# Secrets: generate NEW ones for UAT (do not reuse Production's)
+#   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+JWT_SECRET=
+API_TOKEN_SALT=
+MFA_ENCRYPTION_KEY=
+API_SECRET=
+
+# Swagger UI of the website / app API at /api/docs (the frontend edition, generated live).
+# Super Admins always have the full Swagger in API Endpoint Management. Default: on in Development only.
+API_DOCS_PUBLIC=false
+# Error Log plugin: folder of the daily .log files (kept 180 days)
+# ERROR_LOG_DIR=./logs/error-log
+# COOKIE_SECURE: leave empty — on automatically when APP_URL is https://, off on http:// (true with http:// is refused: sign-in would break)
+COOKIE_SECURE=
+CORS_ORIGINS=https://uat.tripquickly.com
+
+# Mail: real SMTP is fine, but only the team receives it
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=
+SMTP_PASSWORD=
+MAIL_FROM="Trip Quickly UAT <no-reply@tripquickly.com>"
+# Team addresses or @domains that may get real mail, e.g. @tripquickly.com
+MAIL_ALLOWLIST=@tripquickly.com
+# Every other mail (customers) goes here instead, with the real recipient in the subject
+MAIL_REDIRECT_TO=qa@tripquickly.com
+MAIL_SUBJECT_PREFIX="[UAT] "
+
+# Razorpay: TEST keys only (rzp_test_…) in Payments settings
+PAYMENTS_ALLOW_LIVE_KEYS=false
+
+JOBS_ENABLED=true
+NO_INDEX=true
+ENV_BANNER=UAT — test data only. Payments are in Razorpay test mode.
+SEED_ADMIN_EMAIL=admin@tripquickly.com
+SEED_ADMIN_PASSWORD=
+AUTO_SEED=true
+
+# ── Environment switches (checked at start — an unsafe combination stops the server) ──
+# UAT / Production: real SMS through MSG91 and the code is always checked. OTP_BYPASS=true or OTP_ENABLED=false refuse to start.
+OTP_ENABLED=true
+OTP_BYPASS=false
+# Never true here: no stack traces or internal details reach visitors or API clients
+DEBUG=false
+# error | warn | info | debug (debug is refused outside Development) · pretty | json (one JSON object per line)
+LOG_LEVEL=info
+# LOG_FORMAT=json   (default: json when run by PM2 / aaPanel, readable text in a terminal)
+
+# Customer sign-in (website / app): phone + password, OR phone + SMS code (OTP). New accounts verify their number by code.
+# Outside Production, MSG91 sends only to the test numbers in Email & SMS settings.
+CUSTOMER_OTP_REQUIRED=true
+# Every sign-in needs an SMS code, also after phone + password (UAT: must stay true)
+CUSTOMER_LOGIN_OTP_REQUIRED=true
+CUSTOMER_OTP_PROVIDER=msg91
+CUSTOMER_OTP_MSG91_TEMPLATE_ID=66156552d6fc054e8c17da22
+CUSTOMER_OTP_MSG91_NAME_VAR=var1
+CUSTOMER_OTP_MSG91_VAR=var2
+CUSTOMER_OTP_MSG91_MINUTES_VAR=var3
+# 32+ random characters, e.g. node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+CUSTOMER_OTP_SECRET=
+# CUSTOMER_OTP_TTL_SECONDS=300
+# CUSTOMER_OTP_RESEND_SECONDS=60
+# CUSTOMER_OTP_MAX_ATTEMPTS=5
+# CUSTOMER_OTP_MAX_PER_HOUR=5
+# CUSTOMER_ACCESS_TOKEN_MINUTES=15
+# CUSTOMER_REFRESH_TOKEN_DAYS=30
+# CUSTOMER_MAX_LOGIN_ATTEMPTS=5      # wrong passwords in a row before the account is locked (3–20)
+# CUSTOMER_LOCK_MINUTES=15           # how long that lock lasts (1–1440)
+
+# Behind a proxy / load balancer (nginx, Cloudflare, AWS ALB): true, so rate limits see each visitor's own IP.
+TRUST_PROXY=true
+
+# Reset / set-password links that staff share with customers (WooCommerce → customer → Sign-in account).
+# Empty = the CMS page <APP_URL>/account/password; or your website page (it calls /api/v1/customer/password/link).
+# CUSTOMER_PASSWORD_LINK_URL=https://tripquickly.com/set-password
+# CUSTOMER_RESET_LINK_HOURS=24
+# CUSTOMER_SET_LINK_HOURS=72

@@ -1,0 +1,74 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Taxes' }];
+   locals.pageScripts = ['/js/wc-taxes.js'];
+   const E = (k) => (errors[k] ? `<span class="field-error">${errors[k].replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}</span>` : '');
+   const v = (x) => (x === null || x === undefined ? '' : x);
+   const sample = { 'group-package': 20000, 'personal-package': 15000, hotel: 4000, 'homestay-villa': 4000 }; %>
+<%- include('../../partials/layout-start') %>
+<%- include('../../partials/wc-switch', { set: 'taxes' }) %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow"><%= area ? AREAS[area] : 'WooCommerce' %></div><h1>Taxes</h1>
+    <p>One place for the tax of every section. Prices customers pay — and prices backend users charge when they book for a customer — are the <strong>sale price</strong> (when a sale is running) or the <strong>regular price</strong>, plus tax from this page.</p></div>
+</div>
+<% if (Object.keys(errors).length) { %><div class="alert alert-error">Please fix the highlighted fields.</div><% } %>
+<form method="post" action="/admin/plugins/woocommerce/taxes" class="stack" style="gap:var(--s5);max-width:980px" data-wc-taxes>
+  <fieldset class="wc-fieldset" style="display:flex;flex-direction:column;gap:var(--s5)" <%= canSave ? '' : 'disabled' %>>
+  <%- include('../../partials/csrf') %>
+  <input type="hidden" name="for" value="<%= area %>">
+  <section class="card">
+    <div class="card-head"><div><h2>General</h2><div class="sub">Shared by Packages, Hotels and Homestays &amp; Villas.</div></div></div>
+    <div class="card-body">
+      <label class="field" style="max-width:240px"><span class="label">Tax name on bills</span><input class="input" name="label" value="<%= v(taxes.label) %>" maxlength="30" placeholder="GST"></label>
+    </div>
+  </section>
+
+  <% sections.forEach(([key, def]) => { const t = taxes.sections[key] || {}; const slabs = [...(t.slabs || []), {}, {}].slice(0, Math.max(4, (t.slabs || []).length + 1)); const mode = def.slabs ? (t.mode || 'slabs') : 'flat'; %>
+  <section class="card wc-tax-card" data-tax-section="<%= key %>">
+    <div class="card-head">
+      <div><h2><%= def.label %></h2><div class="sub">Tax <%= def.unit %><%= def.slabs ? ' — on the room tariff of each night' : '' %></div></div>
+      <label class="switch"><input type="checkbox" name="sections[<%= key %>][enabled]" <%= t.enabled !== false ? 'checked' : '' %>><span class="track"></span> Charge tax</label>
+    </div>
+    <div class="card-body">
+      <% if (def.slabs) { %>
+      <div class="hl-days" style="margin-bottom:12px">
+        <label><input type="radio" name="sections[<%= key %>][mode]" value="slabs" <%= mode === 'slabs' ? 'checked' : '' %> data-tax-mode> Rate by room price per night (slabs)</label>
+        <label><input type="radio" name="sections[<%= key %>][mode]" value="flat" <%= mode === 'flat' ? 'checked' : '' %> data-tax-mode> One rate for every room</label>
+      </div>
+      <% } %>
+      <div class="grid-2" data-tax-flat <%= mode === 'flat' ? '' : 'hidden' %>>
+        <label class="field"><span class="label">Tax rate (%)</span><input class="input <%= errors[`${key}.rate`] ? 'invalid' : '' %>" type="number" step="0.01" min="0" max="50" name="sections[<%= key %>][rate]" value="<%= v(t.rate) %>" style="max-width:160px" data-tax-rate><%- E(`${key}.rate`) %></label>
+      </div>
+      <% if (def.slabs) { %>
+      <div data-tax-slabs <%= mode === 'slabs' ? '' : 'hidden' %>>
+        <p class="subtle" style="margin-top:0">Defaults follow Indian GST for hotel rooms: up to ₹1,000 a night exempt, up to ₹7,500 5%, above 18%. Check the rates with your accountant.</p>
+        <div class="hl-slabs"><% slabs.forEach((sl, i) => { %>
+          <label class="field"><span class="label">Room price per night up to (₹)</span><input class="input" type="number" min="1" name="sections[<%= key %>][slabs][<%= i %>][upTo]" value="<%= v(sl.upTo) %>" placeholder="empty = and above"></label>
+          <label class="field"><span class="label">Tax %</span><input class="input" type="number" min="0" max="50" step="0.01" name="sections[<%= key %>][slabs][<%= i %>][rate]" value="<%= v(sl.rate) %>"></label>
+        <% }) %></div>
+        <%- E(`${key}.slabs`) %>
+      </div>
+      <% } %>
+      <div class="wc-tax-foot">
+        <label class="switch"><input type="checkbox" name="sections[<%= key %>][inclusive]" <%= t.inclusive ? 'checked' : '' %> data-tax-incl><span class="track"></span> Prices I enter already include tax</label>
+        <span class="subtle wc-tax-example" data-tax-example data-amount="<%= sample[key] %>">Example: price ₹<%= sample[key].toLocaleString('en-IN') %> → customer pays <strong data-tax-pay></strong></span>
+      </div>
+    </div>
+  </section>
+  <% }) %>
+
+  <% const tc = taxes.tcs || { enabled: true, rate: 2, label: 'TCS' }; if (!area || area === 'packages') { %>
+  <section class="card" id="tcs">
+    <div class="card-head">
+      <div><h2>International packages — TCS</h2><div class="sub">Every package is <strong>National</strong> or <strong>International</strong> (Package data → Trip scope). National: the package tax above (Service tax, e.g. 5%). International: that tax <strong>plus TCS</strong>, on the package price (regular or running sale, after discount), added on top.</div></div>
+      <label class="switch"><input type="checkbox" name="tcs[enabled]" <%= tc.enabled !== false ? 'checked' : '' %>><span class="track"></span> Collect TCS</label>
+    </div>
+    <div class="card-body grid-2">
+      <label class="field"><span class="label">TCS rate (%)</span><input class="input" type="number" min="0" max="50" step="0.01" name="tcs[rate]" value="<%= v(tc.rate) %>" style="max-width:120px"><%- E('tcs.rate') %><span class="hint">Default 2%. Example: ₹1,00,000 package → ₹<%= (1000 * (Number(tc.rate) || 0)).toLocaleString('en-IN') %> TCS.</span></label>
+      <label class="field"><span class="label">Name on bills</span><input class="input" name="tcs[label]" value="<%= v(tc.label) %>" maxlength="20" placeholder="TCS"></label>
+    </div>
+  </section>
+  <% } %>
+
+  <% if (canSave) { %><div class="hl-save"><button class="btn btn-primary" type="submit">Save taxes</button></div><% } %>
+  </fieldset>
+</form>
+<%- include('../../partials/layout-end') %>

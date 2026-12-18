@@ -1,0 +1,7 @@
+<section class="about-offices">
+<h2 class="about-title"><%- h.br(b.heading) %></h2>
+<ul class="office-list">
+<% for (const o of b.offices || []) { %><li<% if (o.main) { %> class="office-main"<% } %>><%- h.icon('pin') %><%= o.name %><% if (o.label) { %> <small><%= o.label %></small><% } %></li>
+<% } %></ul>
+<% if (b.button_label) { %><p class="office-more"><a href="<%= h.url(b.button_url) %>" class="more-btn"><%= b.button_label %></a></p><% } %>
+</section>

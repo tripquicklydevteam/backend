@@ -1,0 +1,7 @@
+<%- include('../../partials/auth-start') %>
+<h1><%= title %></h1>
+<p class="lead">Store these one-time backup codes somewhere safe. Each code can be used once if you lose access to your authenticator app. <strong>They won’t be shown again.</strong></p>
+<div class="codes" id="backup-codes"><% codes.forEach((c) => { %><span><%= c %></span><% }) %></div>
+<div class="alert alert-warning">Download or copy them now — then continue.</div>
+<a class="btn btn-primary btn-block" href="<%= continueUrl %>">I’ve saved my codes — continue</a>
+<%- include('../../partials/auth-end') %>

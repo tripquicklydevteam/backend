@@ -1,0 +1,24 @@
+<%# Enquiry form: Tour / Hotel / General (fields change with the type: js/enquiry.js; sent by js/forms.js). c = city settings of the block %>
+<form class="home-search custom-form enquiry-form" action="/site/enquiry" method="post" novalidate>
+<fieldset class="enquiry-type">
+<legend class="sr-only">What is your enquiry about?</legend>
+<label><input type="radio" name="type" value="tour" checked><span>Enquiry for Tour</span></label>
+<label><input type="radio" name="type" value="hotel"><span>Enquiry for Hotel</span></label>
+<label><input type="radio" name="type" value="general"><span>General Enquiry</span></label>
+</fieldset>
+
+<%- include('contact-fields', { p: 'e-' }) %>
+<div class="search-fields trip-fields">
+<%- include('trip-fields', { p: 'e-', c, enquiry: true, singleDate: false }) %>
+</div>
+
+<div class="search-fields query-fields" hidden>
+<div class="search-field text-field query-field">
+<label for="e-query"><small>Write Your Query</small></label>
+<textarea id="e-query" name="query" rows="3" maxlength="1000" placeholder="Tell us how we can help you" required disabled></textarea>
+</div>
+</div>
+
+<p class="enquiry-msg" role="status"></p>
+<button type="submit" class="search-btn"><span>Submit</span></button>
+</form>

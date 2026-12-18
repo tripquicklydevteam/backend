@@ -1,0 +1,141 @@
+<%
+  // Plugin panels may add their own scripts (e.g. the hotel room editor) and whole tabs (placement: 'tab').
+  locals.pageScripts = [...new Set(['/js/media-picker.js', '/js/editor.js', ...panels.flatMap((p) => p.scripts || [])])];
+  const tabPanels = panels.filter((p) => p.placement === 'tab');
+  locals.crumbs = [{ label: 'Content' }, schema.kind === 'singleType' ? { label: schema.displayName } : { label: schema.displayName, url: `/admin/content/${schema.uid}` }];
+  if (schema.kind === 'collectionType') crumbs.push({ label: entry ? `#${entry.id}` : 'New entry' });
+  const history = panels.find((p) => p.id === 'history');
+%>
+<%- include('../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles">
+    <div class="eyebrow row" style="gap:6px"><%- typeIcon(schema.icon, schema.kind === 'singleType' ? 'file-text' : 'file') %> <%= schema.kind === 'singleType' ? 'Single type' : schema.displayName %></div>
+    <h1 id="entry-title"><%= entry ? (entry[Object.keys(schema.attributes).find((k) => ['title', 'name'].includes(k))] || `${schema.displayName} #${entry.id}`) : `New ${schema.displayName}` %></h1>
+    <p>
+      <% if (entry && schema.draftAndPublish) { %><span class="badge badge-<%= entry.status %>" id="entry-status"><%= entry.status %></span><% } %>
+      <% if (entry && entry.status === 'scheduled' && entry.scheduledAt) { %><span class="schedule-note"><%- include('../partials/icon', { name: 'clock' }) %> Goes live <strong data-local-time="<%= new Date(entry.scheduledAt).toISOString() %>"><%= formatDate(entry.scheduledAt) %></strong></span><% } %>
+      <% if (entry && entry.status === 'draft' && entry.scheduledAt) { %><span class="schedule-note is-missed" title="It could not be published automatically — check required fields and schedule again."><%- include('../partials/icon', { name: 'clock' }) %> Missed schedule (<%= formatDate(entry.scheduledAt) %>)</span><% } %>
+      <% if (entry) { %><span class="subtle">Last updated <%= formatDate(entry.updatedAt) %></span><% } %>
+    </p>
+  </div>
+  <div class="actions save-bar" id="save-bar">
+    <span class="dirty-dot" title="Unsaved changes"></span>
+    <% if (history) { %><button class="btn btn-ghost" type="button" data-open-drawer="history-drawer"><%- include('../partials/icon', { name: 'history' }) %> History</button><% } %>
+    <% if (schema.kind === 'singleType') { %><%- include('../partials/data-transfer', { dataset: 'content.' + schema.uid, label: schema.displayName, canExport: true, canImport: perms.update }) %><% } %>
+    <% if (schema.kind === 'singleType' && locals.trashTotal) { %>
+      <a class="btn btn-ghost" href="/admin/content/<%= schema.uid %>?view=trash" title="Earlier versions moved to the Trash"><%- include('../partials/icon', { name: 'trash' }) %> Trash (<%= trashTotal %>)</a>
+    <% } %>
+    <% if (entry && schema.kind === 'collectionType' && perms.update) { %>
+      <form method="post" action="/admin/content/<%= schema.uid %>/<%= entry.id %>/featured" class="inline-form">
+        <%- include('../partials/csrf') %><input type="hidden" name="featured" value="<%= entry.isFeatured ? 'false' : 'true' %>"><input type="hidden" name="back" value="/admin/content/<%= schema.uid %>/<%= entry.id %>">
+        <button class="btn <%= entry.isFeatured ? 'btn-featured' : 'btn-ghost' %>" type="submit" title="<%= entry.isFeatured ? 'Featured post — click to deactivate' : 'Mark as a featured post' %>"><%= entry.isFeatured ? '★ Featured' : '☆ Feature' %></button>
+      </form>
+    <% } %>
+    <% if (perms.duplicate) { %>
+      <form method="post" action="/admin/content/<%= schema.uid %>/<%= entry.id %>/duplicate" class="inline-form" data-confirm="Create a copy of this entry with all its fields? Unsaved changes on this page are not included." data-duplicate-entry>
+        <%- include('../partials/csrf') %><button class="btn btn-ghost" type="submit" title="Duplicate this entry (all fields) as a new draft">⧉ Duplicate</button>
+      </form>
+    <% } %>
+    <% if (perms.delete) { %>
+      <form method="post" action="/admin/content/<%= schema.uid %>/<%= entry.id %>/delete" class="inline-form" data-confirm="Move this entry to the Trash? You can restore it from the Trash at any time.">
+        <%- include('../partials/csrf') %><button class="btn btn-danger-ghost" type="submit" title="Move to Trash"><%- include('../partials/icon', { name: 'trash' }) %> Move to Trash</button>
+      </form>
+    <% } %>
+    <% if (perms.update) { %>
+      <button class="btn" type="button" data-save>Save</button>
+      <% if (perms.publish) { %>
+        <% if (entry && entry.status === 'published') { %>
+          <button class="btn" type="button" data-unpublish>Unpublish</button>
+          <button class="btn btn-success" type="button" data-save-publish>Save &amp; republish</button>
+        <% } else if (entry && entry.status === 'scheduled') { %>
+          <button class="btn" type="button" data-unpublish data-unpublish-msg="Cancel the schedule? The entry stays a draft until you publish or schedule it again.">Cancel schedule</button>
+          <button class="btn" type="button" data-schedule-toggle aria-expanded="false" aria-controls="schedule-pop"><%- include('../partials/icon', { name: 'clock' }) %> Reschedule</button>
+          <button class="btn btn-success" type="button" data-save-publish>Publish now</button>
+        <% } else { %>
+          <button class="btn" type="button" data-schedule-toggle aria-expanded="false" aria-controls="schedule-pop"><%- include('../partials/icon', { name: 'clock' }) %> Schedule</button>
+          <button class="btn btn-success" type="button" data-save-publish>Publish</button>
+        <% } %>
+      <% } %>
+    <% } %>
+  </div>
+</div>
+
+<% if (perms.update && perms.publish) { %>
+<div class="schedule-pop card" id="schedule-pop" role="dialog" aria-label="Schedule publishing" hidden>
+  <div class="schedule-pop-head">
+    <strong><%- include('../partials/icon', { name: 'clock' }) %> <%= entry && entry.status === 'scheduled' ? 'Reschedule' : 'Schedule publishing' %></strong>
+    <button class="btn btn-ghost btn-icon btn-sm" type="button" data-schedule-close aria-label="Close"><%- include('../partials/icon', { name: 'x' }) %></button>
+  </div>
+  <p class="subtle">Saves your changes now and publishes the entry automatically at this time. Until then it stays hidden from the website and API.</p>
+  <label class="schedule-label" for="schedule-at">Publish on</label>
+  <input class="input" type="datetime-local" id="schedule-at" step="60" required>
+  <div class="schedule-quick" role="group" aria-label="Quick picks">
+    <button class="schedule-chip" type="button" data-schedule-quick="1h">In 1 hour</button>
+    <button class="schedule-chip" type="button" data-schedule-quick="tomorrow">Tomorrow 9:00</button>
+    <button class="schedule-chip" type="button" data-schedule-quick="monday">Next Monday 9:00</button>
+  </div>
+  <div class="subtle schedule-tz" id="schedule-tz"></div>
+  <div class="field-error" id="schedule-error" hidden></div>
+  <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px">
+    <button class="btn btn-ghost" type="button" data-schedule-close>Cancel</button>
+    <button class="btn btn-primary" type="button" data-schedule-confirm><%- include('../partials/icon', { name: 'clock' }) %> <%= entry && entry.status === 'scheduled' ? 'Update schedule' : 'Schedule' %></button>
+  </div>
+</div>
+<% } %>
+
+<% if (tabPanels.length) { %>
+<nav class="status-tabs entry-tabs" data-entry-tabs role="tablist" aria-label="Sections">
+  <a href="#details" data-tab="details" role="tab" class="active" aria-selected="true">Details</a>
+  <% tabPanels.forEach((p) => { %><a href="#<%= p.id %>" data-tab="<%= p.id %>" role="tab" aria-selected="false"><%= p.tab %><% if (p.badge !== undefined && p.badge !== null) { %> <span class="count"><%= p.badge %></span><% } %></a><% }) %>
+</nav>
+<% } %>
+<div class="layout-split" data-tab-pane="details">
+  <div class="editor-main">
+  <form class="card" id="entry-form" novalidate autocomplete="off">
+    <div class="card-body editor-fields" id="editor-fields"><div class="empty">Loading editor…</div></div>
+  </form>
+  <%# Plugin boxes below the editor (panels with placement: 'main'). %>
+  <% panels.filter((p) => p.placement === 'main').forEach((p) => { %><%- include(p.partial, Object.assign({ panel: p }, p.data)) %><% }) %>
+  </div>
+  <aside>
+    <section class="card">
+      <div class="card-head"><h3>Information</h3></div>
+      <div class="card-body">
+        <dl class="kv">
+          <dt>Type</dt><dd><%= schema.displayName %></dd>
+          <% if (entry) { %>
+            <dt>ID</dt><dd>#<%= entry.id %></dd>
+            <% if (schema.draftAndPublish) { %><dt>Status</dt><dd><span class="badge badge-<%= entry.status %>"><%= entry.status %></span></dd>
+            <% if (entry.status === 'scheduled') { %><dt>Scheduled for</dt><dd data-local-time="<%= new Date(entry.scheduledAt).toISOString() %>"><%= formatDate(entry.scheduledAt) %></dd><% } else { %><dt>Published</dt><dd><%= formatDate(entry.publishedAt) %></dd><% } %><% } %>
+            <dt>Created</dt><dd><%= formatDate(entry.createdAt) %></dd>
+            <dt>Updated</dt><dd><%= formatDate(entry.updatedAt) %></dd>
+          <% } else { %>
+            <dt>Status</dt><dd><span class="badge badge-draft">new</span></dd>
+          <% } %>
+          <dt>Endpoint</dt><dd><code>/api/v1/<%= schema.kind === 'singleType' ? schema.singularName : schema.pluralName %><%= entry && schema.kind === 'collectionType' ? '/' + entry.id : '' %></code></dd>
+        </dl>
+      </div>
+    </section>
+    <% if (!perms.update) { %><div class="alert alert-info">You have read-only access to this entry.</div><% } %>
+    <% if (history) { %>
+    <section class="card">
+      <div class="card-head"><h3>Recent versions</h3><button class="btn btn-sm btn-ghost" type="button" data-open-drawer="history-drawer">View all</button></div>
+      <div>
+        <% history.data.revisions.slice(0, 3).forEach((r) => { %>
+          <div class="revision"><div class="rv">v<%= r.version %></div><div class="rv-body"><strong style="text-transform:capitalize"><%= r.action %></strong> <span class="subtle">by <%= r.userName || 'System' %></span><div class="subtle"><%= formatDate(r.createdAt) %></div></div></div>
+        <% }) %>
+        <% if (!history.data.revisions.length) { %><div class="card-body subtle">No revisions yet.</div><% } %>
+      </div>
+    </section>
+    <% } %>
+  </aside>
+</div>
+
+<% tabPanels.forEach((p) => { %><div class="entry-tab-pane" data-tab-pane="<%= p.id %>" role="tabpanel" hidden><%- include(p.partial, Object.assign({ panel: p }, p.data)) %></div><% }) %>
+
+<% panels.filter((p) => p.placement !== 'main' && p.placement !== 'tab').forEach((p) => { %><%- include(p.partial, Object.assign({ panel: p }, p.data)) %><% }) %>
+
+<%- include('../partials/media-picker') %>
+
+<script type="application/json" id="editor-data"><%- json(Object.assign({}, editorData, { canEdit: perms.update })) %></script>
+<%- include('../partials/layout-end') %>

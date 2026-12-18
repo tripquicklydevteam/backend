@@ -1,0 +1,17 @@
+<%- include('../../partials/auth-start') %>
+<h1>Set up two-factor authentication</h1>
+<p class="lead"><%= enforced ? 'Two-factor authentication is required for your role.' : 'Add a second layer of security to your account.' %> Scan the QR code with Google Authenticator, Authy or 1Password.</p>
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+<div class="qr"><img src="<%= qr %>" alt="QR code for your authenticator app" width="200" height="200"></div>
+<p class="subtle" style="text-align:center;margin-bottom:6px">Can’t scan? Enter this key manually:</p>
+<div class="secret-box" style="margin-bottom:20px"><%= secret %></div>
+<form method="post" action="/admin/mfa/setup" autocomplete="off">
+  <%- include('../../partials/csrf') %>
+  <div class="field">
+    <label for="code">Enter the 6-digit code shown in the app</label>
+    <input class="input otp-input" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required autofocus placeholder="000000">
+  </div>
+  <button class="btn btn-primary btn-block" type="submit">Verify &amp; enable</button>
+</form>
+<div class="auth-links"><a href="<%= pendingFlow ? '/admin/auth/login' : '/admin/profile' %>">← Cancel</a></div>
+<%- include('../../partials/auth-end') %>

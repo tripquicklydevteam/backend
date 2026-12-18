@@ -1,0 +1,38 @@
+<%
+  locals.crumbs = [{ label: schema.displayName, url: `/admin/content/${schema.uid}` }, { label: `#${entryId}`, url: schema.kind === 'singleType' ? `/admin/content/${schema.uid}` : `/admin/content/${schema.uid}/${entryId}` }, { label: 'Compare versions' }];
+  const show = (v, type) => {
+    if (v === null || v === undefined || v === '') return '<span class="subtle">empty</span>';
+    if (type === 'richtext') return `<pre>${String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</pre>`;
+    if (typeof v === 'object') return `<pre>${JSON.stringify(v, null, 2).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</pre>`;
+    return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  };
+  const changedCount = rows.filter((r) => r.changed).length;
+%>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Content history</div><h1>Compare versions</h1><p><%= changedCount %> field<%= changedCount === 1 ? '' : 's' %> differ between <strong><%= left.label %></strong> and <strong><%= right.label %></strong>.</p></div>
+  <div class="actions">
+    <form method="get" class="row" style="gap:6px">
+      <select class="select" name="a" style="width:auto"><% revisions.forEach((r) => { %><option value="<%= r.id %>" <%= left.rev && left.rev.id === r.id ? 'selected' : '' %>>v<%= r.version %> · <%= r.action %></option><% }) %></select>
+      <span class="subtle">vs</span>
+      <select class="select" name="b" style="width:auto"><option value="current" <%= !right.rev ? 'selected' : '' %>>Current</option><% revisions.forEach((r) => { %><option value="<%= r.id %>" <%= right.rev && right.rev.id === r.id ? 'selected' : '' %>>v<%= r.version %> · <%= r.action %></option><% }) %></select>
+      <button class="btn" type="submit">Compare</button>
+    </form>
+    <% if (canRestore && left.rev) { %>
+      <form method="post" action="/admin/plugins/content-history/<%= schema.uid %>/<%= entryId %>/restore/<%= left.rev.id %>" class="inline-form" data-confirm="Restore <%= left.label %>?">
+        <%- include('../../partials/csrf') %><button class="btn btn-primary" type="submit">Restore <%= left.label %></button>
+      </form>
+    <% } %>
+  </div>
+</div>
+<section class="card">
+  <div class="compare">
+    <div class="chead">Field</div><div class="chead"><%= left.label %> <%= left.rev ? `· ${formatDate(left.rev.createdAt)}` : '' %></div><div class="chead"><%= right.label %> <%= right.rev ? `· ${formatDate(right.rev.createdAt)}` : '' %></div>
+    <% rows.forEach((r) => { %>
+      <div class="cname"><%= r.name %><div class="subtle"><%= r.type %></div></div>
+      <div class="cval <%= r.changed ? 'changed' : '' %>"><%- show(r.left, r.type) %></div>
+      <div class="cval <%= r.changed ? 'changed' : '' %>"><%- show(r.right, r.type) %></div>
+    <% }) %>
+  </div>
+</section>
+<%- include('../../partials/layout-end') %>

@@ -1,0 +1,66 @@
+<% const P = '/admin/plugins/hotel'; locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Inventory' }, { label: 'Overview' }];
+   const num = (n) => Number(n || 0).toLocaleString('en-IN');
+   const dd = (s) => new Date(`${s}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+   const wd = (s) => new Date(`${s}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });
+   const T = ov.tot;
+   const label = { overbooked: 'Overbooked', 'sold-out': 'Sold out', low: 'Few left' }; %>
+<%- include('../../partials/layout-start') %>
+<%- include('../../partials/inventory-tabs', { kind: locals.hotelKind === 'homestay-villa' ? 'homestays' : 'hotels', active: 'overview' }) %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow"><%= locals.areaLabel %> · Inventory</div><h1>Overview</h1>
+    <p>Next <%= ov.days %> days for every room type: <strong>sold</strong>, <strong>on hold</strong> (unpaid online bookings until they expire), <strong>allotments</strong>, <strong>out of order</strong> and <strong>rooms left</strong>. Each cell shows rooms left and occupancy. Change rooms, stop-sell, out-of-order and overbooking in <a href="<%= P %>/calendar">Calendar</a>.</p></div>
+</div>
+<form class="toolbar inv-filters" method="get" style="margin-bottom:var(--s4)"><input type="hidden" name="tab" value="overview">
+  <select class="select" name="hotel"><option value="">All my hotels</option><% hotels.forEach((h) => { %><option value="<%= h.id %>" <%= hotelId === h.id ? 'selected' : '' %>><%= h.name %></option><% }) %></select>
+  <input class="input" type="date" name="from" value="<%= ov.from %>" aria-label="From">
+  <select class="select" name="days"><% [7, 14, 30, 60].forEach((n) => { %><option value="<%= n %>" <%= ov.days === n ? 'selected' : '' %>><%= n %> days</option><% }) %></select>
+  <button class="btn btn-primary" type="submit">Show</button>
+</form>
+<div class="inv-tiles">
+  <div class="inv-tile"><span>Occupancy</span><strong><%= T.occupancy %>%</strong></div>
+  <div class="inv-tile"><span>Room-nights to sell</span><strong><%= num(T.sellable) %></strong></div>
+  <div class="inv-tile"><span>Sold</span><strong><%= num(T.sold) %></strong></div>
+  <div class="inv-tile" title="Unpaid online bookings hold rooms until they expire"><span>On hold (unpaid)</span><strong><%= num(T.held) %></strong></div>
+  <div class="inv-tile"><span>Allotments</span><strong><%= num(T.allotted) %></strong></div>
+  <div class="inv-tile"><span>Out of order</span><strong><%= num(T.ooo) %></strong></div>
+  <div class="inv-tile"><span>Left</span><strong><%= num(T.available) %></strong></div>
+  <div class="inv-tile" title="Room-nights booked in the last 7 days for these dates"><span>Pickup · 7 days</span><strong><%= num(T.pickup) %></strong></div>
+  <div class="inv-tile <%= T.waiting ? 'is-warn' : '' %>"><span>Waitlist</span><strong><%= num(T.waiting) %></strong></div>
+  <div class="inv-tile <%= T.soldOut ? 'is-bad' : '' %>"><span>Sold-out nights</span><strong><%= num(T.soldOut) %></strong></div>
+  <% if (T.overbooked) { %><div class="inv-tile is-bad"><span>Overbooked nights</span><strong><%= num(T.overbooked) %></strong></div><% } %>
+</div>
+<% if (ov.alerts.length) { %>
+<section class="card inv-alerts">
+  <div class="card-head"><div><h3>Alerts</h3><div class="sub">Nights that are overbooked, sold out or have <%= ov.lowRooms %> or fewer rooms left.</div></div></div>
+  <ul class="inv-alert-list"><% ov.alerts.forEach((a) => { %><li class="inv-alert inv-alert-<%= a.st %>"><strong><%= a.hotel %> · <%= a.room %></strong> · <%= wd(a.date) %> <%= dd(a.date) %> <span class="badge <%= a.st === 'low' ? 'badge-warning' : 'badge-danger' %>"><%= a.st === 'overbooked' ? `Overbooked by ${a.over}` : a.st === 'low' ? `${a.avail} left` : label[a.st] %></span><% if (a.waiting) { %> <span class="subtle">· <%= a.waiting %> waiting</span><% } %></li><% }) %></ul>
+</section>
+<% } %>
+<section class="card">
+  <% if (!ov.rows.length) { %><div class="empty"><div class="empty-icon">🛏️</div><h3>No room types</h3><p>Add room types to a hotel first.</p></div><% } else { %>
+  <div class="card-body ov-grid">
+    <table class="ov-table">
+      <thead><tr><th></th><% ov.dates.forEach((d) => { %><th><%= wd(d) %><br><%= dd(d) %></th><% }) %></tr></thead>
+      <tbody>
+        <% ov.rows.forEach((row) => { %>
+        <tr>
+          <td class="ov-name"><strong><%= row.rt.name %></strong><div class="subtle"><%= row.hotel?.name %> · <%= row.rt.totalRooms %> rooms<%= row.rt.overbookLimit ? ` · overbook ${row.rt.overbookLimit}` : '' %></div></td>
+          <% row.cells.forEach((c) => { %><td class="ov-cell ov-<%= c.st %>" title="<%= dd(c.date) %>: <%= c.sold %> sold<%= c.held ? ` (${c.held} on hold)` : '' %> of <%= c.sell %><%= c.allotted ? ` · ${c.allotted} allotted` : '' %><%= c.ooo ? ` · ${c.ooo} out of order` : '' %><%= c.waiting ? ` · ${c.waiting} waiting` : '' %>"><b><%= c.st === 'overbooked' ? `−${c.over}` : c.st === 'closed' ? '✕' : c.avail %></b><small><%= c.occ %>%</small></td><% }) %>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% } %>
+</section>
+<% if (hp.availability.update) { %>
+<section class="card" style="margin-top:var(--s4)">
+  <div class="card-head"><div><h3>Alerts &amp; waitlist settings</h3><div class="sub">Shared with package inventory.</div></div></div>
+  <form class="card-body inv-form-grid" method="post" action="/admin/plugins/woocommerce/inventory/settings"><%- include('../../partials/csrf') %><input type="hidden" name="back" value="hotels">
+    <label class="field" style="margin:0"><span class="label">“Few rooms left” at</span><input class="input" type="number" name="lowRooms" min="1" max="1000" value="<%= ov.lowRooms %>"></label>
+    <label class="field" style="margin:0"><span class="label">Waitlist offer valid (hours)</span><input class="input" type="number" name="waitlistOfferHours" min="1" max="168" value="<%= offerHours %>"></label>
+    <label class="field span-2" style="margin:0"><span class="label">Email alerts to</span><input class="input" type="email" name="stockAlertEmail" value="<%= alertEmail %>" placeholder="ops@yourcompany.com"></label>
+    <button class="btn btn-sm" type="submit">Save</button>
+  </form>
+</section>
+<% } %>
+<%- include('../../partials/layout-end') %>

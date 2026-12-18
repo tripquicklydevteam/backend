@@ -1,0 +1,47 @@
+<% locals.pageScripts = ['/js/builder.js']; %>
+<%- include('../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles">
+    <div class="eyebrow">Content-Type Builder</div>
+    <h1>Model your content</h1>
+    <p>Changes create or alter <code><%= process.env.DB_TABLE_PREFIX || 'tq_' %>*</code> tables instantly and expose REST endpoints — no restart needed.</p>
+  </div>
+</div>
+
+<div class="builder">
+  <nav class="card builder-nav" aria-label="Schemas">
+    <h4>Collection types <a href="/admin/builder?new=collectionType" title="New collection type">＋</a></h4>
+    <div class="nav-sortable" data-sortable="collectionType" aria-label="Drag to change the display order">
+    <% types.filter((t) => t.kind === 'collectionType').forEach((t) => { %>
+      <a class="item sortable-item <%= selected && selected.kind === 'contentType' && selected.uid === t.uid ? 'active' : '' %>" href="/admin/builder?type=<%= t.uid %>" draggable="true" data-uid="<%= t.uid %>" title="Drag to reorder · Alt+↑/↓ to move"><span class="drag-handle" aria-hidden="true">⋮⋮</span><%- typeIcon(t.icon, 'file') %> <%= t.displayName %></a>
+    <% }) %>
+    </div>
+    <h4>Single types <a href="/admin/builder?new=singleType" title="New single type">＋</a></h4>
+    <div class="nav-sortable" data-sortable="singleType" aria-label="Drag to change the display order">
+    <% types.filter((t) => t.kind === 'singleType').forEach((t) => { %>
+      <a class="item sortable-item <%= selected && selected.kind === 'contentType' && selected.uid === t.uid ? 'active' : '' %>" href="/admin/builder?type=<%= t.uid %>" draggable="true" data-uid="<%= t.uid %>" title="Drag to reorder · Alt+↑/↓ to move"><span class="drag-handle" aria-hidden="true">⋮⋮</span><%- typeIcon(t.icon, 'file-text') %> <%= t.displayName %></a>
+    <% }) %>
+    </div>
+    <p class="hint" style="padding:4px 8px 0">Drag types to set their order in the admin sidebar.</p>
+    <h4>Components <a href="/admin/builder?new=component" title="New component">＋</a></h4>
+    <% components.forEach((c) => { %>
+      <a class="item <%= selected && selected.kind === 'component' && selected.uid === c.uid ? 'active' : '' %>" href="/admin/builder?component=<%= encodeURIComponent(c.uid) %>"><%- typeIcon(c.icon, 'blocks') %> <%= c.displayName %> <span class="subtle" style="margin-left:auto"><%= c.category %></span></a>
+    <% }) %>
+  </nav>
+
+  <section id="builder-root" aria-live="polite">
+    <div class="card"><div class="empty">Loading builder…</div></div>
+  </section>
+</div>
+
+<!-- Field type picker / field editor modal (rendered by builder.js) -->
+<div class="overlay" id="field-modal" hidden>
+  <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="field-modal-title">
+    <div class="modal-head"><h3 id="field-modal-title">Add a field</h3><button class="btn btn-ghost btn-icon" type="button" data-close-modal aria-label="Close"><%- include('../partials/icon', { name: 'x' }) %></button></div>
+    <div class="modal-body" id="field-modal-body"></div>
+    <div class="modal-foot" id="field-modal-foot"></div>
+  </div>
+</div>
+
+<script type="application/json" id="builder-data"><%- json(builderData) %></script>
+<%- include('../partials/layout-end') %>

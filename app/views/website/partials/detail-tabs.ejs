@@ -1,0 +1,4 @@
+<%# Tabs of a detail page. tabs = [[key, icon file, label (HTML)]] %>
+<ul class="detail-tab" role="tablist">
+<% tabs.forEach(([key, icon, label], i) => { %><li role="presentation"<% if (!i) { %> class="active"<% } %>><button type="button" role="tab" id="tab-btn-<%= key %>" aria-controls="tab-<%= key %>"<% if (!i) { %> aria-selected="true" class="active"<% } else { %> aria-selected="false" tabindex="-1"<% } %>><img src="/site/images/<%= icon %>" alt=""><span class="tab-name"><%- label %></span></button></li>
+<% }) %></ul>

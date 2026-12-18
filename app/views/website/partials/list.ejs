@@ -1,0 +1,4 @@
+<%# Simple list. items, cls %>
+<ul<% if (cls) { %> class="<%= cls %>"<% } %>>
+<% for (const x of items) { %><li><%= x %></li>
+<% } %></ul>

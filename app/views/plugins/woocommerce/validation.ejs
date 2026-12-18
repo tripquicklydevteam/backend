@@ -1,0 +1,51 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Validation & messages' }];
+   const groups = [...new Set(Object.values(MESSAGES).map((m) => m.group))]; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Packages &amp; hotels</div><h1>Validation &amp; messages</h1>
+    <p>Decide which fields customers must fill in, their limits and format, and the exact error message for each rule. Below, change the texts customers see in common situations. Fields of your content types have their own error messages: Content-Type Builder → field → <em>Error messages</em>.</p></div>
+</div>
+<form method="post" action="/admin/plugins/woocommerce/validation" class="stack" style="gap:var(--s4)">
+  <%- include('../../partials/csrf') %>
+  <fieldset <%= canSave ? '' : 'disabled' %> class="stack" style="gap:var(--s4);border:0;padding:0;margin:0">
+  <% Object.entries(FORMS).forEach(([form, def]) => { %>
+  <section class="card" id="form-<%= form %>">
+    <div class="card-head"><div><h2><%= def.label %></h2><div class="sub"><%= def.where %> The built-in checks (valid phone number, valid email) always run too.</div></div></div>
+    <div class="table-wrap"><table class="table vr-table">
+      <thead><tr><th>Field</th><th>Required</th><th>Min</th><th>Max</th><th>Format</th><th>Error messages <span class="subtle">(empty = default)</span></th></tr></thead>
+      <tbody><% Object.entries(forms[form]).forEach(([k, r]) => { const n = `forms[${form}][${k}]`; const isNum = r.type === 'number'; %>
+        <tr>
+          <td><strong><%= r.label %></strong><div class="subtle"><%= isNum ? 'number' : r.type === 'email' ? 'email' : 'text' %></div></td>
+          <td><% if (r.locked.includes('required')) { %><span class="badge">always</span><% } else { %><input type="checkbox" name="<%= n %>[required]" <%= r.required ? 'checked' : '' %> aria-label="<%= r.label %> required"><% } %></td>
+          <td><input class="input" type="number" min="0" name="<%= n %>[min]" value="<%= r.min ?? '' %>" style="width:80px" placeholder="<%= isNum ? 'value' : 'chars' %>"></td>
+          <td><input class="input" type="number" min="0" name="<%= n %>[max]" value="<%= r.max ?? '' %>" style="width:80px" placeholder="<%= isNum ? 'value' : 'chars' %>"></td>
+          <td><% if (isNum || r.type === 'email') { %><span class="subtle">—</span><% } else { %>
+            <select class="select" name="<%= n %>[pattern]"><option value="">Any text</option><% Object.entries(PATTERNS).forEach(([pk, p]) => { %><option value="<%= pk %>" <%= r.pattern === pk ? 'selected' : '' %>><%= p.label %></option><% }) %></select>
+            <input class="input" name="<%= n %>[regex]" value="<%= r.regex || '' %>" placeholder="own pattern, e.g. ^[A-Z]{3}\d+$" style="margin-top:4px"><% } %></td>
+          <td class="vr-msgs">
+            <% [['required', 'If empty'], ['min', 'Too short / small'], ['max', 'Too long / big'], ['pattern', 'Wrong format']].forEach(([m, l]) => { if (m === 'pattern' && (isNum || r.type === 'email')) return; %>
+            <input class="input" name="<%= n %>[messages][<%= m %>]" value="<%= r.messages[m] || '' %>" maxlength="300" placeholder="<%= l %>: <%= (RULE_MESSAGES[isNum && (m === 'min' || m === 'max') ? `${m}Number` : m]).replace('{label}', r.label) %>">
+            <% }) %>
+          </td>
+        </tr>
+      <% }) %></tbody>
+    </table></div>
+  </section>
+  <% }) %>
+
+  <section class="card" id="messages">
+    <div class="card-head"><div><h2>Messages customers see</h2><div class="sub">Leave a box empty to keep the default. Words in {braces} are filled in for you.</div></div></div>
+    <div class="card-body stack" style="gap:var(--s3)">
+      <% groups.forEach((g) => { %>
+      <h3 style="margin:var(--s2) 0 0"><%= g %></h3>
+      <% Object.entries(MESSAGES).filter(([, m]) => m.group === g).forEach(([key, m]) => { %>
+      <label class="field"><span class="label"><%= m.label %><% if ((m.vars || []).length) { %> <span class="subtle"><%= m.vars.map((v) => `{${v}}`).join(' ') %></span><% } %></span>
+        <input class="input" name="messages[<%= key %>]" value="<%= own[key] || '' %>" maxlength="500" placeholder="<%= m.text %>"></label>
+      <% }) %>
+      <% }) %>
+    </div>
+  </section>
+  <% if (canSave) { %><div class="hl-save"><button class="btn btn-primary" type="submit">Save validation &amp; messages</button></div><% } %>
+  </fieldset>
+</form>
+<%- include('../../partials/layout-end') %>

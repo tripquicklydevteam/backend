@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= meta.title %></title>
+<% if (meta.description) { %><meta name="description" content="<%= meta.description %>">
+<% } %><% if (meta.keywords) { %><meta name="keywords" content="<%= meta.keywords %>">
+<% } %><% if (meta.noIndex) { %><meta name="robots" content="noindex, nofollow">
+<% } %><link rel="canonical" href="<%= meta.canonical %>">
+<meta property="og:type" content="website">
+<meta property="og:title" content="<%= meta.title %>">
+<% if (meta.description) { %><meta property="og:description" content="<%= meta.description %>">
+<% } %><% if (meta.image) { %><meta property="og:image" content="<%= meta.image %>">
+<% } %><meta property="og:url" content="<%= meta.canonical %>">
+<link rel="icon" href="<%= h.src(site.logo, '/site/images/logo.png') %>">
+<% for (const f of assets.css) { %><link rel="stylesheet" href="/site/css/<%= f %>.css?v=<%= version %>">
+<% } %></head>
+
+<body class="<%= assets.body %>"<% if (off.length) { %> data-off="<%= off.join(' ') %>"<% } %>>
+<% if (sprite) { %><svg class="icon-sprite" aria-hidden="true" focusable="false">
+<%- sprite %>
+</svg>
+<% } %><%- html %>
+<% for (const f of assets.js) { %><script src="/site/js/<%= f %>.js?v=<%= version %>"></script>
+<% } %></body>
+</html>

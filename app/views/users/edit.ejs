@@ -1,0 +1,122 @@
+<%
+  locals.crumbs = [{ label: 'Users', url: '/admin/users' }, { label: editUser ? editUser.fullName : 'New user' }];
+  const v = values || {};
+  const locked = editUser && editUser.lockedUntil && new Date(editUser.lockedUntil) > new Date();
+%>
+<%- include('../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Users</div><h1><%= editUser ? editUser.fullName : 'Invite a new user' %></h1><% if (editUser) { %><p><%= editUser.email %></p><% } %></div>
+</div>
+<div class="layout-split">
+  <form class="card" method="post" action="<%= editUser ? `/admin/users/${editUser.id}` : '/admin/users' %>">
+    <%- include('../partials/csrf') %>
+    <div class="card-head"><h2>Profile</h2></div>
+    <div class="card-body">
+      <%- include('../partials/errors') %>
+      <% if (locals.canManage === false) { %><div class="alert alert-info">This user’s role (<%= editUser.role.name %>) is at your level or above, so you can view the account but not change it.</div><% } %>
+      <fieldset class="hl-fieldset" <%= locals.canManage === false ? 'disabled' : '' %>>
+      <div class="grid-2">
+        <div class="field"><label for="firstname">First name</label><input class="input" id="firstname" name="firstname" value="<%= v.firstname || '' %>"></div>
+        <div class="field"><label for="lastname">Last name</label><input class="input" id="lastname" name="lastname" value="<%= v.lastname || '' %>"></div>
+        <div class="field"><label for="email">Email <span class="req">*</span></label><input class="input" id="email" name="email" type="email" required value="<%= v.email || '' %>"></div>
+        <div class="field"><label for="username">Username</label><input class="input" id="username" name="username" value="<%= v.username || '' %>"></div>
+        <div class="field"><label for="roleId">Role <span class="req">*</span></label>
+          <select class="select" id="roleId" name="roleId" required>
+            <% roles.forEach((r) => { %><option value="<%= r.id %>" <%= Number(v.roleId) === r.id ? 'selected' : '' %>><%= r.name %> · level <%= r.rank %><%= r.adminAccess ? '' : ' (API only)' %></option><% }) %>
+          </select>
+          <span class="hint">Only roles below your own level are listed.</span>
+        </div>
+        <div class="field"><label>&nbsp;</label><label class="switch"><input type="checkbox" name="isActive" <%= v.isActive !== false ? 'checked' : '' %>><span class="track"></span> Account active</label></div>
+      </div>
+      <hr>
+      <h3 style="margin-bottom:12px"><%= editUser ? 'Set a new password' : 'Initial password' %></h3>
+      <p class="hint"><%= editUser ? 'Leave blank to keep the current password. Changing it signs the user out everywhere.' : 'Share it securely — the password policy applies.' %></p>
+      <div class="grid-2 pw-grid">
+        <%- include('../partials/password-fields', { ruleList, rules, label: 'Password', required: !editUser, email: v.email || '' }) %>
+      </div>
+      <% if (!editUser || editUser.id !== user.id) { %>
+      <div class="field"><label class="check"><input type="checkbox" name="mustChangePassword" <%= v.mustChangePassword ? 'checked' : '' %>> Ask for a new password at <%= editUser ? 'next' : 'first' %> sign-in</label>
+        <span class="hint">They sign in with the password you set, then must choose their own before they can continue.</span></div>
+      <% } %>
+      <div class="form-actions"><a class="btn btn-ghost" href="/admin/users">Cancel</a><button class="btn btn-primary" type="submit"><%= editUser ? 'Save changes' : 'Create user' %></button></div>
+      </fieldset>
+    </div>
+  </form>
+
+  <aside>
+    <% if (editUser) { %>
+    <section class="card">
+      <div class="card-head"><h3>Profile photo</h3></div>
+      <div class="card-body avatar-editor">
+        <%- include('../partials/avatar', { u: editUser, size: 96, cls: 'avatar-xl' }) %>
+        <% if (can('update', 'users')) { %>
+        <div class="stack" style="gap:8px;flex:1">
+          <label class="btn btn-primary btn-sm" style="width:fit-content">
+            <%- include('../partials/icon', { name: 'upload' }) %> <%= editUser.avatarId ? 'Change photo' : 'Upload photo' %>
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden data-avatar-upload="/admin/users/<%= editUser.id %>/avatar">
+          </label>
+          <% if (editUser.avatarId) { %>
+          <form method="post" action="/admin/users/<%= editUser.id %>/avatar/delete" class="inline-form" data-confirm="Remove this profile photo?">
+            <%- include('../partials/csrf') %><button class="btn btn-sm btn-danger-ghost" type="submit"><%- include('../partials/icon', { name: 'trash' }) %> Remove</button>
+          </form>
+          <% } %>
+          <span class="hint">JPG, PNG, WebP, GIF or AVIF · max 5 MB · square images look best.</span>
+        </div>
+        <% } %>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h3>Account</h3></div>
+      <div class="card-body">
+        <dl class="kv">
+          <dt>Role</dt><dd><%= editUser.role ? editUser.role.name : '—' %></dd>
+          <dt>Last login</dt><dd><%= formatDate(editUser.lastLoginAt) %></dd>
+          <dt>Password set</dt><dd><%= formatDate(editUser.passwordChangedAt) %></dd>
+          <dt>Created</dt><dd><%= formatDate(editUser.createdAt) %></dd>
+          <% if (locked) { %><dt>Locked until</dt><dd><span class="badge badge-warning"><%= formatDate(editUser.lockedUntil) %></span></dd><% } %>
+        </dl>
+      </div>
+      <div class="card-foot" style="flex-wrap:wrap">
+        <% if (can('update', 'users')) { %>
+          <% if (locked) { %><form method="post" action="/admin/users/<%= editUser.id %>/unlock" class="inline-form"><%- include('../partials/csrf') %><button class="btn btn-sm" type="submit"><%- include('../partials/icon', { name: 'lock' }) %> Unlock</button></form><% } %>
+          <form method="post" action="/admin/users/<%= editUser.id %>/revoke-sessions" class="inline-form" data-confirm="Sign this user out of all sessions?"><%- include('../partials/csrf') %><button class="btn btn-sm" type="submit">Revoke sessions</button></form>
+        <% } %>
+        <% if (can('delete', 'users') && editUser.id !== user.id) { %>
+          <form method="post" action="/admin/users/<%= editUser.id %>/delete" class="inline-form" data-confirm="Delete <%= editUser.email %> permanently?"><%- include('../partials/csrf') %><button class="btn btn-sm btn-danger-ghost" type="submit"><%- include('../partials/icon', { name: 'trash' }) %> Delete</button></form>
+        <% } %>
+      </div>
+    </section>
+    <% if (editUser.id !== user.id && can('update', 'users') && locals.canManage !== false) {
+         const linkLive = editUser.resetTokenExpiresAt && new Date(editUser.resetTokenExpiresAt) > new Date(); %>
+    <section class="card pw-reset-card">
+      <div class="card-head"><h3>Password reset</h3></div>
+      <div class="card-body">
+        <% if (editUser.preferences && editUser.preferences.mustChangePassword) { %>
+          <div><span class="badge badge-warning">Must choose a new password at next sign-in</span></div>
+        <% } %>
+        <% if (linkLive) { %>
+          <p class="hint" style="margin:0">A reset link is waiting to be used — valid until <strong><%= formatDate(editUser.resetTokenExpiresAt) %></strong>.</p>
+        <% } else { %>
+          <p class="hint" style="margin:0">Email <%= editUser.email %> a secure link to choose a new password. It works once and is valid for <%= reset.adminLinkHours %> hour<%= reset.adminLinkHours === 1 ? '' : 's' %>. Their current password keeps working until they use it.</p>
+        <% } %>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <form method="post" action="/admin/users/<%= editUser.id %>/send-reset" class="inline-form" data-confirm="Email <%= editUser.email %> a password reset link?">
+            <%- include('../partials/csrf') %><button class="btn btn-sm btn-primary" type="submit" <%= editUser.isActive ? '' : 'disabled' %>><%- include('../partials/icon', { name: 'mail' }) %> <%= linkLive ? 'Send a new link' : 'Email a reset link' %></button>
+          </form>
+          <% if (linkLive) { %>
+          <form method="post" action="/admin/users/<%= editUser.id %>/cancel-reset" class="inline-form"><%- include('../partials/csrf') %><button class="btn btn-sm btn-ghost" type="submit">Cancel link</button></form>
+          <% } %>
+        </div>
+        <% if (!editUser.isActive) { %><p class="hint" style="margin:0">Activate the account to send a link.</p><% } %>
+      </div>
+    </section>
+    <% } %>
+    <% (locals.sections || []).forEach((s) => { %><%- include(s.partial, s.data) %><% }) %>
+    <% } else { %>
+    <div class="alert alert-info">New users can sign in immediately. If MFA is enforced for their role, they will enrol on first sign-in.</div>
+    <% } %>
+  </aside>
+</div>
+<script src="/js/password-ui.js" defer></script>
+<%- include('../partials/layout-end') %>

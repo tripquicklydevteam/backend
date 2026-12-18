@@ -1,0 +1,6 @@
+<section class="popular-destination">
+<h2><%- h.br(b.heading) %></h2>
+<ul>
+<% for (const t of b.tiles || []) { %><li><a href="<%= h.url(t.url) %>"><img src="<%= h.src(t.image) %>" alt=""><div><p><%= t.title %></p><span><%- h.br(t.text) %></span></div></a></li>
+<% } %></ul>
+</section>

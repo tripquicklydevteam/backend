@@ -1,0 +1,51 @@
+<%
+  locals.crumbs = [{ label: 'Plugins', url: '/admin/plugins' }, { label: 'Error Log', url: '/admin/plugins/error-log' }, { label: 'Settings' }];
+  const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n >= 1024 ? `${Math.round(n / 1024)} KB` : `${n} B`);
+  const sw = (name, on, label, hint) => `<div class="field"><label class="switch"><input type="checkbox" name="${name}" ${on ? 'checked' : ''}><span class="track"></span> ${label}</label>${hint ? `<span class="hint">${hint}</span>` : ''}</div>`;
+%>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Plugin</div><h1>Error Log settings</h1><p>Plugin is <strong><%= enabled ? 'enabled' : 'disabled' %></strong>. Files are in <code><%= dir %></code> — <%= fileCount %> file<%= fileCount === 1 ? '' : 's' %>, <%= size(totalBytes) %><%= oldest ? `, oldest ${oldest}` : '' %>.</p></div>
+  <div class="actions"><a class="btn btn-ghost" href="/admin/plugins/error-log"><%- include('../../partials/icon', { name: 'bug' }) %> Error Log</a></div>
+</div>
+<form method="post" action="/admin/plugins/error-log/settings" class="stack" style="max-width:820px">
+  <%- include('../../partials/csrf') %>
+  <section class="card">
+    <div class="card-head"><div><h3>What is written</h3><div class="sub">Server errors (HTTP 500 and above) are always written.</div></div></div>
+    <div class="card-body">
+      <%- sw('captureConsole', cfg.captureConsole !== false, 'Background errors (console.error)', 'Failed e-mails, scheduled jobs, hooks and other errors the app reports outside a request.') %>
+      <%- sw('captureCrashes', cfg.captureCrashes !== false, 'Process crashes', 'An uncaught exception or unhandled promise rejection that stops the server. The server still stops as before.') %>
+      <%- sw('logClientErrors', !!cfg.logClientErrors, 'Client errors (HTTP 4xx, except 404)', 'Validation errors, access denied, bad requests. Can be many.') %>
+      <%- sw('logNotFound', !!cfg.logNotFound, 'Page not found (HTTP 404)', 'Usually noise from bots.') %>
+      <%- sw('captureWarnings', !!cfg.captureWarnings, 'Warnings (console.warn)', '') %>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><div><h3>Keeping files</h3><div class="sub">One <code>.log</code> file per day. Files older than this are deleted automatically, at start and every 6 hours.</div></div></div>
+    <div class="card-body grid-2">
+      <div class="field"><label for="el-days">Keep files for (days)</label><input class="input" id="el-days" type="number" name="retentionDays" min="1" max="3650" value="<%= cfg.retentionDays || 180 %>"><span class="hint">Default 180 days.</span></div>
+      <div class="field"><label for="el-mb">Largest file per day (MB)</label><input class="input" id="el-mb" type="number" name="maxFileMb" min="1" max="500" value="<%= cfg.maxFileMb || 50 %>"><span class="hint">Past this, that day's later errors are skipped, so a loop of errors can't fill the disk.</span></div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><div><h3>Who can see the Error Log</h3><div class="sub">Super Admin always can. Delete needs view. The same switches are on <a href="/admin/roles">Roles &amp; Permissions</a> as “Error Log”.</div></div></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Role</th><th style="text-align:center">View</th><th style="text-align:center">Delete files</th></tr></thead>
+      <tbody>
+      <% roles.forEach((r) => { %>
+        <tr>
+          <td><%= r.name %> <span class="subtle"><code><%= r.code %></code></span></td>
+          <td style="text-align:center"><input type="checkbox" name="readRoles" value="<%= r.id %>" aria-label="<%= r.name %> can view" <%= r.read ? 'checked' : '' %> <%= r.isSuper ? 'disabled' : '' %>></td>
+          <td style="text-align:center"><input type="checkbox" name="deleteRoles" value="<%= r.id %>" aria-label="<%= r.name %> can delete" <%= r.del ? 'checked' : '' %> <%= r.isSuper ? 'disabled' : '' %>></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+  </section>
+  <div class="form-actions"><button class="btn btn-primary" type="submit">Save</button></div>
+</form>
+<form method="post" action="/admin/plugins/error-log/cleanup" class="card" style="max-width:820px;margin-top:var(--s5)">
+  <%- include('../../partials/csrf') %>
+  <div class="card-body row" style="justify-content:space-between;gap:12px;flex-wrap:wrap"><span>Delete files older than <%= cfg.retentionDays || 180 %> days now.</span><button class="btn btn-sm" type="submit">Clean up now</button></div>
+</form>
+<%- include('../../partials/layout-end') %>

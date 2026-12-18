@@ -1,0 +1,55 @@
+<%# Hotel edit page → tab "Rooms & rates": room types and rate plans are edited right here. %>
+<% const P = '/admin/plugins/hotel'; const h = hpHotel; %>
+<div class="hl-tab" id="hotel-rooms">
+<% if (!h) { %>
+  <section class="card"><div class="card-body">
+    <div class="empty"><div class="empty-icon">🛏️</div><h3>Save the hotel first</h3><p>Fill in the hotel details and press <strong>Save</strong>. Then come back to this tab to add room types (Deluxe, Suite…), their rooms and prices.</p></div>
+  </div></section>
+<% } else { %>
+  <section class="card hl-rooms-bar">
+    <div class="card-body">
+      <div class="hl-rooms-status">
+        <span class="hl-status hl-status-<%= h.status === 'published' ? 'confirmed' : h.status === 'closed' ? 'cancelled' : 'pending' %>"><%= h.status === 'published' ? 'Open for booking' : h.status === 'closed' ? 'Closed for new bookings' : 'Draft — publish to sell' %></span>
+        <span class="subtle"><%= hpRooms.length %> room type<%= hpRooms.length === 1 ? '' : 's' %> · <%= hpRooms.reduce((t, r) => t + (r.active ? r.totalRooms : 0), 0) %> rooms<%= hpUpcoming ? ` · ${hpUpcoming} upcoming booking${hpUpcoming === 1 ? '' : 's'}` : '' %></span>
+      </div>
+      <div class="hl-rooms-actions">
+        <% if (hpCan.edit && h.status !== 'draft') { %>
+        <form method="post" action="<%= P %>/hotels/<%= h.id %>/booking" class="inline-form" <% if (h.status === 'published') { %>data-confirm="Stop new bookings for <%= h.name %>? Existing bookings are kept."<% } %>><%- include('../../partials/csrf') %>
+          <input type="hidden" name="open" value="<%= h.status === 'published' ? '0' : '1' %>"><input type="hidden" name="back" value="editor">
+          <button class="btn btn-sm <%= h.status === 'published' ? 'btn-danger-ghost' : 'btn-primary' %>" type="submit"><%= h.status === 'published' ? 'Close temporarily' : 'Open for booking' %></button>
+        </form>
+        <% } %>
+        <% if (hpCan.calendar) { %><a class="btn btn-sm btn-ghost" href="<%= P %>/calendar?hotel=<%= h.id %>">Inventory</a><% } %>
+        <% if (hpCan.bookings) { %><a class="btn btn-sm btn-ghost" href="<%= P %>/bookings?hotel=<%= h.id %>">Bookings</a><% } %>
+        <% if (hpCan.edit) { %><a class="btn btn-sm btn-ghost" href="<%= P %>/room-options">Room options</a><% } %>
+      </div>
+    </div>
+    <p class="hint hl-rooms-note">Rooms and rates save on their own with the buttons inside each box. The <strong>Save / Publish</strong> buttons at the top are for the hotel details.</p>
+  </section>
+
+  <% if (!hpRooms.length) { %><div class="alert alert-info">No room types yet. Add the first one below with its price — then open the hotel for booking.</div><% } %>
+
+  <% hpRooms.forEach((r) => { const ps = hpPlans.filter((p) => p.roomTypeId === r.id); const pe = (hpOpen === `room-${r.id}`); %>
+  <details class="hl-room card" id="room-<%= r.id %>" <%= pe ? 'open' : '' %>>
+    <summary class="hl-room-sum">
+      <span class="hl-room-name"><%= r.name %><% if (!r.active) { %> <span class="badge badge-draft">inactive</span><% } %></span>
+      <span class="subtle"><%= ROOM_CATEGORIES[r.category] || r.category %> · <%= BED_TYPES[r.bedType] || r.bedType %> · <%= r.totalRooms %> room<%= r.totalRooms === 1 ? '' : 's' %> · up to <%= r.maxAdults %> adults, <%= r.maxChildren %> children</span>
+      <span class="hl-room-rates"><%= ps.length ? ps.map((p) => `${p.name}: ${hpMoney(toMinor(p.baseRate))}${p.weekendRate !== null && p.weekendRate !== undefined ? ` · wknd ${hpMoney(toMinor(p.weekendRate))}` : ''}${(p.datePrices || []).length ? ` · ${p.datePrices.length} date price${p.datePrices.length === 1 ? '' : 's'}` : ''}${p.active ? '' : ' (off)'}`).join('  |  ') : 'No rates yet' %></span>
+      <span class="hl-room-chev" aria-hidden="true">▾</span>
+    </summary>
+    <div class="hl-room-body">
+      <%- include('_room-editor', { hotel: h, room: r, v: r.get({ plain: true }), errors: {}, plans: ps, planErrors: {}, planValues: null, images: hpImages, canSave: hpCan.edit, hp: hpPerms, back: 'editor', hMoney: hpMoney }) %>
+    </div>
+  </details>
+  <% }) %>
+
+  <% if (hpCan.rooms) { %>
+  <details class="hl-room card hl-room-new" id="room-new">
+    <summary class="hl-room-sum"><span class="hl-room-name"><%- include('../../partials/icon', { name: 'plus' }) %> Add room type</span><span class="subtle">e.g. Deluxe Room, Super Deluxe Valley View, Family Suite</span><span class="hl-room-chev" aria-hidden="true">▾</span></summary>
+    <div class="hl-room-body">
+      <%- include('_room-editor', { hotel: h, room: null, v: { bedType: Object.keys(BED_TYPES).includes('double') ? 'double' : Object.keys(BED_TYPES)[0], beds: 1, baseOccupancy: 2, maxAdults: 2, maxChildren: 1, maxOccupancy: 3, totalRooms: 1, extraAdultPrice: 0, extraChildPrice: 0, category: Object.keys(ROOM_CATEGORIES).includes('deluxe') ? 'deluxe' : Object.keys(ROOM_CATEGORIES)[0], active: true }, errors: {}, plans: [], planErrors: {}, planValues: null, images: hpImages, canSave: hpCan.rooms, hp: hpPerms, back: 'editor', hMoney: hpMoney }) %>
+    </div>
+  </details>
+  <% } %>
+<% } %>
+</div>

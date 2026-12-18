@@ -1,0 +1,94 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Settings' }]; const E = (k) => include('_err', { errors, k });
+   // One page per property type: Hotels or Homestays & Villas (?type=…). Each has its own values.
+   const HV = skind === 'homestay-villa'; const K = PROPERTY_KINDS[skind]; const place = HV ? 'the property' : 'the hotel';
+   const slabs = [...(cfg.taxSlabs || []), {}, {}].slice(0, Math.max(4, (cfg.taxSlabs || []).length + 1)); const canSave = hp.settings.update; %>
+<%- include('../../partials/layout-start') %>
+<%- include('../../partials/wc-switch', { set: 'settings' }) %>
+<div class="page-head"><div class="titles"><div class="eyebrow"><%= K.plural %></div><h1><%= HV ? 'Homestays & Villas settings' : 'Hotel settings' %></h1><p>Hotel API: <code>/api/hotels</code> · customers, coupons and online payments come from <a href="/admin/plugins/woocommerce/settings">WooCommerce</a>.</p></div></div>
+<% if (!wcOn) { %><div class="alert alert-warning">WooCommerce is disabled — only “Pay at the <%= pw.one %>” can be offered, and coupons and shared customers are off.</div><% } %>
+<% if (Object.keys(errors).length) { %><div class="alert alert-error">Please fix the highlighted fields.</div><% } %>
+<form method="post" action="/admin/plugins/hotel/settings?type=<%= skind %>" class="stack" style="gap:var(--s4);max-width:900px">
+  <input type="hidden" name="kind" value="<%= skind %>">
+  <fieldset class="hl-fieldset" <%= canSave ? '' : 'disabled' %>>
+  <%- include('../../partials/csrf') %>
+  <section class="card">
+    <div class="card-head"><h3>Bookings</h3></div>
+    <div class="card-body">
+      <div class="grid-2">
+        <label class="field"><span class="label">Booking number prefix</span><input class="input mono" name="bookingPrefix" value="<%= cfg.bookingPrefix %>" maxlength="10" style="max-width:160px"><%- E('bookingPrefix') %><span class="hint">HB- → HB-1001</span></label>
+        <label class="field"><span class="label">Longest stay (nights)</span><input class="input" type="number" name="maxNights" min="1" max="365" value="<%= cfg.maxNights %>" style="max-width:120px"><%- E('maxNights') %></label>
+        <label class="field"><span class="label">Rooms per booking (max)</span><input class="input" type="number" name="maxRoomsPerBooking" min="1" max="50" value="<%= cfg.maxRoomsPerBooking %>" style="max-width:120px"><%- E('maxRoomsPerBooking') %></label>
+        <label class="field"><span class="label">Booking window (days ahead)</span><input class="input" type="number" name="bookingWindowDays" min="30" max="730" value="<%= cfg.bookingWindowDays %>" style="max-width:120px"><%- E('bookingWindowDays') %></label>
+        <label class="field"><span class="label">Children stay free below age</span><input class="input" type="number" name="childFreeAge" min="0" max="17" value="<%= cfg.childFreeAge %>" style="max-width:120px"><%- E('childFreeAge') %></label>
+      </div>
+      <div class="stack" style="gap:8px">
+        <label class="switch"><input type="checkbox" name="autoConfirm" <%= cfg.autoConfirm !== false ? 'checked' : '' %>><span class="track"></span> Confirm pay-at-<%= HV ? 'property' : 'hotel' %> bookings automatically (off = review each one)</label>
+        <input type="hidden" name="requirePhone" value="on"><p class="subtle" style="margin:0">Customers: mobile / phone number is always required, email is optional, and they say whether the number is on WhatsApp (otherwise an optional WhatsApp number).</p>
+        <label class="switch"><input type="checkbox" name="autoApproveReviews" <%= cfg.autoApproveReviews ? 'checked' : '' %>><span class="track"></span> Publish guest reviews without approval</label>
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h3>Payments</h3></div>
+    <div class="card-body">
+      <% const pm = cfg.payModes || {}; %>
+      <p class="subtle" style="margin-top:0"><%= HV ? "Homestay & villa" : "Hotel" %> bookings are paid <strong>online with Razorpay</strong> (<%= wcPayments.some((t) => /razorpay/i.test(t)) ? 'set up' : 'not set up yet — WooCommerce → Settings' %>), <strong>at the <%= pw.one %></strong>, or <strong>part online and the rest at the <%= pw.one %></strong>. Each rate plan says what it needs (pay in full / deposit % / at the <%= pw.one %>); guests may choose any mode switched on here that pays at least that.</p>
+      <div class="stack" style="gap:8px;margin-bottom:12px">
+        <label class="switch"><input type="checkbox" name="payModeOnline" <%= pm.online !== false ? 'checked' : '' %>><span class="track"></span> Pay online in full (Razorpay)</label>
+        <label class="switch"><input type="checkbox" name="payModePart" <%= pm.part !== false ? 'checked' : '' %>><span class="track"></span> Pay part online, the rest at <%= place %></label>
+        <label class="switch"><input type="checkbox" name="payModeHotel" <%= (pm.hotel ?? cfg.payAtHotel) !== false ? 'checked' : '' %>><span class="track"></span> Pay at <%= place %> (rates without prepayment)</label>
+        <label class="switch"><input type="checkbox" name="payLaterOnline" <%= cfg.payLaterOnline !== false ? 'checked' : '' %>><span class="track"></span> Guests can pay the rest online later (Razorpay — from their booking page or signed-in account on the website / app)</label>
+        <span class="hint">A rate that must be prepaid is always payable online.</span>
+      </div>
+      <label class="field"><span class="label">Part paid online (%) — when the rate plan has no deposit % of its own</span><input class="input" type="number" name="partPercent" min="1" max="99" value="<%= cfg.partPercent ?? 25 %>" style="max-width:120px"><%- E('partPercent') %></label>
+      <div class="grid-2">
+        <label class="field"><span class="label">Release unpaid online bookings after (minutes)</span><input class="input" type="number" name="holdMinutes" min="5" max="1440" value="<%= cfg.holdMinutes %>" style="max-width:120px"><%- E('holdMinutes') %></label>
+        <input type="hidden" name="offlineHoldHours" value="<%= cfg.offlineHoldHours %>">
+        <label class="field"><span class="label">“Pay at <%= place %>” title</span><input class="input" name="payAtHotelTitle" value="<%= cfg.payAtHotelTitle %>" maxlength="80"></label>
+      </div>
+    </div>
+  </section>
+<% if (wcOn || HV) { %>
+  <section class="card">
+    <div class="card-head"><div><h3>GST on rooms</h3><div class="sub">Set on the Taxes page of this section.</div></div></div>
+    <div class="card-body"><p class="subtle" style="margin:0"><%= K.plural %> tax (slabs by room price per night, or one rate) is set in <a href="/admin/plugins/woocommerce/taxes?for=<%= HV ? 'homestays' : 'hotels' %>"><%= K.plural %> → Taxes</a>.</p></div>
+  </section>
+<% } else { %>
+  <section class="card">
+    <div class="card-head"><div><h3>GST on rooms</h3><div class="sub">The rate depends on the room price per night. Defaults follow Indian GST for hotel accommodation: up to ₹1,000 exempt, up to ₹7,500 5%, above 18%. Check with your accountant and change if needed.</div></div></div>
+    <div class="card-body">
+      <%- E('taxSlabs') %>
+      <div class="hl-slabs"><% slabs.forEach((s, i) => { %>
+        <label class="field"><span class="label">Room price per night up to (₹)</span><input class="input" type="number" min="1" name="slabUpTo<%= i %>" value="<%= s.upTo ?? '' %>" placeholder="<%= s.rate !== undefined && (s.upTo === null) ? 'and above' : 'leave empty = above' %>"></label>
+        <label class="field"><span class="label">GST %</span><input class="input" type="number" min="0" max="40" step="0.01" name="slabRate<%= i %>" value="<%= s.rate ?? '' %>"></label>
+      <% }) %></div>
+      <div class="stack" style="gap:8px">
+        <label class="switch"><input type="checkbox" name="taxEnabled" <%= cfg.taxEnabled !== false ? 'checked' : '' %>><span class="track"></span> Charge GST</label>
+        <label class="switch"><input type="checkbox" name="pricesIncludeTax" <%= cfg.pricesIncludeTax ? 'checked' : '' %>><span class="track"></span> Room prices I enter already include GST</label>
+      </div>
+    </div>
+  </section>
+<% } %>
+  <% const hc = cfg.cancellation || {}; %>
+  <section class="card" id="cancellation">
+    <div class="card-head"><div><h3>Cancellation & refund policy (all <%= K.plural.toLowerCase() %>)</h3><div class="sub">The charge is a % of what the guest has paid; the rest goes to the guest's wallet, to use for a future package or hotel booking. Non-refundable rates are always charged in full; no-shows pay the whole booking.</div></div></div>
+    <div class="card-body stack" style="gap:10px">
+      <%- include('../../partials/cancel-slabs', { csName: 'cancelSlabs', csSlabs: hc.slabs && hc.slabs.length ? hc.slabs : [{ fromDays: 1, percent: 0 }, { fromDays: 0, percent: 100 }], csWhat: 'check-in' }) %>
+      <%- E('cancelSlabs') %>
+      <label class="switch"><input type="checkbox" name="guestCanCancel" <%= hc.guestCanCancel !== false ? 'checked' : '' %>><span class="track"></span> Guests can cancel online (My booking)</label>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h3>Emails</h3></div>
+    <div class="card-body">
+      <label class="switch"><input type="checkbox" name="sendEmails" <%= cfg.sendEmails !== false ? 'checked' : '' %>><span class="track"></span> Send booking emails (guest + team)</label>
+      <div class="grid-2" style="margin-top:var(--s3)">
+        <label class="field"><span class="label">Team notification emails</span><input class="input" name="notifyEmails" value="<%= cfg.notifyEmails %>" placeholder="reservations@yourhotel.com"><%- E('notifyEmails') %><span class="hint">Empty = WooCommerce store email.</span></label>
+        <label class="field"><span class="label">“Manage booking” page on your website</span><input class="input" name="manageBookingUrl" value="<%= cfg.manageBookingUrl %>" placeholder="https://tripquickly.com/my-booking"><%- E('manageBookingUrl') %><span class="hint">Emails link to it with ?key=… (use GET /api/hotels/bookings/:key there).</span></label>
+      </div>
+    </div>
+  </section>
+  <div class="hl-save"><button class="btn btn-primary" type="submit">Save settings</button></div>
+  </fieldset>
+</form>
+<%- include('../../partials/layout-end') %>

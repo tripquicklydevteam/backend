@@ -1,0 +1,77 @@
+<%
+  locals.crumbs = [{ label: 'Roles', url: '/admin/roles' }, { label: role ? role.name : 'New role' }];
+  const isSuper = role && role.code === 'super-admin';
+  const editable = can('manage', 'roles') && !isSuper && locals.canEditRole !== false;
+  // Only permissions you hold yourself can be given (grantable = null → everything, Super Admin).
+  const mayGrant = new Set(locals.grantable || []); const grantAll = !locals.grantable;
+  const g = (s, a) => grantAll || mayGrant.has(`${s}:${a}`);
+  const extraLabel = (a) => a.replace(/[-_]/g, ' ').replace(/^./, (c) => c.toUpperCase());
+  const content = subjects.filter((s) => s.isContent);
+  const system = subjects.filter((s) => !s.isContent && !s.group);
+  // Plugin features that declare a group (e.g. "WooCommerce") get their own section.
+  const groups = [...new Set(subjects.filter((s) => !s.isContent && s.group).map((s) => s.group))];
+  const labels = { create: 'Create', read: 'Read', update: 'Update', delete: 'Delete', publish: 'Publish', manage: 'Manage' };
+  const row = (s) => {
+    let html = `<tr><td class="subject"><strong>${s.label.replace(/</g, '&lt;')}</strong><span>${(s.description || s.subject).replace(/</g, '&lt;')}</span></td>`;
+    actions.forEach((a) => {
+      if (!s.actions.includes(a)) { html += '<td class="act"><span class="na">—</span></td>'; return; }
+      const checked = isSuper || (granted[s.subject] && granted[s.subject][a]);
+      const cond = conditions[s.subject] && conditions[s.subject][a];
+      const on = editable && g(s.subject, a);
+      html += `<td class="act ${editable && !on ? 'na-grant' : ''}"${editable && !on ? ' title="You do not have this permission, so you cannot give it"' : ''}><input type="checkbox" class="check-input" name="perm[${s.subject}][${a}]" ${checked ? 'checked' : ''} ${on ? '' : 'disabled'} data-row="${s.subject}" data-col="${a}" aria-label="${labels[a]} ${s.label.replace(/"/g, '')}">`;
+      if (s.isContent && ['update', 'delete', 'publish'].includes(a)) {
+        html += `<label class="cond"><input type="checkbox" name="cond[${s.subject}][${a}]" ${cond ? 'checked' : ''} ${on ? '' : 'disabled'}> own only</label>`;
+      }
+      html += '</td>';
+    });
+    // Extra rights of a feature (e.g. Cancel, Refund, Change price) — beyond the standard columns.
+    const extra = s.actions.filter((a) => !actions.includes(a));
+    html += `<td class="act-extra">${extra.length ? `<div class="extra-acts">${extra.map((a) => { const on = editable && g(s.subject, a); const checked = isSuper || (granted[s.subject] && granted[s.subject][a]); return `<label class="${editable && !on ? 'na-grant' : ''}"><input type="checkbox" class="check-input" name="perm[${s.subject}][${a}]" ${checked ? 'checked' : ''} ${on ? '' : 'disabled'} data-row="${s.subject}" data-col="${a}"> ${(s.actionLabels && s.actionLabels[a]) || extraLabel(a)}</label>`; }).join('')}</div>` : '<span class="na">—</span>'}</td>`;
+    return html + `<td class="act">${editable ? `<button type="button" class="btn btn-sm btn-ghost" data-toggle-row="${s.subject}">All</button>` : ''}</td></tr>`;
+  };
+%>
+<%- include('../partials/layout-start') %>
+<form method="post" action="<%= role ? `/admin/roles/${role.id}` : '/admin/roles' %>">
+  <%- include('../partials/csrf') %>
+  <div class="page-head">
+    <div class="titles"><div class="eyebrow">Roles &amp; Permissions</div><h1><%= role ? role.name : 'Create a role' %></h1><% if (isSuper) { %><p>Super Admins bypass all permission checks.</p><% } else if (locals.canEditRole === false) { %><p>This role is at your level or above — you can view it but not change it.</p><% } else if (!grantAll) { %><p>Greyed-out boxes are permissions you do not have yourself, so you cannot give them. Permissions you cannot see are kept as they are.</p><% } %></div>
+    <div class="actions">
+      <% if (role && !role.isSystem && can('manage', 'roles') && locals.canEditRole !== false) { %>
+        <button class="btn btn-danger-ghost" type="submit" formaction="/admin/roles/<%= role.id %>/delete" data-confirm="Delete this role?"><%- include('../partials/icon', { name: 'trash' }) %> Delete</button>
+      <% } %>
+      <% if (can('manage', 'roles') && locals.canEditRole !== false) { %><button class="btn btn-primary" type="submit">Save role</button><% } %>
+    </div>
+  </div>
+  <%- include('../partials/errors') %>
+  <section class="card">
+    <div class="card-head"><h2>Details</h2></div>
+    <div class="card-body grid-3">
+      <div class="field"><label for="name">Name</label><input class="input" id="name" name="name" required value="<%= role ? role.name : '' %>" <%= editable || !role ? '' : 'readonly' %>></div>
+      <div class="field"><label for="level">Level</label><input class="input" type="number" id="level" name="level" min="1" max="<%= isSuper ? 100 : locals.maxLevel %>" value="<%= locals.values && values.level !== undefined ? values.level : '' %>" <%= editable ? '' : 'readonly' %>><span class="hint">Higher = more senior. Must be below your own level<% if (locals.maxLevel !== undefined && !isSuper) { %> (max <%= maxLevel %>)<% } %>. Users of this role can manage only roles and users below this level.</span></div>
+      <div class="field"><label for="code">Code</label><input class="input mono" id="code" name="code" value="<%= role ? role.code : '' %>" <%= role ? 'readonly' : '' %> placeholder="auto from name"></div>
+      <div class="field"><label>&nbsp;</label><label class="switch"><input type="checkbox" name="adminAccess" <%= !role || role.adminAccess ? 'checked' : '' %> <%= role && role.isSystem && ['super-admin', 'admin'].includes(role.code) ? 'disabled' : '' %>><span class="track"></span> Can sign in to admin panel</label></div>
+      <div class="field span-2"><label for="description">Description</label><input class="input" id="description" name="description" value="<%= role ? role.description || '' : '' %>"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><h2>Permissions matrix</h2><div class="sub">“own only” limits update / delete / publish to entries the user created.</div></div></div>
+    <div class="table-wrap">
+      <table class="table matrix">
+        <thead><tr><th>Subject</th><% actions.forEach((a) => { %><th class="act"><%= labels[a] %><% if (editable) { %><br><button type="button" class="btn btn-sm btn-ghost" data-toggle-col="<%= a %>" style="height:20px;padding:0 6px;font-size:.7rem">all</button><% } %></th><% }) %><th class="act-extra">More rights</th><th class="act"></th></tr></thead>
+        <tbody>
+          <tr class="section"><td colspan="<%= actions.length + 3 %>">Content types</td></tr>
+          <% content.forEach((s) => { %><%- row(s) %><% }) %>
+          <% if (!content.length) { %><tr><td colspan="<%= actions.length + 3 %>" class="subtle">No content types yet.</td></tr><% } %>
+          <tr class="section"><td colspan="<%= actions.length + 3 %>">System features</td></tr>
+          <% system.forEach((s) => { %><%- row(s) %><% }) %>
+          <% groups.forEach((g) => { %>
+          <tr class="section"><td colspan="<%= actions.length + 3 %>"><%= g %></td></tr>
+          <% subjects.filter((s) => !s.isContent && s.group === g).forEach((s) => { %><%- row({ ...s, label: s.label.replace(new RegExp(`^${g} · `), '') }) %><% }) %>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</form>
+<%- include('../partials/layout-end') %>

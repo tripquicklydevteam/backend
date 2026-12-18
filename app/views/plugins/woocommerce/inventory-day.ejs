@@ -1,0 +1,73 @@
+<% const P = '/admin/plugins/woocommerce';
+   locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Inventory', url: `${P}/inventory` }, { label: `${d.name} · ${d.date}` }];
+   const fmtD = (s) => new Date(`${s}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+   const num = (n) => (n === null || n === undefined ? '—' : Number(n).toLocaleString('en-IN'));
+   const badge = { open: 'badge-success', low: 'badge-warning', 'sold-out': 'badge-danger', unlimited: 'badge-draft', passed: 'badge-draft' };
+   const holding = ['pending', 'on-hold', 'partially-paid', 'payment-overdue', 'processing', 'completed']; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow"><%= d.type %> · Inventory</div><h1><%= d.name %></h1><p><%= fmtD(d.date) %> · <span class="badge <%= badge[d.status] %>"><%= SEAT_STATUSES[d.status] %></span><%= d.isTravelDate ? '' : ' · not a travel date of this package' %></p></div>
+  <div class="actions"><a class="btn btn-ghost" href="/admin/content/<%= d.uid %>/<%= d.id %>">Open package</a><% if (perms.orders.create && d.isTravelDate && d.status !== 'passed') { %><a class="btn btn-primary" href="<%= P %>/customers">Book for a customer</a><% } %></div>
+</div>
+<div class="inv-tiles">
+  <div class="inv-tile"><span>Total vacancy</span><strong><%= d.capacity === null ? 'no limit' : num(d.capacity) %></strong></div>
+  <div class="inv-tile"><span>Booked</span><strong><%= num(d.booked) %></strong></div>
+  <div class="inv-tile"><span>Blocked</span><strong><%= num(d.blocked) %></strong></div>
+  <div class="inv-tile <%= d.status === 'sold-out' ? 'is-bad' : d.status === 'low' ? 'is-warn' : '' %>"><span>Available</span><strong><%= d.available === null ? '∞' : num(d.available) %></strong></div>
+  <div class="inv-tile"><span>Price today / person</span><strong><%= d.price === null || d.price === undefined ? '—' : wcMoney(toMinor(d.price)) %></strong></div>
+</div>
+<div class="layout-split">
+  <div class="editor-main">
+    <section class="card">
+      <div class="card-head"><h3>Bookings on this date</h3><span class="subtle"><%= d.lines.length %></span></div>
+      <% if (!d.lines.length) { %><div class="card-body"><p class="subtle" style="margin:0">No bookings yet.</p></div><% } else { %>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Order</th><th>Customer</th><th style="text-align:right">Persons</th><th>Status</th><th>Seats</th></tr></thead>
+        <tbody><% d.lines.forEach(({ item, order }) => { %>
+          <tr class="<%= holding.includes(order.status) && !order.deletedAt ? '' : 'hl-off' %>">
+            <td><a class="row-link" href="<%= P %>/orders/<%= order.id %>">#<%= order.number %></a><div class="subtle"><%= formatDate(order.createdAt) %></div></td>
+            <td><%= order.customerName || order.customerEmail %><div class="subtle"><%= order.customerEmail %></div></td>
+            <td style="text-align:right"><%= item.quantity %></td>
+            <td><span class="wc-status wc-status-<%= order.status %>"><%= ORDER_STATUSES[order.status] %></span><%= order.deletedAt ? ' · in Trash' : '' %></td>
+            <td class="subtle"><%= holding.includes(order.status) && !order.deletedAt ? 'taken' : 'freed' %></td>
+          </tr>
+        <% }) %></tbody>
+      </table></div>
+      <% } %>
+    </section>
+    <section class="card">
+      <div class="card-head"><h3>Blocked seats</h3></div>
+      <% if (!d.blocks.length) { %><div class="card-body"><p class="subtle" style="margin:0">No seats blocked on this date.</p></div><% } else { %>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th style="text-align:right">Seats</th><th>Reason</th><th>Blocked by</th><th>Status</th><th></th></tr></thead>
+        <tbody><% d.blocks.forEach((b) => { %>
+          <tr class="<%= b.releasedAt ? 'hl-off' : '' %>">
+            <td style="text-align:right"><strong><%= b.seats %></strong></td>
+            <td><%= b.reason || '—' %></td>
+            <td class="subtle"><%= b.createdByEmail || '—' %><div><%= formatDate(b.createdAt) %></div></td>
+            <td><%= b.releasedAt ? `Released ${formatDate(b.releasedAt)}${b.releasedByEmail ? ` by ${b.releasedByEmail}` : ''}` : 'Held' %></td>
+            <td class="actions"><% if (!b.releasedAt && perms.inventory.update) { %><form method="post" action="<%= P %>/inventory/blocks/<%= b.id %>/release" class="inline-form" data-confirm="Release <%= b.seats %> seat(s)? They can be booked again."><%- include('../../partials/csrf') %><button class="btn btn-sm" type="submit">Release</button></form><% } %></td>
+          </tr>
+        <% }) %></tbody>
+      </table></div>
+      <% } %>
+    </section>
+  </div>
+  <aside>
+    <% if (perms.inventory.update && d.isTravelDate && d.status !== 'passed') { %>
+    <section class="card">
+      <div class="card-head"><div><h3>Block seats</h3><div class="sub">Count as taken until released.</div></div></div>
+      <form class="card-body stack" method="post" action="<%= P %>/inventory/block" style="gap:10px">
+        <%- include('../../partials/csrf') %>
+        <input type="hidden" name="packageKey" value="<%= d.key %>"><input type="hidden" name="date" value="<%= d.date %>">
+        <input type="hidden" name="back" value="<%= P %>/inventory/<%= d.uid %>/<%= d.id %>/<%= d.date %>">
+        <label class="field"><span class="label">Seats</span><input class="input" type="number" name="seats" min="1" <%= d.available !== null ? `max="${d.available}"` : '' %> required style="max-width:120px"></label>
+        <label class="field"><span class="label">Reason</span><input class="input" name="reason" maxlength="200" placeholder="e.g. Held for Sunrise Travels"></label>
+        <button class="btn btn-primary" type="submit">Block seats</button>
+      </form>
+    </section>
+    <% } %>
+    <section class="card"><div class="card-body subtle" style="font-size:.88rem">Total vacancy is set in the package’s <a href="/admin/content/<%= d.uid %>/<%= d.id %>">Package data box</a><%= d.fixed ? ' (per travel date)' : ' (Persons tab: total vacancy per travel date)' %>. Booked = pending, on-hold, processing and completed orders.</div></section>
+  </aside>
+</div>
+<%- include('../../partials/layout-end') %>

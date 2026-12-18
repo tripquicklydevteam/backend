@@ -1,0 +1,67 @@
+<% const W = '/admin/plugins/woocommerce'; const H = inv.for === 'hotels';
+   locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Inventory', url: H ? `/admin/plugins/hotel/calendar?type=${inv.area === 'homestays' ? 'homestay-villa' : 'hotel-property'}&tab=overview` : `${W}/inventory` }, { label: 'Allotments' }];
+   const f = form || {}; const err = (k) => (errors[k] ? `<span class="field-error">${errors[k]}</span>` : '');
+   const groups = [...new Set(subjects.map((s) => s.group))];
+   const fmtD = (s) => (s ? new Date(`${s}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''); %>
+<%- include('../../partials/layout-start') %>
+<%- include('../../partials/inventory-tabs', { kind: inv.area, active: 'allotments' }) %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow"><%= locals.areaLabel %> · Inventory</div><h1>Allotments</h1>
+    <p><%= H ? 'Rooms held for an agent, company or channel for a date range.' : 'Seats on a travel date held for an agent, company or channel.' %> They are not sold to anyone else until the <strong>release date</strong> (release days before <%= H ? 'each night' : 'the travel date' %>); after that the unused part returns to everyone. Book for the partner with <em>Book from allotment</em> — it uses the held stock first.</p></div>
+</div>
+<nav class="status-tabs"><% Object.entries(ALLOTMENT_STATUSES).forEach(([k, l]) => { %><a class="<%= status === k ? 'active' : '' %>" href="?for=<%= inv.area %>&status=<%= k %>"><%= l %></a><% }) %></nav>
+<div class="layout-split">
+  <div class="editor-main">
+    <section class="card">
+      <% if (!rows.length) { %><div class="empty"><div class="empty-icon">🤝</div><h3>No <%= status %> allotments</h3><p>Example: 10 seats on 15 Dec for “Sunrise Travels”, released 14 days before.</p></div><% } else { %>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Partner</th><th><%= H ? 'Room type' : 'Package' %></th><th><%= H ? 'Nights' : 'Travel date' %></th><th style="text-align:right"><%= H ? 'Rooms / night' : 'Seats' %></th><th style="text-align:right">Used</th><th style="text-align:right">Still held</th><th>Release</th><th></th></tr></thead>
+        <tbody><% rows.forEach(({ a, name, used, left, releaseOn, holding }) => { %>
+          <tr>
+            <td><strong><%= a.partner %></strong><% if (a.code) { %><div class="subtle"><code><%= a.code %></code></div><% } %><% if (a.note) { %><div class="subtle"><%= a.note %></div><% } %></td>
+            <td><%= name %></td>
+            <td class="nowrap"><%= fmtD(a.dateFrom) %><%= H && a.dateTo !== a.dateFrom ? ` → ${fmtD(a.dateTo)}` : '' %></td>
+            <td style="text-align:right"><%= a.quantity %></td>
+            <td style="text-align:right"><%= used %></td>
+            <td style="text-align:right"><strong><%= a.status === 'active' && holding ? left : 0 %></strong></td>
+            <td class="nowrap"><%= a.releaseDays %> days before<div class="subtle"><%= a.status !== 'active' ? `${ALLOTMENT_STATUSES[a.status]} ${a.releasedAt ? formatDate(a.releasedAt) : ''}` : holding ? `from ${fmtD(releaseOn)}` : 'released (date reached)' %></div></td>
+            <td class="actions">
+              <% if (a.status === 'active' && holding) { %>
+                <a class="btn btn-sm btn-primary" href="<%= H ? `/admin/plugins/hotel/bookings/new?allotment=${a.id}&hotel=${a.hotelId}` : `${W}/orders/new?allotment=${a.id}` %>">Book from allotment</a>
+                <% if (inv.canUpdate) { %>
+                <form method="post" action="<%= W %>/inventory/allotments/<%= a.id %>/release" class="inline-form" data-confirm="Release the unused part of this allotment to everyone now?"><%- include('../../partials/csrf') %><input type="hidden" name="for" value="<%= inv.area %>"><button class="btn btn-sm" type="submit">Release now</button></form>
+                <form method="post" action="<%= W %>/inventory/allotments/<%= a.id %>/release" class="inline-form" data-confirm="Cancel this allotment?"><%- include('../../partials/csrf') %><input type="hidden" name="for" value="<%= inv.area %>"><input type="hidden" name="cancel" value="1"><button class="btn btn-sm btn-ghost" type="submit">Cancel</button></form>
+                <% } %>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %></tbody>
+      </table></div>
+      <% } %>
+    </section>
+  </div>
+  <aside>
+    <% if (inv.canUpdate) { %>
+    <section class="card">
+      <div class="card-head"><div><h3>New allotment</h3><div class="sub">e.g. <%= H ? '3 Deluxe rooms every night 20–27 Dec for “Holiday Corp”, released 7 days before each night.' : '10 seats on 15 Dec for “Sunrise Travels”, released 14 days before.' %></div></div></div>
+      <form class="card-body stack" method="post" action="<%= W %>/inventory/allotments" style="gap:10px"><%- include('../../partials/csrf') %><input type="hidden" name="for" value="<%= inv.area %>">
+        <% if (Object.keys(errors).length) { %><div class="alert alert-error">Please fix the highlighted fields.</div><% } %>
+        <label class="field"><span class="label"><%= H ? 'Room type' : 'Package' %> *</span><select class="select" name="subject" required><option value="">Choose…</option><% groups.forEach((g) => { %><optgroup label="<%= g %>"><% subjects.filter((s) => s.group === g).forEach((s) => { %><option value="<%= s.value %>" <%= f.subject === s.value ? 'selected' : '' %>><%= s.label %></option><% }) %></optgroup><% }) %></select><%- err('subject') %></label>
+        <label class="field"><span class="label">Agent / company *</span><input class="input" name="partner" value="<%= f.partner || '' %>" maxlength="120" required placeholder="Sunrise Travels"><%- err('partner') %></label>
+        <label class="field"><span class="label">Code</span><input class="input" name="code" value="<%= f.code || '' %>" maxlength="40" placeholder="optional, e.g. SUNRISE-DEC"></label>
+        <div class="grid-2">
+          <label class="field"><span class="label"><%= H ? 'First night' : 'Travel date' %> *</span><input class="input" type="date" name="dateFrom" value="<%= f.dateFrom || '' %>" required><%- err('dateFrom') %></label>
+          <% if (H) { %><label class="field"><span class="label">Last night *</span><input class="input" type="date" name="dateTo" value="<%= f.dateTo || '' %>"><%- err('dateTo') %></label><% } %>
+        </div>
+        <div class="grid-2">
+          <label class="field"><span class="label"><%= H ? 'Rooms per night' : 'Seats' %> *</span><input class="input" type="number" name="quantity" min="1" value="<%= f.quantity || '' %>" required><%- err('quantity') %></label>
+          <label class="field"><span class="label">Release (days before)</span><input class="input" type="number" name="releaseDays" min="0" max="365" value="<%= f.releaseDays ?? 7 %>"><%- err('releaseDays') %></label>
+        </div>
+        <label class="field"><span class="label">Note</span><input class="input" name="note" value="<%= f.note || '' %>" maxlength="300"></label>
+        <button class="btn btn-primary" type="submit">Add allotment</button>
+      </form>
+    </section>
+    <% } %>
+  </aside>
+</div>
+<%- include('../../partials/layout-end') %>

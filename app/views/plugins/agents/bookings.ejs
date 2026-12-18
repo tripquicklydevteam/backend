@@ -1,0 +1,16 @@
+<% locals.crumbs = [{ label: 'WooCommerce' }, { label: 'Agents', url: '/admin/plugins/agents' }, { label: 'Commissions' }]; const AB = '/admin/plugins/agents'; const all = Object.values(data.counts).reduce((a, b) => a + b, 0); const pages = Math.max(1, Math.ceil(data.total / 30)); const qs = new URLSearchParams(Object.entries({ status, type, q, page: page > 1 ? page : '' }).filter(([, v]) => v)).toString(); %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Agent reference codes</div><h1>Commissions</h1><p>Every booking credited to an agent. Commission follows the booking: earned when it is paid / travelled, cancelled with it, taken back if it was already paid.</p></div></div>
+<%- include('_tabs', { tab: 'bookings' }) %>
+<nav class="status-tabs" aria-label="Commission status">
+  <a class="<%= !status ? 'active' : '' %>" href="<%= AB %>/bookings<%= type ? `?type=${type}` : '' %>">All <span class="count"><%= all %></span></a>
+  <% Object.entries(COMMISSION_STATUSES).forEach(([k, l]) => { if (!data.counts[k] && status !== k) return; %><a class="<%= status === k ? 'active' : '' %>" href="?status=<%= k %><%= type ? `&type=${type}` : '' %>"><%= l %> <span class="count"><%= data.counts[k] %></span></a><% }) %>
+</nav>
+<section class="card">
+  <form class="toolbar" method="get"><% if (status) { %><input type="hidden" name="status" value="<%= status %>"><% } %>
+    <select class="select" name="type" data-autosubmit aria-label="Booking type"><option value="">Packages &amp; hotels</option><option value="package" <%= type === 'package' ? 'selected' : '' %>>Packages</option><option value="hotel" <%= type === 'hotel' ? 'selected' : '' %>>Hotels</option></select>
+    <input class="input" type="search" name="q" value="<%= q %>" placeholder="Booking number, customer, package / hotel or code" aria-label="Search"><button class="btn" type="submit">Search</button></form>
+  <%- include('_bookings-table', { rows: data.rows, agents: data.agents, backUrl: `${AB}/bookings${qs ? `?${qs}` : ''}` }) %>
+  <% if (data.rows.length) { %><%- include('../../partials/pagination', { pagination: { page, pageCount: pages, total: data.total }, baseQuery: { status, type, q } }) %><% } %>
+</section>
+<%- include('../../partials/layout-end') %>

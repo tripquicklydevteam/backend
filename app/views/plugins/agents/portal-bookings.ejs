@@ -1,0 +1,14 @@
+<% locals.crumbs = [{ label: 'Agent portal' }, { label: 'My bookings' }]; const P = '/admin/plugins/agents/portal'; const all = Object.values(data.counts).reduce((a, b) => a + b, 0); const pages = Math.max(1, Math.ceil(data.total / 30)); %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Agent portal</div><h1>My bookings</h1><p>Every booking made with your codes and your commission on it.</p></div>
+  <div class="actions"><a class="btn btn-ghost" href="<%= P %>/statement.csv"><%- include('../../partials/icon', { name: 'download' }) %> Commission statement (CSV)</a></div></div>
+<nav class="status-tabs" aria-label="Commission status">
+  <a class="<%= !status ? 'active' : '' %>" href="<%= P %>/bookings">All <span class="count"><%= all %></span></a>
+  <% Object.entries(COMMISSION_STATUSES).forEach(([k, l]) => { if (!data.counts[k] && status !== k) return; %><a class="<%= status === k ? 'active' : '' %>" href="?status=<%= k %>"><%= l %> <span class="count"><%= data.counts[k] %></span></a><% }) %>
+</nav>
+<section class="card">
+  <form class="toolbar" method="get"><% if (status) { %><input type="hidden" name="status" value="<%= status %>"><% } %><select class="select" name="type" data-autosubmit aria-label="Type"><option value="">Packages &amp; hotels</option><option value="package" <%= type === 'package' ? 'selected' : '' %>>Packages</option><option value="hotel" <%= type === 'hotel' ? 'selected' : '' %>>Hotels</option></select><input class="input" type="search" name="q" value="<%= q %>" placeholder="Booking number, customer or package" aria-label="Search"><button class="btn" type="submit">Search</button></form>
+  <%- include('_portal-bookings-table', { rows: data.rows }) %>
+  <% if (data.rows.length) { %><%- include('../../partials/pagination', { pagination: { page, pageCount: pages, total: data.total }, baseQuery: { status, type, q } }) %><% } %>
+</section>
+<%- include('../../partials/layout-end') %>

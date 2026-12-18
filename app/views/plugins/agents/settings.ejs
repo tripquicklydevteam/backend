@@ -1,0 +1,40 @@
+<% locals.crumbs = [{ label: 'WooCommerce' }, { label: 'Agents', url: '/admin/plugins/agents' }, { label: 'Settings' }]; const AB = '/admin/plugins/agents'; const e = errors || {}; const err = (k) => e[k] ? `<span class="field-error">${e[k]}</span>` : ''; const ck = (v) => (v === true || v === 'on' ? 'checked' : ''); const tiers = [...(s.tiers || []), { name: '', minSales: '', packagesRate: '', hotelsRate: '' }]; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Agent reference codes</div><h1>Agent settings</h1><p>Commission tiers, when commission is earned, TDS, payouts and what agents may do.</p></div></div>
+<%- include('_tabs', { tab: 'settings' }) %>
+<form method="post" action="<%= AB %>/settings" class="stack" style="gap:var(--s4)"><%- include('../../partials/csrf') %>
+  <% if (Object.keys(e).length) { %><div class="alert alert-error"><%= Object.values(e)[0] %></div><% } %>
+  <section class="card"><div class="card-head"><div><h2>Commission tiers</h2><div class="sub">An agent’s tier comes from their sales in the last 12 months (cancelled bookings excluded). The rate is fixed on each booking when it is made. A row with no name is removed.</div></div></div>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Tier</th><th>From sales (₹, 12 months)</th><th>Packages %</th><th>Hotels %</th></tr></thead><tbody>
+      <% tiers.forEach((t, i) => { %><tr><td><input class="input" name="tiers[<%= i %>][name]" maxlength="40" value="<%= t.name %>" placeholder="<%= t.name ? '' : 'Add a tier…' %>"></td><td><input class="input" type="number" min="0" step="1" name="tiers[<%= i %>][minSales]" value="<%= t.minSales %>"><%- err(`tiers.${i}.minSales`) %></td><td><input class="input" type="number" min="0" max="50" step="0.01" name="tiers[<%= i %>][packagesRate]" value="<%= t.packagesRate %>"></td><td><input class="input" type="number" min="0" max="50" step="0.01" name="tiers[<%= i %>][hotelsRate]" value="<%= t.hotelsRate %>"></td></tr><% }) %>
+    </tbody></table></div><div class="card-body"><%- err('tiers') %></div>
+    <div class="card-body grid-2">
+      <label class="field"><span class="label">Commission is earned when</span><select class="select" name="earnOn"><% Object.entries(EARN_ON).forEach(([k, l]) => { %><option value="<%= k %>" <%= s.earnOn === k ? 'selected' : '' %>><%= l %></option><% }) %></select><span class="hint">Until then it is pending; a cancellation before payout cancels it.</span></label>
+      <label class="field"><span class="label">Commission is calculated on</span><select class="select" name="base"><option value="net" <%= s.base !== 'total' ? 'selected' : '' %>>Booking amount without taxes (after discount)</option><option value="total" <%= s.base === 'total' ? 'selected' : '' %>>Booking total with taxes</option></select></label>
+    </div>
+  </section>
+  <section class="card"><div class="card-head"><div><h2>Payouts &amp; TDS</h2><div class="sub">TDS on commission (Income-tax section 194H). Confirm the rates with your accountant.</div></div></div><div class="card-body grid-3">
+    <label class="field"><span class="label">TDS (%)</span><input class="input" type="number" min="0" max="30" step="0.01" name="tdsPercent" value="<%= s.tdsPercent %>"><%- err('tdsPercent') %></label>
+    <label class="field"><span class="label">TDS when no PAN (%)</span><input class="input" type="number" min="0" max="30" step="0.01" name="tdsWithoutPan" value="<%= s.tdsWithoutPan %>"><%- err('tdsWithoutPan') %></label>
+    <label class="field"><span class="label">Minimum payout (₹)</span><input class="input" type="number" min="0" step="1" name="minPayout" value="<%= s.minPayout %>"><%- err('minPayout') %></label>
+  </div></section>
+  <section class="card"><div class="card-head"><div><h2>Agent coupons</h2></div></div><div class="card-body grid-3">
+    <label class="switch"><input type="checkbox" name="autoCoupon" <%= ck(s.autoCoupon) %>><span class="track"></span> Make a coupon for every new agent (code = agent code)</label>
+    <label class="field"><span class="label">Default discount</span><span class="row" style="gap:6px"><input class="input" type="number" min="0.01" step="0.01" name="coupon[amount]" value="<%= s.coupon.amount %>" style="max-width:110px"><select class="select" name="coupon[discountType]"><option value="percent" <%= s.coupon.discountType === 'percent' ? 'selected' : '' %>>%</option><option value="fixed_cart" <%= s.coupon.discountType === 'fixed_cart' ? 'selected' : '' %>>₹ off</option></select></span><%- err('coupon.amount') %></label>
+    <label class="field"><span class="label">For</span><select class="select" name="coupon[appliesTo]"><option value="all" <%= s.coupon.appliesTo === 'all' ? 'selected' : '' %>>Everywhere</option><option value="packages" <%= s.coupon.appliesTo === 'packages' ? 'selected' : '' %>>Packages only</option><option value="hotels" <%= s.coupon.appliesTo === 'hotels' ? 'selected' : '' %>>Hotels only</option><option value="homestays" <%= s.coupon.appliesTo === 'homestays' ? 'selected' : '' %>>Homestays &amp; Villas only</option></select></label>
+    <label class="field"><span class="label">Valid for (days, 0 = no end)</span><input class="input" type="number" min="0" max="3650" name="coupon[validDays]" value="<%= s.coupon.validDays %>"><%- err('coupon.validDays') %></label>
+    <label class="field"><span class="label">Uses per coupon (empty = no limit)</span><input class="input" type="number" min="1" name="coupon[usageLimit]" value="<%= s.coupon.usageLimit ?? '' %>"></label>
+    <label class="field"><span class="label">Agent code prefix</span><input class="input mono" name="codePrefix" maxlength="6" value="<%= s.codePrefix %>"></label>
+    <label class="switch"><input type="checkbox" name="agentsCreateCoupons" <%= ck(s.agentsCreateCoupons) %>><span class="track"></span> Agents may make their own coupons</label>
+    <label class="field"><span class="label">… up to (% discount)</span><input class="input" type="number" min="0" max="100" step="0.01" name="agentMaxPercent" value="<%= s.agentMaxPercent %>"><%- err('agentMaxPercent') %></label>
+    <label class="field"><span class="label">… and this many coupons</span><input class="input" type="number" min="0" max="100" name="agentMaxCoupons" value="<%= s.agentMaxCoupons %>"><%- err('agentMaxCoupons') %></label>
+  </div></section>
+  <section class="card"><div class="card-head"><div><h2>Agents &amp; privacy</h2></div></div><div class="card-body grid-2">
+    <label class="switch"><input type="checkbox" name="applications" <%= ck(s.applications) %>><span class="track"></span> Agents can apply online (Store API) — the team approves</label>
+    <label class="switch"><input type="checkbox" name="showContact" <%= ck(s.showContact) %>><span class="track"></span> Agents see their customers’ full names (otherwise “Meera R.”)</label>
+    <label class="switch"><input type="checkbox" name="notify" <%= ck(s.notify) %>><span class="track"></span> Email agents (sign-in link, new booking, payout)</label>
+    <label class="field"><span class="label">Terms shown in the agent portal</span><textarea class="input" name="terms" rows="3" maxlength="2000"><%= s.terms %></textarea></label>
+  </div></section>
+  <% if (canSave) { %><div><button class="btn btn-primary" type="submit">Save settings</button></div><% } %>
+</form>
+<%- include('../../partials/layout-end') %>

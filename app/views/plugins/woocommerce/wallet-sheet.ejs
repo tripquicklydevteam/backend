@@ -1,0 +1,158 @@
+<%
+  // Balance sheet of the TripQuickly Wallet — mode 'all' (every customer) or 'one' (a customer's statement).
+  const W = '/admin/plugins/woocommerce';
+  const P = data.period;
+  const one = mode === 'one';
+  locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: walletName, url: `${W}/wallets` }, { label: 'Balance sheet', url: one ? `${W}/wallets/balance-sheet?${qs({ period: query.period, from: query.from, to: query.to })}` : null }, ...(one ? [{ label: contactHidden ? `Customer #${data.customer.id}` : data.name }] : [])];
+  const money = (minor) => wcMoney(minor);
+  const signedMoney = (minor) => (minor < 0 ? `−${wcMoney(-minor)}` : wcMoney(minor));
+  const day = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: P.timezone }) : '');
+  const dayYmd = (ymd) => (ymd ? new Date(`${ymd}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : 'the first entry');
+  const periodWords = `${P.from ? dayYmd(P.from) : 'The first entry'} – ${dayYmd(P.to)}`;
+  const periodQs = qs({ period: query.period, from: query.from, to: query.to });
+  const exportQs = one ? qs({ customer: data.customer.id, period: query.period, from: query.from, to: query.to }) : qs(query);
+  const cname = (x) => (contactHidden ? `Customer #${x.customerId}` : x.name);
+%>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Customers · <%= walletName %></div>
+    <h1><%= one ? (contactHidden ? `Customer #${data.customer.id}` : data.name) : 'Balance sheet' %></h1>
+    <p><%= one ? 'Statement for' : 'Every customer’s wallet for' %> <strong><%= periodWords %></strong><%= P.label ? ` (${P.label})` : '' %>: opening balance + credits − debits = closing balance.</p>
+  </div>
+  <div class="actions">
+    <button class="btn btn-ghost" type="button" data-print><%- include('../../partials/icon', { name: 'file' }) %> Print</button>
+    <%- include('../../partials/data-transfer', { dataset: one ? 'wc-wallet-statement' : 'wc-wallet-sheet', label: one ? 'Statement' : 'Balance sheet', query: exportQs, canExport, canImport: false }) %>
+  </div>
+</div>
+<nav class="status-tabs no-print">
+  <a href="<%= W %>/wallets?tab=balances">Balances</a>
+  <a href="<%= W %>/wallets?tab=transactions">All entries</a>
+  <a href="<%= W %>/wallets?tab=withdrawals">Withdrawals</a>
+  <a class="active" href="<%= W %>/wallets/balance-sheet">Balance sheet</a>
+</nav>
+
+<form method="get" class="card wsheet-filter no-print" action="<%= one ? `${W}/wallets/balance-sheet/${data.customer.id}` : `${W}/wallets/balance-sheet` %>">
+  <label class="field"><span class="label">Period</span>
+    <select class="select" name="period" data-wsheet-period>
+      <% Object.entries(PERIODS).forEach(([k, l]) => { %><option value="<%= k %>" <%= P.period === k ? 'selected' : '' %>><%= l %></option><% }) %>
+    </select></label>
+  <label class="field"><span class="label">From</span><input class="input" type="date" name="from" value="<%= P.from || '' %>" data-wsheet-date></label>
+  <label class="field"><span class="label">To</span><input class="input" type="date" name="to" value="<%= P.to %>" data-wsheet-date></label>
+  <% if (!one) { %>
+  <label class="field"><span class="label">Customers</span>
+    <select class="select" name="show"><% Object.entries(SHOW).forEach(([k, l]) => { %><option value="<%= k %>" <%= data.show === k ? 'selected' : '' %>><%= l %></option><% }) %></select></label>
+  <label class="field"><span class="label">Sort</span>
+    <select class="select" name="sort"><% Object.entries(SORTS).forEach(([k, l]) => { %><option value="<%= k %>" <%= data.sort === k ? 'selected' : '' %>><%= l %></option><% }) %></select></label>
+  <label class="field wsheet-grow"><span class="label">Search</span><input class="input" type="search" name="q" value="<%= data.q %>" placeholder="Name, phone, email or #id"></label>
+  <% } %>
+  <div class="field"><span class="label">&nbsp;</span><button class="btn btn-primary" type="submit">Show</button></div>
+</form>
+<% if (!one) { %>
+<form method="get" action="<%= W %>/wallets/balance-sheet" class="wsheet-find no-print">
+  <% ['period', 'from', 'to'].forEach((k) => { if (query[k]) { %><input type="hidden" name="<%= k %>" value="<%= query[k] %>"><% } }) %>
+  <span class="subtle">Single customer:</span>
+  <input class="input" name="find" placeholder="Phone, email, name or #id" aria-label="Open one customer's balance sheet">
+  <button class="btn btn-sm" type="submit">Open statement</button>
+</form>
+<% } else { %>
+<div class="card wsheet-who">
+  <div>
+    <strong><%= contactHidden ? `Customer #${data.customer.id}` : data.name %></strong>
+    <div class="subtle">#<%= data.customer.id %><% if (data.customer.phone) { %> · <%= wcContact(data.customer.phone) %><% } %><% if (data.customer.email) { %> · <%= wcContact(data.customer.email) %><% } %><% if (data.customer.deletedAt) { %> · <span class="badge">in the Trash</span><% } %></div>
+  </div>
+  <div class="wsheet-who-right">
+    <% if (data.wallet) { %>Wallet now: <strong><%= money(data.wallet.balance) %></strong><% if (data.wallet.status === 'frozen') { %> <span class="badge badge-warning">on hold</span><% } %><% } else { %><span class="subtle">No wallet yet</span><% } %>
+    <a class="btn btn-sm btn-ghost no-print" href="<%= W %>/customers/<%= data.customer.id %>#wallet">Customer page</a>
+    <a class="btn btn-sm btn-ghost no-print" href="<%= W %>/wallets/balance-sheet?<%= periodQs %>">All customers</a>
+  </div>
+</div>
+<% } %>
+
+<div class="wc-kpis wsheet-kpis">
+  <div class="card"><span>Opening balance</span><strong><%= signedMoney(one ? data.opening : data.totals.opening) %></strong><small><%= P.from ? `on ${dayYmd(P.from)}` : 'before the first entry' %></small></div>
+  <div class="card"><span>+ Credits</span><strong class="wc-plus"><%= money(one ? data.credits : data.totals.credits) %></strong><small>refunds, team credits, rewards</small></div>
+  <div class="card"><span>− Debits</span><strong class="wc-minus"><%= money(one ? data.debits : data.totals.debits) %></strong><small>bookings paid, withdrawals, expiry</small></div>
+  <div class="card"><span>Closing balance</span><strong><%= signedMoney(one ? data.closing : data.totals.closing) %></strong><small>on <%= dayYmd(P.to) %><%= one ? '' : ' · owed to customers' %></small></div>
+  <div class="card"><span><%= one ? 'Entries' : 'Customers' %></span><strong><%= one ? data.entries : data.customers %></strong><small><%= one ? 'in the period' : `${data.totals.entries} entries in the period` %></small></div>
+</div>
+
+<% const okCheck = one ? data.check.ok : data.check.ok; %>
+<div class="alert <%= okCheck ? 'alert-success' : 'alert-warning' %> wsheet-check">
+  <% if (okCheck) { %>
+    ✓ Ledger balanced — <%= one ? 'every entry’s balance matches the running total' : 'every customer’s closing = opening + credits − debits, and each entry’s balance matches' %><%= P.endsToday ? (one ? ', and the wallet shows the same today' : `, and the wallets hold ${money(data.check.walletsTotal)} today`) : '' %>.
+  <% } else { %>
+    <strong>Ledger differences found.</strong> The sheet adds up the entries; please check these:
+    <ul><% (one ? data.check.issues.map((t) => ({ reason: t })) : data.check.mismatches.slice(0, 10)).forEach((m) => { %>
+      <li><% if (m.customerId) { %><a href="<%= W %>/wallets/balance-sheet/<%= m.customerId %>?<%= periodQs %>">Customer #<%= m.customerId %></a>: <% } %><%= m.reason %></li>
+    <% }) %></ul>
+  <% } %>
+</div>
+
+<% if (!one) { %>
+<section class="card">
+  <div class="card-head"><div><h3><%= data.customers %> customer<%= data.customers === 1 ? '' : 's' %></h3><div class="sub"><%= SHOW[data.show] %><%= data.q ? ` · “${data.q}”` : '' %> · click a customer for their statement</div></div></div>
+  <% if (!rows.length) { %>
+    <div class="empty"><div class="empty-icon">📒</div><h3>Nothing for this period</h3><p>Choose another period or “Every wallet”.</p></div>
+  <% } else { %>
+  <div class="table-wrap"><table class="table wsheet-table">
+    <thead><tr><th>Customer</th><th class="num">Opening</th><th class="num">+ Credits</th><th class="num">− Debits</th><th class="num">Closing</th><th class="num">Entries</th><th class="no-print"></th></tr></thead>
+    <tbody><% rows.forEach((x) => { %>
+      <tr>
+        <td><a href="<%= W %>/wallets/balance-sheet/<%= x.customerId %>?<%= periodQs %>"><strong><%= cname(x) %></strong></a>
+          <div class="subtle">#<%= x.customerId %><% if (x.customer?.phone) { %> · <%= wcContact(x.customer.phone) %><% } %><% if (x.walletStatus === 'frozen') { %> · <span class="badge badge-warning">on hold</span><% } %></div></td>
+        <td class="num"><%= signedMoney(x.opening) %></td>
+        <td class="num wc-plus"><%= x.credits ? money(x.credits) : '—' %></td>
+        <td class="num wc-minus"><%= x.debits ? money(x.debits) : '—' %></td>
+        <td class="num"><strong><%= signedMoney(x.closing) %></strong></td>
+        <td class="num"><%= x.entries %></td>
+        <td class="no-print"><a class="btn btn-sm btn-ghost" href="<%= W %>/wallets/balance-sheet/<%= x.customerId %>?<%= periodQs %>">Statement</a></td>
+      </tr>
+    <% }) %></tbody>
+    <tfoot><tr class="wsheet-total"><td>Total (<%= data.customers %>)</td><td class="num"><%= signedMoney(data.totals.opening) %></td><td class="num wc-plus"><%= money(data.totals.credits) %></td><td class="num wc-minus"><%= money(data.totals.debits) %></td><td class="num"><%= signedMoney(data.totals.closing) %></td><td class="num"><%= data.totals.entries %></td><td class="no-print"></td></tr></tfoot>
+  </table></div>
+  <% if (pages > 1) { %><div class="card-body row no-print" style="justify-content:space-between"><span class="subtle">Page <%= page %> of <%= pages %> · totals are for all <%= data.customers %> customers</span><span>
+    <% if (page > 1) { %><a class="btn btn-sm btn-ghost" href="?<%= qs({ ...query, page: page - 1 }) %>">← Previous</a><% } %>
+    <% if (page < pages) { %><a class="btn btn-sm btn-ghost" href="?<%= qs({ ...query, page: page + 1 }) %>">Next →</a><% } %></span></div><% } %>
+  <% } %>
+</section>
+<% } else { %>
+<section class="card">
+  <div class="card-head"><div><h3>Statement</h3><div class="sub">Every entry in the period with the balance after it</div></div></div>
+  <div class="table-wrap"><table class="table wsheet-table">
+    <thead><tr><th>Date</th><th>#</th><th>What</th><th>Reference</th><th class="num">Credit</th><th class="num">Debit</th><th class="num">Balance</th></tr></thead>
+    <tbody>
+      <tr class="wsheet-total"><td class="nowrap"><%= P.from ? dayYmd(P.from) : '' %></td><td></td><td colspan="4">Opening balance</td><td class="num"><%= signedMoney(data.opening) %></td></tr>
+      <% data.lines.forEach((l) => { %>
+      <tr>
+        <td class="nowrap"><%= day(l.at) %></td>
+        <td class="subtle"><%= l.id %></td>
+        <td><%= l.label %><% if (l.reason) { %><div class="subtle"><%= l.reason %></div><% } %><% if (l.expiresAt && l.remaining) { %><div class="subtle">expires <%= day(l.expiresAt) %> · <%= money(l.remaining) %> unused</div><% } %></td>
+        <td><% if (l.ref) { %><% if (l.ref.url) { %><a href="<%= l.ref.url %>"><%= l.ref.label %></a><% } else { %><%= l.ref.label %><% } %><% } %></td>
+        <td class="num wc-plus"><%= l.credit ? money(l.credit) : '' %></td>
+        <td class="num wc-minus"><%= l.debit ? money(l.debit) : '' %></td>
+        <td class="num"><%= signedMoney(l.balance) %></td>
+      </tr>
+      <% }) %>
+      <% if (!data.lines.length) { %><tr><td colspan="7" class="subtle" style="text-align:center;padding:18px">No entries in this period.</td></tr><% } %>
+    </tbody>
+    <tfoot><tr class="wsheet-total"><td class="nowrap"><%= dayYmd(P.to) %></td><td></td><td colspan="2">Closing balance</td><td class="num wc-plus"><%= money(data.credits) %></td><td class="num wc-minus"><%= money(data.debits) %></td><td class="num"><strong><%= signedMoney(data.closing) %></strong></td></tr></tfoot>
+  </table></div>
+  <% if (data.expiring.length) { %><div class="card-body subtle">Credit with an expiry date still unused: <%= data.expiring.slice(0, 5).map((e) => `${money(e.amount)} on ${day(e.expiresAt)}`).join(' · ') %>.</div><% } %>
+</section>
+<% } %>
+
+<% if (data.kinds.length) { %>
+<section class="card">
+  <div class="card-head"><div><h3>Movement by kind</h3><div class="sub">What the credits and debits in the period were</div></div></div>
+  <div class="table-wrap"><table class="table wsheet-table">
+    <thead><tr><th>Kind</th><th class="num">Entries</th><th class="num">+ Credits</th><th class="num">− Debits</th></tr></thead>
+    <tbody><% data.kinds.forEach((k) => { %>
+      <tr><td><%= k.label %><% if (k.kind === 'adjustment') { %> <span class="subtle">(<%= k.type %>)</span><% } %></td><td class="num"><%= k.count %></td>
+        <td class="num wc-plus"><%= k.type === 'credit' ? money(k.amount) : '' %></td><td class="num wc-minus"><%= k.type === 'debit' ? money(k.amount) : '' %></td></tr>
+    <% }) %></tbody>
+    <tfoot><tr class="wsheet-total"><td>Total</td><td class="num"><%= data.kinds.reduce((t, k) => t + k.count, 0) %></td><td class="num wc-plus"><%= money(one ? data.credits : data.totals.credits) %></td><td class="num wc-minus"><%= money(one ? data.debits : data.totals.debits) %></td></tr></tfoot>
+  </table></div>
+</section>
+<% } %>
+<p class="subtle wsheet-foot">Dates are in <%= P.timezone %>. Generated <%= new Date().toLocaleString('en-GB', { timeZone: P.timezone, dateStyle: 'medium', timeStyle: 'short' }) %><%= locals.user ? ` by ${user.email}` : '' %>.</p>
+<%- include('../../partials/layout-end') %>

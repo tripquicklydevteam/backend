@@ -1,0 +1,28 @@
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles">
+    <div class="eyebrow">WooCommerce · Customer sign-in</div>
+    <h1><%= purpose === 'set' ? 'Set-password link' : 'Reset-password link' %></h1>
+    <p>For <strong><%= [customer.firstName, customer.lastName].filter(Boolean).join(' ') || customer.email || phone %></strong> (sign-in: <span class="mono"><%= phone %></span>). Share it now — it is shown only on this page, works once and expires on <strong><%= expiresAt.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) %></strong>. Creating another link makes this one stop working.</p>
+  </div>
+  <div class="actions"><a class="btn btn-ghost" href="<%= backUrl %>">Back to the customer</a></div>
+</div>
+<section class="card">
+  <div class="card-body stack" style="gap:14px">
+    <div class="field">
+      <label for="ca-link">Link</label>
+      <div class="ca-copy"><input class="input mono" id="ca-link" type="text" value="<%= url %>" readonly><button type="button" class="btn" data-copy-from="ca-link">Copy link</button></div>
+    </div>
+    <div class="field">
+      <label for="ca-text">Message</label>
+      <textarea class="input" id="ca-text" rows="3" readonly><%= text %></textarea>
+      <div><button type="button" class="btn btn-sm btn-ghost" data-copy-from="ca-text">Copy message</button></div>
+    </div>
+    <div class="ca-share">
+      <% if (whatsapp) { %><a class="btn btn-primary" href="<%= whatsapp %>" target="_blank" rel="noopener noreferrer">Send by WhatsApp</a><% } %>
+      <% if (mailto) { %><a class="btn" href="<%= mailto %>">Send by email</a><% } %>
+    </div>
+    <p class="subtle" style="margin:0">Send it only to the customer’s own number or email. Whoever opens the link can set the password. The customer then signs in with the mobile number and the new password — or with the mobile number and an SMS code.</p>
+  </div>
+</section>
+<%- include('../../partials/layout-end') %>

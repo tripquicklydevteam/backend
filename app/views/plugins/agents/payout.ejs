@@ -1,0 +1,34 @@
+<% const AB = '/admin/plugins/agents'; const back = portalView ? `${AB}/portal/payouts` : `${AB}/payouts`; locals.crumbs = portalView ? [{ label: 'Payouts', url: back }, { label: p.number }] : [{ label: 'WooCommerce' }, { label: 'Agents', url: AB }, { label: 'Payouts', url: back }, { label: p.number }]; const M = (v) => money(Math.round(Number(v) * 100)); %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Commission statement</div><h1><%= p.number %></h1><p><%= PAYOUT_STATUSES[p.status] %><%= p.paidAt ? ` · paid ${formatDate(p.paidAt)}` : '' %> · <%= a ? (a.company || a.name) : '' %> <span class="mono">(<%= a?.code %>)</span></p></div>
+  <div class="actions"><button class="btn btn-ghost" type="button" data-print><%- include('../../partials/icon', { name: 'download' }) %> Print / PDF</button></div>
+</div>
+<div class="grid-2" style="gap:var(--s4);align-items:start">
+  <section class="card"><div class="card-head"><h3>Amount</h3></div>
+    <div class="table-wrap"><table class="table table-compact"><tbody>
+      <tr><td>Commission earned</td><td style="text-align:right"><%= M(p.gross) %></td></tr>
+      <% if (Number(p.deductions)) { %><tr><td>Reversed commission taken back</td><td style="text-align:right">− <%= M(p.deductions) %></td></tr><% } %>
+      <tr><td>TDS (<%= Number(p.tdsPercent) %>%)</td><td style="text-align:right">− <%= M(p.tds) %></td></tr>
+      <tr><td><strong>Paid to the agent</strong></td><td style="text-align:right"><strong><%= M(p.net) %></strong></td></tr>
+    </tbody></table></div>
+  </section>
+  <section class="card"><div class="card-head"><h3>Payment</h3></div><div class="card-body stack" style="gap:8px">
+    <div><div class="subtle">Paid to</div><%= locals.payoutFull ? payoutFull.label : p.payoutTo?.label || '—' %><% if (locals.payoutFull?.accountName) { %><div class="subtle"><%= payoutFull.accountName %></div><% } %></div>
+    <div><div class="subtle">Reference (UTR)</div><span class="mono"><%= p.reference || '—' %></span></div>
+    <% if (p.note) { %><div><div class="subtle">Note</div><%= p.note %></div><% } %>
+    <% if (!portalView && ap.payout && p.status === 'pending') { %>
+      <form method="post" action="<%= AB %>/payouts/<%= p.id %>/paid" class="stack" style="gap:6px;border-top:1px solid var(--border);padding-top:10px" data-confirm="Mark <%= M(p.net) %> as paid to the agent?"><%- include('../../partials/csrf') %>
+        <label class="field"><span class="label">Bank / UPI reference (UTR)</span><input class="input mono" name="reference" required maxlength="120"></label>
+        <label class="field"><span class="label">Paid on</span><input class="input" type="date" name="paidAt"></label>
+        <button class="btn btn-primary" type="submit">Mark paid</button></form>
+      <form method="post" action="<%= AB %>/payouts/<%= p.id %>/cancel" class="row" style="gap:6px" data-confirm="Cancel this payout? Its commission becomes payable again."><%- include('../../partials/csrf') %><input class="input" name="reason" maxlength="200" placeholder="Reason"><button class="btn btn-danger-ghost btn-sm" type="submit">Cancel payout</button></form>
+    <% } %>
+  </div></section>
+</div>
+<section class="card" style="margin-top:var(--s4)"><div class="card-head"><h3>Bookings in this payout</h3></div>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Booking</th><th>Type</th><th style="text-align:right">Commission</th></tr></thead><tbody>
+    <% (p.items || []).forEach((it) => { %><tr><td><%= it.number %></td><td><%= it.type === 'hotel' ? 'Hotel' : 'Package' %><%= it.sign < 0 ? ' · reversed (taken back)' : '' %></td><td style="text-align:right"><%= it.sign < 0 ? '− ' : '' %><%= M(it.commission) %></td></tr><% }) %>
+  </tbody></table></div>
+</section>
+<%- include('../../partials/layout-end') %>

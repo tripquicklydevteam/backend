@@ -1,0 +1,10 @@
+<section class="card">
+  <div class="card-head"><h3>✉️ Contact messages</h3><a class="btn btn-sm btn-ghost" href="/admin/plugins/contact-form?status=new"><%= cfUnread %> new</a></div>
+  <div class="card-body">
+    <% if (!cfLatest.length) { %><p class="subtle">No messages yet.</p><% } else { %>
+    <ul class="cf-widget"><% cfLatest.forEach((m) => { %>
+      <li class="<%= m.status === 'new' ? 'cf-unread' : '' %>"><a href="/admin/plugins/contact-form/<%= m.id %>"><strong><%= m.name %></strong><% if (m.place) { %> <span class="subtle">· <%= m.place %></span><% } %></a><span class="subtle"><%= (m.message || '').slice(0, 70) %></span></li>
+    <% }) %></ul>
+    <% } %>
+  </div>
+</section>

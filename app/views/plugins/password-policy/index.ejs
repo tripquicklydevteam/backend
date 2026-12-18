@@ -1,0 +1,40 @@
+<%
+  locals.crumbs = [{ label: 'Plugins', url: '/admin/plugins' }, { label: 'Password Policy' }];
+  const form = (p, scope, title, sub, removable) => ({ p: p || defaults, scope, title, sub, removable, exists: Boolean(p) });
+  const blocks = [form(global, 'global', 'Global policy', 'Applies to every role without its own override.', false)]
+    .concat(roles.map((r) => form(byRole.get(r.id), String(r.id), r.name, byRole.get(r.id) ? 'Role override — takes precedence over the global policy.' : 'Uses the global policy. Save to create an override.', Boolean(byRole.get(r.id)))));
+%>
+<%- include('../../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Plugin</div><h1>Password Policy</h1><p>Complexity, expiry, lockout and reuse rules — enforced on registration, login, resets and admin password changes. Plugin is <strong><%= enabled ? 'enabled' : 'disabled' %></strong>.</p></div></div>
+<div class="stack">
+<% blocks.forEach((b) => { const p = b.p; %>
+  <form class="card" method="post" action="/admin/plugins/password-policy/<%= b.scope %>">
+    <%- include('../../partials/csrf') %>
+    <div class="card-head">
+      <div style="flex:1"><h2><%= b.title %> <% if (b.scope !== 'global' && !b.exists) { %><span class="badge plain">inherits global</span><% } %></h2><div class="sub"><%= b.sub %></div></div>
+      <label class="switch"><input type="checkbox" name="enabled" <%= p.enabled ? 'checked' : '' %>><span class="track"></span> Active</label>
+    </div>
+    <div class="card-body">
+      <div class="grid-3">
+        <div class="field"><label>Minimum length</label><input class="input" type="number" min="6" max="128" name="minLength" value="<%= p.minLength %>"></div>
+        <div class="field"><label>Expire after (days, 0 = never)</label><input class="input" type="number" min="0" name="expiryDays" value="<%= p.expiryDays %>"></div>
+        <div class="field"><label>Block reuse of last N passwords</label><input class="input" type="number" min="0" max="24" name="historyCount" value="<%= p.historyCount %>"></div>
+        <div class="field"><label>Lock after N failed logins (0 = off)</label><input class="input" type="number" min="0" max="100" name="maxFailedAttempts" value="<%= p.maxFailedAttempts %>"></div>
+        <div class="field"><label>Lockout duration (minutes)</label><input class="input" type="number" min="1" name="lockoutMinutes" value="<%= p.lockoutMinutes %>"></div>
+      </div>
+      <div class="row" style="gap:20px">
+        <label class="check"><input type="checkbox" name="requireUppercase" <%= p.requireUppercase ? 'checked' : '' %>> Uppercase letter</label>
+        <label class="check"><input type="checkbox" name="requireLowercase" <%= p.requireLowercase ? 'checked' : '' %>> Lowercase letter</label>
+        <label class="check"><input type="checkbox" name="requireNumber" <%= p.requireNumber ? 'checked' : '' %>> Number</label>
+        <label class="check"><input type="checkbox" name="requireSymbol" <%= p.requireSymbol ? 'checked' : '' %>> Symbol</label>
+      </div>
+    </div>
+    <div class="card-foot">
+      <% if (b.removable) { %><button class="btn btn-sm btn-danger-ghost" type="submit" formaction="/admin/plugins/password-policy/<%= b.scope %>/delete" data-confirm="Remove this override?">Remove override</button><% } %>
+      <span class="spacer"></span>
+      <button class="btn btn-primary btn-sm" type="submit"><%= b.scope === 'global' || b.exists ? 'Save' : 'Create override' %></button>
+    </div>
+  </form>
+<% }) %>
+</div>
+<%- include('../../partials/layout-end') %>

@@ -1,0 +1,32 @@
+<%- include('../partials/trip-summary', { route: `<span class="summary-city">${h.esc(b.city)}</span> &middot; <span class="summary-dates"></span>` }) %>
+<section class="inner-banner" style="background-image: url(<%= h.src(b.background, '/site/images/holiday-main-banner.jpg') %>);">
+<div class="inner-banner-box">
+<div class="banner-heading">
+<h1><%= b.title %> <span class="banner-city"><%= b.city %></span></h1>
+<p><%= b.subtitle %></p>
+</div>
+
+<form class="banner-search hotel-search" id="banner-search" action="<%= h.url(b.results_url || '/hotel-list') %>" method="get">
+<ul>
+<li class="city-field wide">
+<label for="hl-city">City or Location</label>
+<input type="text" id="hl-city" name="city" value="<%= b.city %>" placeholder="City, area or hotel" autocomplete="off" required>
+<ul class="city-suggest"></ul>
+</li>
+<% for (const [key, label, cls] of [['checkin', 'Check-in Date', ''], ['checkout', 'Check-out Date', ' checkout-field']]) { %><li class="drop-field date-field<%= cls %>" data-key="<%= key %>">
+<label for="hl-<%= key %>"><%= label %></label>
+<input type="text" id="hl-<%= key %>" value="" readonly aria-haspopup="dialog" aria-expanded="false">
+<input type="hidden" name="<%= key %>" value="">
+<div class="drop-panel calendar"></div>
+</li>
+<% } %><% for (const [key, one, max, value] of [['rooms', 'Room', 8, 1], ['guests', 'Guest', 20, 2]]) { %><li class="drop-field pick-field" data-max="<%= max %>" data-one="<%= one %>" data-many="<%= one %>s">
+<label for="hl-<%= key %>"><%= one %></label>
+<input type="text" id="hl-<%= key %>" value="<%= value %> <%= one %><%= value > 1 ? 's' : '' %>" readonly aria-haspopup="listbox" aria-expanded="false">
+<input type="hidden" name="<%= key %>" value="<%= value %>">
+<ul class="drop-panel guest-list" role="listbox" aria-label="<%= one %>s"></ul>
+</li>
+<% } %></ul>
+<button type="submit" class="banner-search-btn">Search</button>
+</form>
+</div>
+</section>

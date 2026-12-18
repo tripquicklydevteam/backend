@@ -1,0 +1,23 @@
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles">
+    <div class="eyebrow">Two-factor authentication</div>
+    <h1><%= locals.forUser ? `QR code for ${forUser}` : 'Your authenticator QR code' %></h1>
+    <p>Scan it with Google Authenticator, Authy, Microsoft Authenticator or 1Password to add <%= locals.forUser ? 'this' : 'your' %> account to another device. Existing devices keep working.</p>
+  </div>
+  <div class="actions"><a class="btn btn-primary" href="<%= locals.backUrl || '/admin/profile' %>">Done</a></div>
+</div>
+<section class="card mfa-show-qr">
+  <div class="card-body">
+    <div class="qr"><img src="<%= qr %>" alt="QR code for your authenticator app" width="240" height="240"></div>
+    <dl class="kv mfa-kv">
+      <dt>Account</dt><dd><%= account %></dd>
+      <dt>Issuer</dt><dd><%= issuer %></dd>
+      <dt>Enabled</dt><dd><%= formatDate(confirmedAt) %></dd>
+    </dl>
+    <p class="subtle" style="text-align:center;margin:14px 0 6px">Can’t scan? Enter this key manually (time-based, 6 digits, 30 s):</p>
+    <div class="secret-box"><%= secret %></div>
+    <div class="alert alert-warning" style="margin-top:16px">Keep this private — anyone with this code can generate <%= locals.forUser ? 'this user’s' : 'your' %> sign-in codes. Close this page when you are done; it is not cached.<% if (locals.forUser) { %> This view has been recorded in the audit log.<% } %></div>
+  </div>
+</section>
+<%- include('../../partials/layout-end') %>

@@ -1,0 +1,21 @@
+<%#
+  Phone (required) · Email (optional) · "This number is on WhatsApp" — if not, an optional WhatsApp number appears.
+  include('…/partials/contact-fields', { n: { email, phone, whatsappSame, whatsapp }, v: { email, phone, whatsappSame, whatsapp }, e: errors, d: { … data-* names for script forms } })
+  Server forms pass field names in `n`; script forms (no names) pass data attribute names in `d`, e.g. d: { attr: 'data-b' }.
+%>
+<% const N = locals.n || {}; const V = locals.v || {}; const E = locals.e || {}; const D = locals.d || null;
+   const same = V.whatsappSame !== false && V.whatsappSame !== 'no' && !(V.whatsappSame === undefined && V.whatsapp);
+   const err = (k) => (E[k] ? `<span class="field-error">${String(E[k]).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}</span>` : '');
+   const nm = (k) => (D ? `${D.attr}="${k}"` : N[k] ? `name="${N[k]}"` : '');
+   const ek = (k) => (locals.errKeys || {})[k] || N[k] || k; %>
+<div class="contact-fields" data-wa>
+  <div class="grid-2">
+    <div class="field"><label>Mobile / phone *</label><input class="input <%= E[ek('phone')] ? 'invalid' : '' %>" type="tel" <%- nm('phone') %> value="<%= V.phone || '' %>" maxlength="40" placeholder="98765 43210 or +44 20 7946 0958" required autocomplete="tel"><%- err(ek('phone')) %></div>
+    <div class="field"><label>Email <span class="subtle">(optional)</span></label><input class="input <%= E[ek('email')] ? 'invalid' : '' %>" type="email" <%- nm('email') %> value="<%= V.email || '' %>" maxlength="190" autocomplete="email"><%- err(ek('email')) %></div>
+  </div>
+  <div class="contact-wa">
+    <% if (!D) { %><input type="hidden" name="<%= N.whatsappSame %>" value="no"><% } %>
+    <label class="switch"><input type="checkbox" <%- D ? `${D.attr}="whatsappSame"` : `name="${N.whatsappSame}"` %> value="yes" data-wa-same <%= same ? 'checked' : '' %>><span class="track"></span> This number is on WhatsApp</label>
+    <div class="field" data-wa-number <%= same ? 'hidden' : '' %>><label>WhatsApp number <span class="subtle">(optional)</span></label><input class="input <%= E[ek('whatsapp')] ? 'invalid' : '' %>" type="tel" <%- nm('whatsapp') %> value="<%= V.whatsapp || '' %>" maxlength="40" placeholder="Another number that has WhatsApp"><%- err(ek('whatsapp')) %></div>
+  </div>
+</div>

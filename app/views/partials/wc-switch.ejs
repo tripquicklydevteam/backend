@@ -1,0 +1,54 @@
+<%#
+  Packages / Hotels / Homestays & Villas switch on pages that exist for each area (each area has its own menu item).
+  include('../../partials/wc-switch', { set: 'orders' | 'pricing' | 'reports' | 'settings' | 'taxes' | 'frontdesk' | 'list' | 'customers'
+                                       | 'newbooking' | 'content' | 'categories' | 'locations' })
+  content / categories / locations = Content Manager lists (pass uid: the type shown).
+  Hotel pages pick the property type with ?type=hotel-property | homestay-villa (res.locals.hotelKind).
+%>
+<% const W = '/admin/plugins/woocommerce'; const H = '/admin/plugins/hotel';
+   const HP = 'hotel-property'; const HV = 'homestay-villa';
+   const here = locals.currentPath || '';
+   const q = new URLSearchParams(locals.currentQuery || '');
+   const kind = locals.hotelKind || HP; // hotel pages without a choice show hotels
+   const atPath = (url) => { const p = url.split('?')[0]; return here === p || here.startsWith(`${p}/`); };
+   const pkg = (path, perm, extra = {}) => ({ label: 'Packages', icon: 'package', url: `${W}/${path}${extra.qs || ''}`, perm, on: () => atPath(`${W}/${path}`) && (!extra.qs || q.get('for') === 'packages') });
+   const hot = (path, perm, uid) => ({ label: uid === HV ? 'Homestays & Villas' : 'Hotels', icon: uid === HV ? 'home' : 'hotel', url: `${H}/${path}?type=${uid}`, perm, on: () => atPath(`${H}/${path}`) && kind === uid });
+   const area = (a, label, icon) => ({ label, icon, url: `${W}/taxes?for=${a}`, perm: ['read', 'wc-taxes'], on: () => atPath(`${W}/taxes`) && q.get('for') === a });
+   const C = '/admin/content';
+   const ctab = (label, icon, uids) => ({ label, icon, url: `${C}/${uids[0]}`, perm: ['read', uids[0]], on: () => uids.includes(locals.uid) });
+   const cust = (a, label, icon) => ({ label, icon, url: `${W}/customers?for=${a}`, perm: ['read', 'wc-customers'], on: () => atPath(`${W}/customers`) && q.get('for') === a });
+   const sets = {
+     invoices: [
+       { label: 'Packages', icon: 'package', url: `${W}/invoices?for=packages`, perm: ['read', 'wc-orders'], on: () => atPath(`${W}/invoices`) && (q.get('for') || 'packages') === 'packages' },
+       { label: 'Hotels', icon: 'hotel', url: `${W}/invoices?for=hotels`, perm: ['read', 'hotel-bookings'], on: () => atPath(`${W}/invoices`) && q.get('for') === 'hotels' },
+       { label: 'Homestays & Villas', icon: 'home', url: `${W}/invoices?for=homestays`, perm: ['read', 'hotel-bookings'], on: () => atPath(`${W}/invoices`) && q.get('for') === 'homestays' },
+     ],
+     frontdesk: [
+       { label: 'Packages', icon: 'package', url: `${W}/front-desk`, perm: ['read', 'wc-orders'], on: () => atPath(`${W}/front-desk`) },
+       { label: 'Hotels', icon: 'hotel', url: `${H}?type=${HP}`, perm: ['read', 'hotel-bookings'], on: () => (here === H || here === `${H}/`) && kind === HP },
+       { label: 'Homestays & Villas', icon: 'home', url: `${H}?type=${HV}`, perm: ['read', 'hotel-bookings'], on: () => (here === H || here === `${H}/`) && kind === HV },
+     ],
+     list: [pkg('packages', ['read', 'wc-packages']), hot('hotels', ['read', 'hotel-properties'], HP), hot('hotels', ['read', 'hotel-properties'], HV)],
+     newbooking: [pkg('orders/new', ['create', 'wc-orders']), hot('bookings/new', ['create', 'hotel-bookings'], HP), hot('bookings/new', ['create', 'hotel-bookings'], HV)],
+     customers: [
+       { label: 'All customers', icon: 'users', url: `${W}/customers`, perm: ['read', 'wc-customers'], on: () => atPath(`${W}/customers`) && !q.get('for') },
+       cust('packages', 'Packages', 'package'), cust('hotels', 'Hotels', 'hotel'), cust('homestays', 'Homestays & Villas', 'home'),
+     ],
+     content: [ctab('Packages', 'package', ['group-package', 'personal-package']), ctab('Hotels', 'hotel', ['hotel-property']), ctab('Homestays & Villas', 'home', ['homestay-villa'])],
+     categories: [ctab('Packages', 'package', ['package-category']), ctab('Hotels', 'hotel', ['hotel-category']), ctab('Homestays & Villas', 'home', ['homestay-category'])],
+     locations: [ctab('Packages', 'package', ['destination']), ctab('Hotels', 'hotel', ['hotel-location']), ctab('Homestays & Villas', 'home', ['homestay-location'])],
+     orders: [pkg('orders', ['read', 'wc-orders']), hot('bookings', ['read', 'hotel-bookings'], HP), hot('bookings', ['read', 'hotel-bookings'], HV)],
+     pricing: [pkg('pricing', ['read', 'wc-pricing']), hot('pricing', ['read', 'hotel-pricing'], HP), hot('pricing', ['read', 'hotel-pricing'], HV)],
+     reports: [pkg('reports', ['read', 'wc-reports']), hot('reports', ['read', 'hotel-reports'], HP), hot('reports', ['read', 'hotel-reports'], HV)],
+     settings: [
+       { label: 'Store (shared)', icon: 'settings', url: `${W}/settings`, perm: ['read', 'wc-settings'], on: () => atPath(`${W}/settings`) && q.get('for') !== 'packages' },
+       pkg('settings', ['read', 'wc-settings'], { qs: '?for=packages' }), hot('settings', ['read', 'hotel-settings'], HP), hot('settings', ['read', 'hotel-settings'], HV),
+     ],
+     taxes: [area('packages', 'Packages', 'package'), area('hotels', 'Hotels', 'hotel'), area('homestays', 'Homestays & Villas', 'home')],
+   };
+   const tabs = (sets[set] || []).filter((t) => can(t.perm[0], t.perm[1])); %>
+<% if (tabs.length > 1) { %>
+<nav class="wc-switch" aria-label="Packages, hotels or homestays">
+  <% tabs.forEach((t) => { const on = t.on(); %><a href="<%= t.url %>" class="<%= on ? 'active' : '' %>" <%= on ? 'aria-current="page"' : '' %>><%- include('icon', { name: t.icon }) %> <%= t.label %></a><% }) %>
+</nav>
+<% } %>

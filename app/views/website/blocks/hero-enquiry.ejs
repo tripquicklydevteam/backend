@@ -1,0 +1,12 @@
+<section class="menu-container">
+<%- include('../partials/hero-top') %>
+<header class="home-header">
+<%- include('../partials/main-nav') %>
+<div class="sub-nav">
+<div class="sub-nav-box hotel-search-box enquiry-box">
+<h1 class="hotel-search-title"><%= b.title %></h1>
+<%- include('../partials/enquiry-form', { c: b }) %>
+</div>
+</div>
+</header>
+</section>

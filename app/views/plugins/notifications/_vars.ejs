@@ -1,0 +1,6 @@
+<section class="card"><div class="card-head"><div><h3>Placeholders</h3><div class="sub">For “<%= EVENTS[event]?.label || event %>” — copy into the template. Filters: |money |date |first |upper |default:"…"</div></div></div>
+  <form method="get" class="card-body" style="padding-bottom:0"><select class="select" name="event" data-autosubmit aria-label="Show placeholders and preview for"><% EVENT_GROUPS.forEach((g) => { %><optgroup label="<%= g %>"><% Object.entries(EVENTS).filter(([, d]) => d.group === g).forEach(([k, d]) => { %><option value="<%= k %>" <%= event === k ? 'selected' : '' %>><%= d.label %></option><% }) %></optgroup><% }) %></select></form>
+  <div class="table-wrap" style="max-height:420px;overflow:auto"><table class="table table-compact"><tbody>
+    <% variables.forEach((v) => { %><tr><td><code class="mono" style="user-select:all">{{<%= v.path %>}}</code></td><td class="subtle"><%= v.example === null || v.example === undefined ? '' : String(v.example).slice(0, 40) %></td></tr><% }) %>
+  </tbody></table></div>
+</section>

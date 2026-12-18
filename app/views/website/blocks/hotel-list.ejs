@@ -1,0 +1,66 @@
+<% const min = b.min_price || 0; const max = b.max_price || 10000; %>
+<section class="tour-list hotel-results">
+<button type="button" class="filter-toggle" aria-expanded="false" aria-label="Filters">Filters</button>
+
+<aside class="filter-panel">
+<div class="filter-box">
+<h3 class="panel-head">Filters</h3>
+
+<div class="filter-group">
+<h4>Price Per Night</h4>
+<div class="range-slider price-range" data-min="<%= min %>" data-max="<%= max %>">
+<div class="range-track"><span class="range-fill"></span></div>
+<input type="range" class="range-min" name="price-min" min="<%= min %>" max="<%= max %>" step="500" value="<%= min %>" aria-label="Minimum price per night">
+<input type="range" class="range-max" name="price-max" min="<%= min %>" max="<%= max %>" step="500" value="<%= max %>" aria-label="Maximum price per night">
+</div>
+<div class="range-value"><span class="range-min-text"><%= h.inr(min) %></span><span class="range-max-text"><%= h.inr(max) %></span></div>
+</div>
+
+<div class="filter-group">
+<h4>Star Category</h4>
+<ul class="count-tile star-tile">
+<% for (const [key, label] of [['below3', 'Below <br>3'], ['3', '3'], ['4', '4'], ['5', '5']]) { %><li><button type="button" data-stars="<%= key %>" aria-pressed="false"><strong><i><%- label %> <img src="/site/images/white-star.png" alt="star"></i></strong><span>0</span></button></li>
+<% } %></ul>
+</div>
+
+<div class="filter-group">
+<h4>Google Rating</h4>
+<ul class="tik-list">
+<% for (const [value, label] of [['0', 'Any rating'], ['4.5', '4.5 & above (Excellent)'], ['4', '4.0 & above (Very Good)'], ['3.5', '3.5 & above (Good)']]) { %><li><label><input type="radio" name="rating" value="<%= value %>"<% if (value === '0') { %> checked<% } %>><span><%= label %></span></label></li>
+<% } %></ul>
+</div>
+
+<div class="filter-group">
+<h4>Amenities</h4>
+<ul class="tik-list">
+<% for (const a of h.AMENITIES) { %><li><label><input type="checkbox" name="amenity" value="<%= a.key %>"><span><%= a.label %></span></label></li>
+<% } %></ul>
+</div>
+
+<button type="button" class="filter-clear">Clear all filters</button>
+</div>
+</aside>
+
+<div class="tour-result">
+<div class="result-head">
+<p class="result-count" aria-live="polite"><strong><%= (b.hotels || []).length %></strong> <span class="result-word">hotels</span> found in <span class="result-city"><%= b.city %></span></p>
+<label class="sort-box">Sort by
+<select class="sort-select">
+<option value="popular">Popularity</option>
+<option value="price-asc">Price: Low to High</option>
+<option value="price-desc">Price: High to Low</option>
+<option value="rating">Google Rating</option>
+</select>
+</label>
+</div>
+
+<ul class="hotel-row-list">
+<% for (const s of b.hotels || []) { %><%- include('../partials/stay-row', { s }) %>
+<% } %></ul>
+
+<div class="no-result" hidden>
+<p>No hotels match these filters.</p>
+<button type="button" class="filter-clear">Clear all filters</button>
+</div>
+</div>
+</section>

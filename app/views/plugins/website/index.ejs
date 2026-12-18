@@ -1,0 +1,45 @@
+<%
+  locals.crumbs = [{ label: 'Website pages' }];
+  const STATE = { live: ['badge-published', 'Published'], draft: ['', 'Draft'], empty: ['badge-warning', 'No blocks'], trash: ['badge-danger', 'In the Trash'], missing: ['badge-warning', 'Missing'] };
+  const gaps = pages.filter((p) => p.state === 'missing' || p.state === 'empty').length;
+  const open = (p) => enabled && siteOn && p.on && (p.state === 'live' || p.state === 'empty');
+%>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles">
+    <div class="eyebrow">Content</div>
+    <h1>Website pages</h1>
+    <p>Pages of the Trip Quickly website design. Edit a page to change its texts and pictures, or to add, move and remove blocks under “Sections”.
+      <% if (!enabled) { %><span class="badge badge-warning">Plugin disabled — the pages are not shown</span><% } %></p>
+  </div>
+  <div class="actions">
+    <% if (layoutUrl) { %><a class="btn btn-ghost" href="<%= layoutUrl %>">Header &amp; Footer</a><% } %>
+    <% if (canInstall && gaps) { %><form method="post" action="/admin/plugins/website/install"><%- include('../../partials/csrf') %><button class="btn btn-primary" type="submit">Bring back <%= gaps %> page<%= gaps === 1 ? '' : 's' %></button></form><% } %>
+  </div>
+</div>
+<section class="card" style="margin-bottom:var(--s5)">
+  <div class="card-head">
+    <h3>Website <span class="badge <%= siteOn ? 'badge-published' : 'badge-danger' %>"><%= siteOn ? 'Enabled' : 'Disabled' %></span></h3>
+    <% if (canSwitch) { %><form method="post" action="/admin/plugins/website/visibility"<% if (siteOn) { %> data-confirm="Disable the whole website? Visitors see “Page not found” on every page until you enable it again."<% } %>><%- include('../../partials/csrf') %><input type="hidden" name="state" value="<%= siteOn ? 'off' : 'on' %>"><button class="btn btn-sm <%= siteOn ? 'btn-danger' : 'btn-primary' %>" type="submit"><%= siteOn ? 'Disable website' : 'Enable website' %></button></form><% } %>
+  </div>
+  <div class="card-body"><p class="subtle" style="margin:0"><%= siteOn ? 'Visitors can open every page that is enabled and published below.' : 'No page is shown to visitors and the website forms are closed. The admin and the API keep working.' %><% if (!canSwitch) { %> Only a Super Admin can enable or disable pages.<% } %></p></div>
+</section>
+<section class="card">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Page</th><th>Address</th><th>Blocks</th><th>State</th><th>Visitors</th><th></th></tr></thead>
+    <tbody>
+    <% pages.forEach((p) => { %>
+      <tr>
+        <td><% if (p.id) { %><a href="/admin/content/page/<%= p.id %>"><%= p.title %></a><% } else { %><%= p.title %><% } %></td>
+        <td><code>/<%= p.slug %></code></td>
+        <td><%= p.blocks || '—' %></td>
+        <td><span class="badge <%= STATE[p.state][0] %>"><%= STATE[p.state][1] %></span></td>
+        <td><% if (p.id) { %><span class="badge <%= p.on ? 'badge-published' : 'badge-danger' %>"><%= p.on ? 'Enabled' : 'Disabled' %></span><% } else { %>—<% } %></td>
+        <td class="nowrap"><% if (p.id && canSwitch) { %><form method="post" action="/admin/plugins/website/pages/<%= p.id %>/visibility" style="display:inline"><%- include('../../partials/csrf') %><input type="hidden" name="state" value="<%= p.on ? 'off' : 'on' %>"><button class="btn btn-sm <%= p.on ? 'btn-danger-ghost' : 'btn-primary' %>" type="submit" aria-label="<%= p.on ? 'Disable' : 'Enable' %> <%= p.title %>"><%= p.on ? 'Disable' : 'Enable' %></button></form> <% } %><% if (open(p)) { %><a class="btn btn-ghost btn-sm" href="/<%= p.slug %>" target="_blank" rel="noopener">View page</a><% } %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+</section>
+<p class="subtle" style="margin-top:var(--s4)">A disabled page shows “Page not found” to visitors and is left out of the menu and the footer; its content is kept. “Bring back” fills in missing pages and pages without blocks with the original design content. Pages you edited are not touched.</p>
+<%- include('../../partials/layout-end') %>

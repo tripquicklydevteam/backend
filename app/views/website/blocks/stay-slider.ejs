@@ -1,0 +1,10 @@
+<% const titleId = h.id('hotel-list-title'); %>
+<section class="hotel-list" id="<%= h.id('hotels') %>" aria-labelledby="<%= titleId %>">
+<div class="hotel-list-head">
+<h2 id="<%= titleId %>"><%- h.br(b.heading) %></h2>
+<div class="hotel-arrows"></div>
+</div>
+<ul class="hotel-slider">
+<% for (const s of b.stays || []) { %><%- include('../partials/stay-card', { s }) %>
+<% } %></ul>
+</section>

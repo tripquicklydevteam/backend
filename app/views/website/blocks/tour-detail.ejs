@@ -1,0 +1,75 @@
+<section class="detail-head">
+<div class="detail-title">
+<h1><%= b.title %></h1>
+<%- include('../partials/day-night', { days: b.days, nights: b.nights }) %>
+</div>
+<ul class="detail-stay">
+<% for (const [place, nights] of h.pairs(b.stays)) { %><li><%= place %> <span><%= nights %></span></li>
+<% } %></ul>
+</section>
+
+<% if (b.image) { %><section class="detail-banner">
+<img src="<%= h.src(b.image) %>" alt="<%= b.image_text || b.title %>">
+</section><% } %>
+
+<section class="detail-body">
+<div class="detail-main">
+<%- include('../partials/detail-tabs', { tabs: [['itinerary', 'itinerary-icon.png', 'Itinerary'], ['include', 'include-exclude-icon.png', 'Include/<wbr>Exclude'], ['policy', 'policy-icon.png', 'Policy'], ['highlight', 'tour-highlights-icon.png', 'Tour Highlights']] }) %>
+
+<div class="tab-panel active" id="tab-itinerary" role="tabpanel" aria-labelledby="tab-btn-itinerary">
+<ul class="itinerary-list">
+<% (b.itinerary || []).forEach((d, i) => { const n = i + 1; %><li class="itinerary-item open">
+<h3><button type="button" class="itinerary-head" id="day-<%= n %>-head" aria-expanded="true" aria-controls="day-<%= n %>"><span class="day-no">Day <%= n %></span><span class="day-title"><%= d.title %></span></button></h3>
+<div class="itinerary-body" id="day-<%= n %>" role="region" aria-labelledby="day-<%= n %>-head"><div class="itinerary-inner">
+<p><%- h.br(d.text) %></p>
+<div class="day-feature">
+<% for (const [key, cls, label] of [['includes', 'include', 'Include'], ['excludes', 'exclude', 'Exclude'], ['sightseeing', 'sightseeing', 'Sightseeing'], ['activities', 'activity', 'Activity']]) { const items = h.lines(d[key]); if (!items.length) continue; %><div class="feature-<%= cls %>"><h4><%= label %></h4><%- include('../partials/list', { items, cls: '' }) %></div>
+<% } %></div>
+</div></div>
+</li>
+<% }) %></ul>
+</div>
+
+<div class="tab-panel" id="tab-include" role="tabpanel" aria-labelledby="tab-btn-include" hidden>
+<% if (b.inclusion_note) { %><p class="tab-note"><%- h.br(b.inclusion_note) %></p><% } %>
+<div class="include-exclude">
+<div class="include-box">
+<h3>Include</h3>
+<%- include('../partials/list', { items: h.lines(b.includes), cls: 'tick-list' }) %>
+</div>
+<div class="exclude-box">
+<h3>Exclude</h3>
+<%- include('../partials/list', { items: h.lines(b.excludes), cls: 'cross-list' }) %>
+</div>
+</div>
+</div>
+
+<div class="tab-panel" id="tab-policy" role="tabpanel" aria-labelledby="tab-btn-policy" hidden>
+<%- include('../partials/policies', { policies: b.policies }) %>
+</div>
+
+<div class="tab-panel" id="tab-highlight" role="tabpanel" aria-labelledby="tab-btn-highlight" hidden>
+<% if (b.highlight_note) { %><p class="tab-note"><%- h.br(b.highlight_note) %></p><% } %>
+<%- include('../partials/list', { items: h.lines(b.highlights), cls: 'tick-list highlight-list' }) %>
+</div>
+</div>
+
+<aside class="detail-side">
+<div class="side-box price-box">
+<h3 class="side-head">Cost per Adult</h3>
+<div class="price-info">
+<%- include('../partials/old-price', { c: b, sp: ' ' }) %>
+<strong><%= h.inr(b.price, ' ') %></strong>
+</div>
+<div class="price-btn">
+<a href="<%= h.url(b.book_url) %>" class="book-btn">Book Now</a>
+<button type="button" class="share-btn">Share</button>
+<p class="share-msg" role="status"></p>
+</div>
+</div>
+
+<%- include('../partials/callback-box', { phones: b.support_phones }) %>
+</aside>
+</section>
+
+<%- include('../partials/book-bar', { label: 'Cost per Adult', price: b.price, to: b.book_url }) %>

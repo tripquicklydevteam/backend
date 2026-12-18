@@ -1,0 +1,177 @@
+<% locals.crumbs = [{ label: part === 'packages' ? 'Packages' : 'Shared by all' }, { label: 'Settings' }];
+   const p = cfg.payments || {}; const rp = p.razorpay || {}; const bacs = p.bacs || {}; const off = p.pay_at_office || {};
+   const cut = cfg.bookingCutoffDays || {}; const pp = plan;
+   const PKG = part === 'packages'; // Packages → Settings; otherwise the shared store settings
+   const wcfg = walletCfg || {}; const cpol = cancelPolicy || {}; %>
+<%- include('../../partials/layout-start') %>
+<%- include('../../partials/wc-switch', { set: 'settings' }) %>
+<div class="page-head"><div class="titles"><div class="eyebrow"><%= PKG ? 'Packages' : 'Shared by all' %></div><h1><%= PKG ? 'Package settings' : 'Store settings' %></h1><p>Plugin is <strong><%= enabled ? 'enabled' : 'disabled' %></strong>. Store API: <code>/api/store</code></p></div>
+  <div class="actions"><a class="btn btn-ghost" href="/admin/plugins/woocommerce/orders">Orders</a></div></div>
+<% if (!enabled) { %><div class="alert alert-warning">This plugin is disabled — enable it on the <a href="/admin/plugins">Plugins</a> page.</div><% } %>
+<form method="post" action="/admin/plugins/woocommerce/settings" class="stack" style="gap:var(--s5);max-width:900px" autocomplete="off">
+  <fieldset class="wc-fieldset" style="display:flex;flex-direction:column;gap:var(--s5)" <%= canSave ? "" : "disabled" %>>
+  <%- include('../../partials/csrf') %>
+  <input type="hidden" name="part" value="<%= part %>">
+  <% if (PKG) { %>
+  <section class="card">
+    <div class="card-head"><div><h2>Packages</h2><div class="sub">WooCommerce “Products” in this store.</div></div></div>
+    <div class="card-body">
+      <div class="wc-type-grid">
+        <% types.forEach(({ uid, schema }) => { %><div class="wc-type"><% if (schema) { %><%- typeIcon(schema.icon, 'file') %><% } %> <span><strong><%= schema ? schema.displayName : uid %></strong><span class="subtle"><%= uid === 'group-package' ? 'Fixed travel dates · each with its own sales' : 'Customer chooses any travel date' %><%= schema ? '' : ' · missing — restart the server' %></span></span></div><% }) %>
+      </div>
+      <span class="hint">Each package has a Regular price, a Sale price with start & end date, and minimum & maximum persons (Package data box in the editor).</span>
+    </div>
+  </section>
+  <% } else { %>
+  <section class="card">
+    <div class="card-head"><div><h2>General</h2><div class="sub">For Packages, Hotels and Homestays &amp; Villas.</div></div></div>
+    <div class="card-body">
+      <div class="grid-2">
+        <div class="field"><label>Store name</label><input class="input" name="storeName" value="<%= cfg.storeName %>" placeholder="Shown in emails and Razorpay checkout"></div>
+        <div class="field"><label>New-order notification email</label><input class="input" type="email" name="adminEmail" value="<%= cfg.adminEmail %>" placeholder="bookings@yourcompany.com"></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Currency</label><input class="input mono" name="currency" value="<%= cfg.currency %>" maxlength="3" style="max-width:120px"></div>
+        <div class="field"><label>Order number prefix</label><input class="input mono" name="orderPrefix" value="<%= cfg.orderPrefix %>" maxlength="10" style="max-width:160px"><span class="hint">e.g. TQ- → TQ-1001</span></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Hold seats for unpaid online orders (minutes)</label><input class="input" type="number" name="holdStockMinutes" min="0" value="<%= cfg.holdStockMinutes %>" style="max-width:160px"><span class="hint">Pending Razorpay orders are cancelled after this time and their seats released. 0 = never.</span></div>
+        <div class="field"><label>Terms & conditions URL</label><input class="input" name="termsUrl" value="<%= cfg.termsUrl %>" placeholder="https://… (customers must accept at checkout)"></div>
+      </div>
+      <div class="stack" style="gap:8px">
+        <label class="switch"><input type="checkbox" name="enableCoupons" <%= cfg.enableCoupons !== false ? 'checked' : '' %>><span class="track"></span> Enable coupons</label>
+        <label class="switch"><input type="checkbox" name="sendEmails" <%= cfg.sendEmails !== false ? 'checked' : '' %>><span class="track"></span> Send order emails (customer + admin)</label>
+        <input type="hidden" name="requirePhone" value="on"><p class="subtle" style="margin:0">Customers: mobile / phone number is always required, email is optional, and they say whether the number is on WhatsApp (otherwise an optional WhatsApp number).</p>
+        <label class="switch"><input type="checkbox" name="requireTravellerNames" <%= cfg.requireTravellerNames ? 'checked' : '' %>><span class="track"></span> Names of all travellers required at checkout</label>
+        <label class="switch"><input type="checkbox" name="autoApproveReviews" <%= cfg.autoApproveReviews ? 'checked' : '' %>><span class="track"></span> Publish reviews from real orders and stays at once (otherwise they wait in Reviews → Pending)</label>
+      </div>
+    </div>
+  </section>
+  <% const ic = invoiceCfg || {}; %>
+  <section class="card" id="invoices">
+    <div class="card-head"><div><h2>Invoices (PDF) — business details</h2><div class="sub">Printed on every invoice of every section. Each section has its own number series, title, footer, terms and switches: <a href="/admin/plugins/woocommerce/invoices?for=packages&tab=settings">Packages</a> · <a href="/admin/plugins/woocommerce/invoices?for=hotels&tab=settings">Hotels</a> · <a href="/admin/plugins/woocommerce/invoices?for=homestays&tab=settings">Homestays &amp; Villas</a> → Invoices → Settings. A number never changes; the PDF always shows the latest payments, installments and refunds.</div></div></div>
+    <div class="card-body">
+      <div class="grid-2">
+        <div class="field"><label>Business name on the invoice</label><input class="input" name="invoice[businessName]" value="<%= ic.businessName %>" maxlength="160" placeholder="<%= cfg.storeName || 'Your registered business name' %>"></div>
+      </div>
+      <div class="field"><label>Address</label><textarea class="textarea" name="invoice[address]" rows="2" maxlength="500"><%= ic.address %></textarea></div>
+      <div class="grid-2">
+        <div class="field"><label>State</label><input class="input" name="invoice[state]" value="<%= ic.state %>" maxlength="60" placeholder="e.g. Maharashtra"><span class="hint">Packages: CGST + SGST when the customer's billing state is this state, else IGST. Empty = one GST line.</span></div>
+        <div class="field"><label>GSTIN</label><input class="input mono" name="invoice[gstin]" value="<%= ic.gstin %>" maxlength="15" placeholder="27ABCDE1234F1Z5"></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>PAN</label><input class="input mono" name="invoice[pan]" value="<%= ic.pan %>" maxlength="10"></div>
+        <div class="field"><label>Phone</label><input class="input" name="invoice[phone]" value="<%= ic.phone %>" maxlength="30"></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Email</label><input class="input" type="email" name="invoice[email]" value="<%= ic.email %>" maxlength="190"></div>
+        <div class="field"><label>Website</label><input class="input" name="invoice[website]" value="<%= ic.website %>" maxlength="200"></div>
+      </div>
+      <% if ((lastInvoices || []).length) { %><p class="subtle" style="margin:0">Last invoices: <% lastInvoices.forEach((x, i) => { %><span class="mono"><%= x.number %></span> (<%= { packages: 'package', hotels: 'hotel', homestays: 'homestay' }[x.area] || (x.kind === 'hotel' ? 'hotel' : 'package') %> <%= x.sourceNumber %>)<%= i < lastInvoices.length - 1 ? ', ' : '' %><% }) %>.</p><% } %>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Tax</h2></div>
+    <div class="card-body"><p class="subtle" style="margin:0">Each section has its own tax: <a href="/admin/plugins/woocommerce/taxes?for=packages">Packages → Taxes</a>, <a href="/admin/plugins/woocommerce/taxes?for=hotels">Hotels → Taxes</a>, <a href="/admin/plugins/woocommerce/taxes?for=homestays">Homestays &amp; Villas → Taxes</a>.</p></div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Payments</h2></div>
+    <div class="card-body stack" style="gap:var(--s4)">
+      <fieldset class="wc-gateway">
+        <legend><label class="switch"><input type="checkbox" name="payments[razorpay][enabled]" <%= rp.enabled ? 'checked' : '' %>><span class="track"></span> <strong>Razorpay</strong> — UPI, cards, netbanking, wallets</label></legend>
+        <div class="grid-2">
+          <div class="field"><label>Title shown to customers</label><input class="input" name="payments[razorpay][title]" value="<%= rp.title %>"></div>
+          <div class="field"><label>Key ID</label><input class="input mono" name="payments[razorpay][keyId]" value="<%= rp.keyId %>" placeholder="rzp_live_… or rzp_test_…"></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Key secret</label><input class="input mono" type="password" name="payments[razorpay][keySecret]" value="" placeholder="<%= hasSecret.keySecret ? '•••••••• saved — leave empty to keep' : 'paste key secret' %>" autocomplete="new-password"></div>
+          <div class="field"><label>Webhook secret</label><input class="input mono" type="password" name="payments[razorpay][webhookSecret]" value="" placeholder="<%= hasSecret.webhookSecret ? '•••••••• saved — leave empty to keep' : 'optional but recommended' %>" autocomplete="new-password"></div>
+        </div>
+        <span class="hint">Secrets are stored encrypted. In the Razorpay dashboard add a webhook to <code><%= webhookUrl %></code> for <code>payment.captured</code>, <code>order.paid</code>, <code>payment.failed</code> and <code>payment_link.paid</code> (installment links).</span>
+      </fieldset>
+      <fieldset class="wc-gateway">
+        <legend><label class="switch"><input type="checkbox" name="payments[bacs][enabled]" <%= bacs.enabled ? 'checked' : '' %>><span class="track"></span> <strong>Direct bank transfer</strong> — <em>not offered for package bookings</em> (they are paid online or by a cash deposit at the office); the details are kept</label></legend>
+        <div class="grid-2">
+          <div class="field"><label>Title</label><input class="input" name="payments[bacs][title]" value="<%= bacs.title %>"></div>
+          <div class="field"><label>Account name</label><input class="input" name="payments[bacs][accountName]" value="<%= bacs.accountName %>"></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Account number</label><input class="input mono" name="payments[bacs][accountNumber]" value="<%= bacs.accountNumber %>"></div>
+          <div class="field"><label>Bank name</label><input class="input" name="payments[bacs][bankName]" value="<%= bacs.bankName %>"></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>IFSC</label><input class="input mono" name="payments[bacs][ifsc]" value="<%= bacs.ifsc %>"></div>
+          <div class="field"><label>Branch</label><input class="input" name="payments[bacs][branch]" value="<%= bacs.branch %>"></div>
+        </div>
+        <div class="field"><label>Instructions</label><textarea class="textarea" name="payments[bacs][instructions]" rows="2" placeholder="Use your order number as the payment reference…"><%= bacs.instructions %></textarea></div>
+      </fieldset>
+      <fieldset class="wc-gateway">
+        <legend><label class="switch"><input type="checkbox" name="payments[pay_at_office][enabled]" <%= off.enabled ? 'checked' : '' %>><span class="track"></span> <strong>Cash deposit at our office</strong> — the team records each deposit on the order (Payments box)</label></legend>
+        <div class="grid-2">
+          <div class="field"><label>Title</label><input class="input" name="payments[pay_at_office][title]" value="<%= off.title %>"></div>
+          <div class="field"><label>Instructions</label><input class="input" name="payments[pay_at_office][instructions]" value="<%= off.instructions %>" placeholder="Visit us within 48 hours…"></div>
+        </div>
+      </fieldset>
+    </div>
+  </section>
+  <% } %>
+  <% if (PKG) { %>
+  <section class="card" id="booking-window">
+    <div class="card-head"><div><h2>Booking window</h2><div class="sub">Website / app booking closes this many days before travel. Your team can still book later from Orders → Add order (the order gets a note).</div></div></div>
+    <div class="card-body grid-2">
+      <div class="field"><label>Group Package — close before travel (days)</label><input class="input" type="number" min="0" max="365" name="cutoff[group-package]" value="<%= cut['group-package'] ?? 60 %>" style="max-width:140px"><span class="hint">Default 60 (2 months).</span></div>
+      <div class="field"><label>Personal Package — close before travel (days)</label><input class="input" type="number" min="0" max="365" name="cutoff[personal-package]" value="<%= cut['personal-package'] ?? 7 %>" style="max-width:140px"><span class="hint">Default 7.</span></div>
+    </div>
+  </section>
+  <section class="card" id="cancellation">
+    <div class="card-head"><div><h2>Cancellation &amp; refund policy (packages)</h2><div class="sub">The charge is a % of the money the customer has paid; the rest goes to their wallet, to use for a future package or hotel booking. Your team can choose another % when cancelling from the order page.</div></div></div>
+    <div class="card-body stack" style="gap:10px">
+      <%- include('../../partials/cancel-slabs', { csName: 'cancel[slabs]', csSlabs: cpol.slabs, csWhat: 'travel' }) %>
+      <label class="switch"><input type="checkbox" name="cancel[customerCanCancel]" <%= cpol.customerCanCancel !== false ? 'checked' : '' %>><span class="track"></span> Customers can cancel online (Store API: POST /orders/:key/cancel)</label>
+    </div>
+  </section>
+  <% } else { %>
+  <section class="card" id="wallet">
+    <div class="card-head"><div><h2><%= wcfg.name || 'TripQuickly Wallet' %></h2><div class="sub">Cancellation refunds, referral rewards and team credits go here; customers use the balance for packages and hotels.</div></div>
+      <label class="switch"><input type="checkbox" name="wallet[enabled]" <%= wcfg.enabled !== false ? 'checked' : '' %>><span class="track"></span> Customers can pay with it</label></div>
+    <div class="card-body grid-2">
+      <div class="field"><label>Name customers see</label><input class="input" name="wallet[name]" maxlength="60" required value="<%= wcfg.name || 'TripQuickly Wallet' %>" style="max-width:320px"><span class="hint">Shown in the admin, emails, messages and the store API.</span></div>
+      <div></div>
+      <div class="field"><label>Credits expire after (days)</label><input class="input" type="number" min="0" max="3650" name="wallet[expiryDays]" value="<%= wcfg.expiryDays ?? 365 %>" style="max-width:140px"><span class="hint">0 = never. Used first: the credit that expires first.</span></div>
+      <div class="field"><label>Email the customer before expiry (days)</label><input class="input" type="number" min="0" max="365" name="wallet[expiryWarnDays]" value="<%= wcfg.expiryWarnDays ?? 30 %>" style="max-width:140px"></div>
+      <div class="field"><label>May pay at most (% of a booking)</label><input class="input" type="number" min="1" max="100" name="wallet[maxUsePercent]" value="<%= wcfg.maxUsePercent ?? 100 %>" style="max-width:140px"></div>
+      <div class="field"><label>Minimum withdrawal (<%= cfg.currency || 'INR' %>)</label><input class="input" type="number" min="0" step="1" name="wallet[minWithdrawal]" value="<%= wcfg.minWithdrawal ?? 100 %>" style="max-width:140px"></div>
+      <label class="switch"><input type="checkbox" name="wallet[useForPackages]" <%= wcfg.useForPackages !== false ? 'checked' : '' %>><span class="track"></span> Use for packages</label>
+      <label class="switch"><input type="checkbox" name="wallet[useForHotels]" <%= wcfg.useForHotels !== false ? 'checked' : '' %>><span class="track"></span> Use for hotels</label>
+      <label class="switch"><input type="checkbox" name="wallet[withdrawals]" <%= wcfg.withdrawals !== false ? 'checked' : '' %>><span class="track"></span> Customers can ask to withdraw to UPI / bank (your team approves and pays)</label>
+    </div>
+  </section>
+  <% } %>
+  <% if (PKG) { %>
+  <section class="card" id="payment-plan">
+    <div class="card-head"><div><h2>Payment plan (packages)</h2><div class="sub">Installments of the booking amount (price after discount, with Service tax and TCS). A date that has already passed at booking is paid at booking; a missed payment is added to the next request.</div></div>
+      <label class="switch"><input type="checkbox" name="plan[enabled]" <%= pp.enabled !== false ? 'checked' : '' %>><span class="track"></span> Use installments</label></div>
+    <div class="card-body stack" style="gap:10px">
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Payment</th><th>% of booking amount</th><th>Days before travel</th></tr></thead>
+        <tbody><% [...pp.steps, {}, {}].forEach((st, i) => { const last = i === pp.steps.length - 1; const spare = i >= pp.steps.length; %>
+          <tr<%= spare ? ' class="subtle"' : '' %>><td><input class="input" name="plan[steps][<%= i %>][label]" value="<%= st.label || '' %>" maxlength="80" placeholder="<%= spare ? 'Add a payment (optional)' : '' %>"></td>
+            <td><input class="input" type="number" min="1" max="99" step="0.01" name="plan[steps][<%= i %>][percent]" value="<%= last ? '' : st.percent ?? '' %>" placeholder="<%= last ? 'the rest' : '%' %>" style="max-width:110px"></td>
+            <td><% if (i === 0) { %><span class="subtle">at booking</span><input type="hidden" name="plan[steps][<%= i %>][daysBefore]" value=""><% } else { %><input class="input" type="number" min="0" max="365" name="plan[steps][<%= i %>][daysBefore]" value="<%= st.daysBefore ?? '' %>" style="max-width:110px"><% } %></td></tr>
+        <% }) %></tbody>
+      </table></div>
+      <span class="hint">The last filled row is always “the rest” (its % is ignored). To remove a payment, clear its row.</span>
+      <div class="grid-2">
+        <div class="field"><label>Send payment requests (days before each date)</label><input class="input" name="plan[remindDaysBefore]" value="<%= (pp.remindDaysBefore || []).join(', ') %>" placeholder="3, 0"><span class="hint">Comma-separated; 0 = on the date.</span></div>
+        <div class="field"><label>While a payment is pending, ask again every (days)</label><input class="input" type="number" min="1" max="30" name="plan[overdueEveryDays]" value="<%= pp.overdueEveryDays %>" style="max-width:120px"></div>
+      </div>
+      <label class="switch"><input type="checkbox" name="plan[paymentLinks]" <%= pp.paymentLinks !== false ? 'checked' : '' %>><span class="track"></span> Send Razorpay payment links (Razorpay texts the link to the customer's mobile and emails it when there is an email)</label>
+      <label class="switch"><input type="checkbox" name="plan[alertTeam]" <%= pp.alertTeam !== false ? 'checked' : '' %>><span class="track"></span> Email the team (new-order email) when a payment becomes overdue</label>
+      <span class="hint">If the final payment is missed, the order stays “Payment overdue”, reminders continue and the team decides whether to cancel.</span>
+    </div>
+  </section>
+  <% } %>
+  </fieldset>
+  <div class="form-actions"><% if (canSave) { %><button class="btn btn-primary" type="submit"><%= PKG ? 'Save package settings' : 'Save store settings' %></button><% } else { %><span class="subtle">View only — you can’t change store settings.</span><% } %></div>
+</form>
+<%- include('../../partials/layout-end') %>

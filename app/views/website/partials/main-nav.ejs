@@ -1,0 +1,6 @@
+<%# Menu with colour icons (pages with a hero) %>
+<nav class="main-nav" aria-label="Services">
+<ul>
+<% for (const m of site.menu || []) { %><li><a href="<%= h.url(m.url) %>"<% if (h.isHere(m.url)) { %> class="active" aria-current="page"<% } %>><img src="<%= h.src(m.icon) %>" alt=""><span><%= m.label %></span></a></li>
+<% } %></ul>
+</nav>

@@ -1,0 +1,17 @@
+<%- include('../partials/auth-start') %>
+<h1>Create your account</h1>
+<p class="lead">Join the Trip Quickly content team.</p>
+<%- include('../partials/errors') %>
+<form method="post" action="/admin/auth/register">
+  <%- include('../partials/csrf') %>
+  <div class="grid-2">
+    <div class="field"><label for="firstname">First name</label><input class="input" id="firstname" name="firstname" required value="<%= values.firstname || '' %>"></div>
+    <div class="field"><label for="lastname">Last name</label><input class="input" id="lastname" name="lastname" value="<%= values.lastname || '' %>"></div>
+  </div>
+  <div class="field"><label for="email">Work email</label><input class="input" id="email" name="email" type="email" autocomplete="username" required value="<%= values.email || '' %>"></div>
+  <div class="field"><label for="password">Password</label><input class="input" id="password" name="password" type="password" autocomplete="new-password" required></div>
+  <div class="field"><label for="passwordConfirm">Confirm password</label><input class="input" id="passwordConfirm" name="passwordConfirm" type="password" autocomplete="new-password" required></div>
+  <button class="btn btn-primary btn-block" type="submit">Create account</button>
+</form>
+<div class="auth-links"><span class="muted">Already registered?</span><a href="/admin/auth/login">Sign in</a></div>
+<%- include('../partials/auth-end') %>

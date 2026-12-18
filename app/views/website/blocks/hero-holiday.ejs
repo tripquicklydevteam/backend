@@ -1,0 +1,64 @@
+<section class="menu-container">
+<%- include('../partials/hero-top') %>
+<header class="home-header">
+<%- include('../partials/main-nav') %>
+<div class="sub-nav">
+<div class="sub-nav-box">
+<ul class="tab" role="tablist" aria-label="Holiday search">
+<li><button type="button" class="tab-menu" role="tab" id="tab-btn-search" aria-selected="true" aria-controls="tab-search"><span>Search</span></button></li>
+<li><button type="button" class="tab-menu" role="tab" id="tab-btn-group" aria-selected="false" aria-controls="tab-group" tabindex="-1"><span>Group Tour</span></button></li>
+<li><button type="button" class="tab-menu" role="tab" id="tab-btn-custom" aria-selected="false" aria-controls="tab-custom" tabindex="-1"><span>Customized Tour</span></button></li>
+<li><button type="button" class="tab-menu" role="tab" id="tab-btn-honeymoon" aria-selected="false" aria-controls="tab-honeymoon" tabindex="-1"><span>Honeymoon Tour</span></button></li>
+</ul>
+
+<div class="tabs-content">
+<div class="tab-content search-tab" id="tab-search" role="tabpanel" aria-labelledby="tab-btn-search">
+<form class="home-search" action="/holiday-packages" method="get">
+<div class="search-fields">
+<%- include('../partials/trip-fields', { p: '', c: b, enquiry: false, singleDate: true }) %>
+</div>
+<button type="submit" class="search-btn"><span>Search</span></button>
+</form>
+</div>
+
+<div class="tab-content second-tab" id="tab-group" role="tabpanel" aria-labelledby="tab-btn-group" hidden>
+<ul class="sub-tab" role="tablist" aria-label="Group tour type">
+<li><button type="button" class="tab-menu-2" role="tab" id="tab-btn-family" aria-selected="true" aria-controls="tab-family"><span>Family <br>Group Tour</span></button></li>
+<li><button type="button" class="tab-menu-2" role="tab" id="tab-btn-education" aria-selected="false" aria-controls="tab-education" tabindex="-1"><span>Education <br>Excursions</span></button></li>
+</ul>
+<div class="tabs-content-2">
+<div class="tab-content-2" id="tab-family" role="tabpanel" aria-labelledby="tab-btn-family">
+<%- include('../partials/tiles', { tiles: b.family_tiles, cls: 'four-tile' }) %>
+</div>
+<div class="tab-content-2" id="tab-education" role="tabpanel" aria-labelledby="tab-btn-education" hidden>
+<%- include('../partials/tiles', { tiles: b.education_tiles, cls: 'four-tile' }) %>
+</div>
+</div>
+</div>
+
+<div class="tab-content search-tab custom-tour" id="tab-custom" role="tabpanel" aria-labelledby="tab-btn-custom" hidden>
+<form class="home-search custom-form" action="/site/enquiry" method="post">
+<input type="hidden" name="tour" value="customized">
+<%- include('../partials/contact-fields', { p: 'c-' }) %>
+<div class="search-fields">
+<%- include('../partials/trip-fields', { p: 'c-', c: b, enquiry: false, singleDate: false }) %>
+</div>
+<button type="submit" class="search-btn"><span>Submit</span></button>
+</form>
+</div>
+
+<div class="tab-content honeymoon-tab" id="tab-honeymoon" role="tabpanel" aria-labelledby="tab-btn-honeymoon" hidden>
+<ul class="honeymoon-list">
+<% for (const l of b.honeymoon_links || []) { %><li><a href="<%= h.url(l.url) %>"><%= l.label %></a></li>
+<% } %></ul>
+<%- include('../partials/tiles', { tiles: b.honeymoon_tiles, cls: 'four-tile' }) %>
+</div>
+</div>
+</div>
+</div>
+</header>
+
+<% if (b.categories?.length) { %><nav class="second-menu" aria-label="Tour categories">
+<%- include('../partials/icon-links', { links: b.categories }) %>
+</nav><% } %>
+</section>

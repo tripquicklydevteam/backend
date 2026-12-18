@@ -1,0 +1,21 @@
+<% const NB = '/admin/plugins/notifications'; locals.crumbs = [{ label: 'Email & SMS', url: NB }, { label: 'Delivery log' }]; const pages = Math.max(1, Math.ceil(data.total / 50)); const all = Object.values(data.counts).reduce((a, b) => a + b, 0); %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Notifications</div><h1>Delivery log</h1><p>Every email and SMS — sent, test, stopped by the shield or failed. Recipients are partly hidden.</p></div></div>
+<%- include('_tabs', { tab: 'logs' }) %>
+<nav class="status-tabs" aria-label="Status"><a class="<%= !query.status ? 'active' : '' %>" href="?<%= new URLSearchParams(Object.entries({ channel: query.channel, q: query.q }).filter(([, v]) => v)) %>">All <span class="count"><%= all %></span></a><% Object.entries(LOG_STATUSES).forEach(([k, l]) => { if (!data.counts[k] && query.status !== k) return; %><a class="<%= query.status === k ? 'active' : '' %>" href="?<%= new URLSearchParams(Object.entries({ status: k, channel: query.channel, q: query.q }).filter(([, v]) => v)) %>"><%= l %> <span class="count"><%= data.counts[k] %></span></a><% }) %></nav>
+<section class="card">
+  <form class="toolbar" method="get"><% if (query.status) { %><input type="hidden" name="status" value="<%= query.status %>"><% } %>
+    <select class="select" name="channel" data-autosubmit aria-label="Channel"><option value="">Email &amp; SMS</option><option value="email" <%= query.channel === 'email' ? 'selected' : '' %>>Email</option><option value="sms" <%= query.channel === 'sms' ? 'selected' : '' %>>SMS</option></select>
+    <input class="input" type="search" name="q" value="<%= query.q %>" placeholder="Email, mobile, subject or record" aria-label="Search"><button class="btn" type="submit">Search</button></form>
+  <% if (!data.rows.length) { %><div class="empty"><div class="empty-icon">📭</div><h3>Nothing here</h3></div><% } else { %>
+  <div class="table-wrap"><table class="table"><thead><tr><th>#</th><th>When</th><th>Channel</th><th>To</th><th>Event / subject</th><th>Status</th></tr></thead><tbody>
+    <% data.rows.forEach((l) => { %><tr>
+      <td><a class="row-link" href="<%= NB %>/logs/<%= l.id %>"><%= l.id %></a></td><td class="subtle nowrap"><%= formatDate(l.createdAt) %></td><td><%= l.channel === 'sms' ? 'SMS' : 'Email' %><%= l.test ? ' · test' : '' %></td>
+      <td class="mono"><%= maskRecipient(l.channel, l.recipient) %></td>
+      <td><%= EVENTS[l.event]?.label || (l.event === 'test' ? 'Test message' : l.event) %><div class="subtle"><%= (l.subject || l.body || '').slice(0, 80) %></div></td>
+      <td><%- include('_lstatus', { st: l.status }) %><% if (l.reason) { %><div class="subtle"><%= l.reason.slice(0, 80) %></div><% } %></td>
+    </tr><% }) %>
+  </tbody></table></div>
+  <%- include('../../partials/pagination', { pagination: { page, pageCount: pages, total: data.total }, baseQuery: query }) %><% } %>
+</section>
+<%- include('../../partials/layout-end') %>

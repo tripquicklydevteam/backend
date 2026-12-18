@@ -1,0 +1,187 @@
+<%
+  locals.pageScripts = ['/js/media.js'];
+  const qs = (patch) => '?' + new URLSearchParams(Object.assign({}, query, patch)).toString();
+  const kindIcon = (f) => f.kind === 'video' ? '🎬' : f.kind === 'pdf' ? '📄' : f.kind === 'image' ? '' : '📎';
+%>
+<%- include('../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles">
+    <div class="eyebrow">Assets</div>
+    <h1><%= inTrash ? 'Media Library · Trash' : 'Media Library' %></h1>
+    <% if (inTrash) { %>
+      <p><%= pagination.total %> file<%= pagination.total === 1 ? '' : 's' %> in the Trash · hidden from content and the API but still stored — restore them at any time<%= autoEmptyDays ? `, or they are permanently deleted after ${autoEmptyDays} day${autoEmptyDays === 1 ? '' : 's'}` : '' %>.</p>
+    <% } else { %>
+      <p><%= pagination.total %> file<%= pagination.total === 1 ? '' : 's' %><%= currentFolder ? ` in “${currentFolder.name}”` : '' %> · images, PDFs and videos up to the configured size limit.</p>
+    <% } %>
+  </div>
+  <div class="actions">
+    <% if (!inTrash) { %><%- include('../partials/data-transfer', { dataset: 'media', label: 'Media Library', query: new URLSearchParams(Object.entries({ q: query.q, kind: query.kind, folder: query.folder !== 'root' ? query.folder : '' }).filter(([, v]) => v)).toString(), canExport: true, canImport: can('update', 'media') }) %><% } %>
+    <% if (inTrash && canDeletePermanently && pagination.total) { %>
+      <form method="post" action="/admin/media/trash/empty" class="inline-form" data-confirm="Permanently delete ALL <%= trash.files %> file(s) in the media Trash, including the files on disk? This cannot be undone.">
+        <%- include('../partials/csrf') %><button class="btn btn-danger" type="submit"><%- include('../partials/icon', { name: 'trash-x' }) %> Empty Trash</button>
+      </form>
+    <% } %>
+    <% if (can('create', 'media') && !inTrash) { %>
+    <form method="post" action="/admin/media/folders" class="row" style="gap:6px">
+      <%- include('../partials/csrf') %>
+      <input type="hidden" name="parentId" value="<%= currentFolder ? currentFolder.id : '' %>">
+      <input class="input" name="name" placeholder="New folder name" required style="width:180px">
+      <button class="btn" type="submit"><%- include('../partials/icon', { name: 'folder' }) %> Add folder</button>
+    </form>
+    <% } %>
+  </div>
+</div>
+
+<div class="media-layout">
+  <nav class="card" style="padding:8px" aria-label="Folders">
+    <div class="folder-list">
+      <a class="<%= query.folder === 'all' && !query.q ? 'active' : '' %>" href="/admin/media?folder=all" title="Every file in the library"><%- include('../partials/icon', { name: 'layers' }) %> All files <span class="count"><%= stats.files %> · <%= formatBytes(stats.bytes) %></span></a>
+      <a class="<%= !currentFolder && query.folder === 'root' && !query.q ? 'active' : '' %>" href="/admin/media" title="Files not in any folder"><%- include('../partials/icon', { name: 'home' }) %> Root <span class="count"><%= stats.rootFiles %> · <%= formatBytes(stats.rootBytes) %></span></a>
+      <% folders.forEach((f) => { %>
+        <a class="<%= currentFolder && currentFolder.id === f.id ? 'active' : '' %>" href="/admin/media?folder=<%= f.id %>" style="padding-left:<%= 12 + f.depth * 14 %>px"
+           title="<%= f.path %> — <%= f.fileCount %> file(s), <%= formatBytes(f.totalSize) %><%= f.childCount ? ` · incl. sub-folders: ${f.allFileCount} file(s), ${formatBytes(f.allTotalSize)}` : '' %>">
+          <%- include('../partials/icon', { name: 'folder' }) %> <span class="folder-name"><%= f.name %></span>
+          <span class="count"><%= f.allFileCount %> · <%= formatBytes(f.allTotalSize) %></span>
+        </a>
+      <% }) %>
+      <% if (!folders.length) { %><div class="subtle" style="padding:6px 12px">No folders yet.</div><% } %>
+      <% if (trash) { %>
+        <a class="folder-trash <%= inTrash ? 'active' : '' %>" href="/admin/media?folder=trash" title="Deleted files — restore or delete permanently"><%- include('../partials/icon', { name: 'trash' }) %> Trash <span class="count"><%= trash.files %> · <%= formatBytes(trash.bytes) %></span></a>
+      <% } %>
+    </div>
+    <% if (currentFolder && can('update', 'media')) { %>
+      <hr style="margin:10px 0">
+      <form method="post" action="/admin/media/folders/<%= currentFolder.id %>/rename" style="padding:0 4px">
+        <%- include('../partials/csrf') %>
+        <div class="input-group"><input class="input" name="name" value="<%= currentFolder.name %>" style="min-height:32px"><button class="btn btn-sm" type="submit">Rename</button></div>
+      </form>
+      <% if (can('delete', 'media')) { %>
+      <form method="post" action="/admin/media/folders/<%= currentFolder.id %>/delete" data-confirm="Delete this folder? Its files move to the parent folder." style="padding:6px 4px 0">
+        <%- include('../partials/csrf') %><button class="btn btn-sm btn-danger-ghost btn-block" type="submit"><%- include('../partials/icon', { name: 'trash' }) %> Delete folder</button>
+      </form>
+      <% } %>
+    <% } %>
+  </nav>
+
+  <div class="stack">
+    <% if (can('create', 'media') && !inTrash) { %>
+    <div class="dropzone" id="dropzone" data-folder="<%= currentFolder ? currentFolder.id : '' %>" tabindex="0" role="button" aria-label="Upload files">
+      <%- include('../partials/icon', { name: 'upload', cls: 'icon-lg' }) %>
+      <div style="margin-top:8px"><strong>Drag &amp; drop files here</strong> or click to browse</div>
+      <div class="subtle">JPG, PNG, WebP, AVIF, GIF, SVG, PDF, MP4, WebM — thumbnails are generated automatically</div>
+      <input type="file" id="file-input" multiple hidden accept="image/*,application/pdf,video/mp4,video/webm,video/quicktime">
+      <div class="upload-progress" id="upload-progress"></div>
+    </div>
+    <% } %>
+
+    <% if (!inTrash) { %>
+    <details class="card folder-overview" <%= !currentFolder && !query.q ? 'open' : '' %>>
+      <summary class="card-head">
+        <div style="flex:1"><h3>All folders</h3><div class="sub"><%= stats.folders %> folder<%= stats.folders === 1 ? '' : 's' %> · <%= stats.files %> file<%= stats.files === 1 ? '' : 's' %> · <%= formatBytes(stats.bytes) %> total</div></div>
+        <span class="subtle">Show / hide</span>
+      </summary>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Folder</th><th class="num">Files</th><th class="num">Size</th><th class="num">Incl. sub-folders</th><th style="width:30%">Share of library</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><a class="row-link" href="/admin/media"><%- include('../partials/icon', { name: 'home' }) %> Root</a> <span class="subtle">(no folder)</span></td>
+              <td class="num"><%= stats.rootFiles %></td><td class="num"><%= formatBytes(stats.rootBytes) %></td><td class="num subtle">—</td>
+              <td><div class="progress"><span style="width:<%= stats.bytes ? Math.max(1, Math.round(stats.rootBytes / stats.bytes * 100)) : 0 %>%"></span></div></td>
+            </tr>
+            <% folders.forEach((f) => { const share = stats.bytes ? Math.round(f.allTotalSize / stats.bytes * 100) : 0; %>
+            <tr class="<%= currentFolder && currentFolder.id === f.id ? 'is-current' : '' %>">
+              <td style="padding-left:<%= 16 + f.depth * 18 %>px"><a class="row-link" href="/admin/media?folder=<%= f.id %>"><%- include('../partials/icon', { name: 'folder' }) %> <%= f.name %></a><% if (f.depth) { %> <span class="subtle"><%= f.path %></span><% } %></td>
+              <td class="num"><%= f.fileCount %></td>
+              <td class="num"><%= formatBytes(f.totalSize) %></td>
+              <td class="num"><%= f.childCount ? `${f.allFileCount} · ${formatBytes(f.allTotalSize)}` : '—' %></td>
+              <td><div class="row" style="gap:8px;flex-wrap:nowrap"><div class="progress" style="flex:1;margin:0"><span style="width:<%= f.allTotalSize ? Math.max(1, share) : 0 %>%"></span></div><span class="subtle" style="width:36px;text-align:right"><%= share %>%</span></div></td>
+            </tr>
+            <% }) %>
+            <% if (!folders.length) { %><tr><td colspan="5" class="subtle">No folders yet — use “Add folder” to organise files.</td></tr><% } %>
+          </tbody>
+          <tfoot><tr><th>Total</th><th class="num"><%= stats.files %></th><th class="num"><%= formatBytes(stats.bytes) %></th><th></th><th></th></tr></tfoot>
+        </table>
+      </div>
+    </details>
+    <% } %>
+
+    <section class="card">
+      <form class="toolbar" method="get">
+        <input type="hidden" name="folder" value="<%= query.folder %>">
+        <input class="input search" type="search" name="q" value="<%= query.q %>" placeholder="<%= inTrash ? 'Search the Trash by name…' : 'Search all files by name…' %>">
+        <% if (!inTrash) { %>
+        <select class="select" name="kind" data-autosubmit>
+          <option value="">All types</option>
+          <% [['image', 'Images'], ['video', 'Videos'], ['pdf', 'PDFs']].forEach(([v, l]) => { %><option value="<%= v %>" <%= query.kind === v ? 'selected' : '' %>><%= l %></option><% }) %>
+        </select>
+        <select class="select" name="sort" data-autosubmit>
+          <% [['newest', 'Newest first'], ['oldest', 'Oldest first'], ['name', 'Name A–Z'], ['size', 'Largest first']].forEach(([v, l]) => { %><option value="<%= v %>" <%= query.sort === v ? 'selected' : '' %>><%= l %></option><% }) %>
+        </select>
+        <% } %>
+        <button class="btn" type="submit">Apply</button>
+      </form>
+      <% if (!files.length) { %>
+        <% if (inTrash) { %>
+          <div class="empty"><div class="empty-icon"><%- include('../partials/icon', { name: 'trash', cls: 'icon-lg' }) %></div><h3>The media Trash is empty</h3><p>Deleted files appear here and can be restored.</p></div>
+        <% } else { %>
+          <div class="empty"><div class="empty-icon">🖼</div><h3>No files here</h3><p>Upload images, PDFs or videos to use them in your content.</p></div>
+        <% } %>
+      <% } else { %>
+      <div class="media-grid" id="media-grid">
+        <% files.forEach((f) => { %>
+          <button type="button" class="media-card <%= f.trashed ? 'is-trashed' : '' %>" data-media="<%= JSON.stringify(f) %>">
+            <div class="preview" style="<%= f.thumbnailUrl ? `background-image:url('${f.thumbnailUrl}')` : '' %>"><%= kindIcon(f) %></div>
+            <div class="meta"><strong><%= f.name %></strong><span><% if (f.trashed) { %>Deleted <%= formatDate(f.deletedAt) %> · <%= formatBytes(f.size) %><% } else { %><%= f.ext ? f.ext.replace('.', '').toUpperCase() : f.mime %> · <%= formatBytes(f.size) %><%= f.width ? ` · ${f.width}×${f.height}` : '' %><% } %></span></div>
+          </button>
+        <% }) %>
+      </div>
+      <%- include('../partials/pagination', { baseQuery: query }) %>
+      <% } %>
+    </section>
+  </div>
+</div>
+
+<!-- Details drawer -->
+<aside class="drawer" id="media-drawer" aria-label="File details">
+  <div class="drawer-head"><h3>File details</h3><button class="btn btn-ghost btn-icon" type="button" data-close-drawer aria-label="Close"><%- include('../partials/icon', { name: 'x' }) %></button></div>
+  <div class="drawer-body" style="padding:20px">
+    <div class="media-detail-preview" id="md-preview" data-can-focus="<%= can('update', 'media') && !inTrash ? '1' : '' %>"></div>
+    <p class="hint" id="md-focal-hint" hidden>Click the image to set its focal point — cropped sizes keep that part in the frame.</p>
+    <form id="md-form">
+      <div class="field"><label for="md-name">File name</label><input class="input" id="md-name" name="name" <%= can('update', 'media') ? '' : 'readonly' %>></div>
+      <div class="field"><label for="md-alt">Alternative text</label><input class="input" id="md-alt" name="alternativeText" placeholder="Describe the image for accessibility & SEO" <%= can('update', 'media') ? '' : 'readonly' %>></div>
+      <div class="field"><label for="md-caption">Caption</label><textarea class="textarea" id="md-caption" name="caption" rows="2" <%= can('update', 'media') ? '' : 'readonly' %>></textarea></div>
+      <div class="field"><label for="md-folder">Folder</label>
+        <select class="select" id="md-folder" name="folderId" <%= can('update', 'media') ? '' : 'disabled' %>>
+          <option value="root">Root</option>
+          <% folders.forEach((f) => { %><option value="<%= f.id %>"><%= f.name %></option><% }) %>
+        </select>
+      </div>
+      <dl class="kv" id="md-meta" style="margin-bottom:16px"></dl>
+      <div id="md-sizes" class="md-sizes" hidden>
+        <div class="row" style="justify-content:space-between;align-items:center"><strong>Sizes</strong><% if (can('update', 'media') && !inTrash) { %><button class="btn btn-sm btn-ghost" type="button" id="md-regenerate">Regenerate sizes</button><% } %></div>
+        <ul id="md-sizes-list"></ul>
+      </div>
+      <div class="field"><label>Public URL</label><div class="input-group"><input class="input mono" id="md-url" readonly><button class="btn" type="button" data-copy-from="md-url"><%- include('../partials/icon', { name: 'copy' }) %></button></div></div>
+      <% if (inTrash) { %>
+      <div class="alert alert-warning" style="margin-bottom:12px">This file is in the Trash. Restore it to use or edit it again.</div>
+      <div class="row">
+        <% if (canDeletePermanently) { %><button class="btn btn-danger-ghost" type="button" id="md-destroy"><%- include('../partials/icon', { name: 'trash-x' }) %> Delete permanently</button><% } %>
+        <span class="spacer"></span>
+        <a class="btn btn-ghost" id="md-open" target="_blank" rel="noopener">Open</a>
+        <button class="btn btn-primary" type="button" id="md-restore"><%- include('../partials/icon', { name: 'restore' }) %> Restore</button>
+      </div>
+      <% } else { %>
+      <div class="row">
+        <% if (can('delete', 'media')) { %><button class="btn btn-danger-ghost" type="button" id="md-delete"><%- include('../partials/icon', { name: 'trash' }) %> Move to Trash</button><% } %>
+        <span class="spacer"></span>
+        <a class="btn btn-ghost" id="md-open" target="_blank" rel="noopener">Open</a>
+        <% if (can('update', 'media')) { %><button class="btn btn-primary" type="submit">Save</button><% } %>
+      </div>
+      <% } %>
+    </form>
+  </div>
+</aside>
+<script type="application/json" id="media-page-data"><%- json({ focus, inTrash }) %></script>
+<%- include('../partials/layout-end') %>

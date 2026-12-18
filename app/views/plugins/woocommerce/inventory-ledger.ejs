@@ -1,0 +1,35 @@
+<% const W = '/admin/plugins/woocommerce'; const H = inv.for === 'hotels';
+   locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Inventory', url: H ? `/admin/plugins/hotel/calendar?type=${inv.area === 'homestays' ? 'homestay-villa' : 'hotel-property'}&tab=overview` : `${W}/inventory` }, { label: 'Ledger' }];
+   const groups = [...new Set(subjects.map((s) => s.group))];
+   const qs = (o) => new URLSearchParams(Object.entries({ for: inv.area, ...q, ...o }).filter(([, v]) => v)).toString(); %>
+<%- include('../../partials/layout-start') %>
+<%- include('../../partials/inventory-tabs', { kind: inv.area, active: 'ledger' }) %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow"><%= locals.areaLabel %> · Inventory</div><h1>Inventory ledger</h1><p>Every change of <%= H ? 'rooms' : 'seats' %>: bookings, cancellations, expired unpaid holds, blocks, allotments<%= H ? ', out-of-order rooms, stop-sell and capacity changes' : '' %>, waitlist offers and alerts — with who and when. <strong>+</strong> = taken, <strong>−</strong> = freed.</p></div>
+</div>
+<section class="card">
+  <form class="toolbar inv-filters" method="get"><input type="hidden" name="for" value="<%= inv.area %>">
+    <select class="select" name="subject"><option value=""><%= H ? 'All room types' : 'All packages' %></option><% groups.forEach((g) => { %><optgroup label="<%= g %>"><% subjects.filter((s) => s.group === g).forEach((s) => { %><option value="<%= s.value %>" <%= q.subject === s.value ? 'selected' : '' %>><%= s.label %></option><% }) %></optgroup><% }) %></select>
+    <select class="select" name="kind"><option value="">Any change</option><% Object.entries(LOG_KINDS).forEach(([k, l]) => { %><option value="<%= k %>" <%= q.kind === k ? 'selected' : '' %>><%= l %></option><% }) %></select>
+    <input class="input" type="date" name="from" value="<%= q.from %>" aria-label="Dates from"><input class="input" type="date" name="to" value="<%= q.to %>" aria-label="Dates to">
+    <button class="btn btn-primary" type="submit">Show</button>
+  </form>
+  <% if (!rows.length) { %><div class="empty"><div class="empty-icon">📒</div><h3>No changes yet</h3><p>New bookings, cancellations and stock changes are recorded here.</p></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>When</th><th>Change</th><th><%= H ? 'Room type' : 'Package' %></th><th><%= H ? 'Nights' : 'Travel date' %></th><th style="text-align:right">±</th><th>Reference</th><th>By</th></tr></thead>
+    <tbody><% rows.forEach((r) => { %>
+      <tr>
+        <td class="nowrap"><%= formatDate(r.createdAt) %></td>
+        <td><span class="badge inv-k-<%= r.kind %>"><%= LOG_KINDS[r.kind] || r.kind %></span><% if (r.note) { %><div class="subtle"><%= r.kind === 'alert' ? ({ low: 'Few left', 'sold-out': 'Sold out', overbooked: 'Overbooked' })[r.note] || r.note : r.note %></div><% } %></td>
+        <td><a href="?<%= qs({ subject: `${r.subjectType}:${r.subjectId}`, page: '' }) %>"><%= names.get(`${r.subjectType}:${r.subjectId}`) %></a></td>
+        <td class="nowrap"><%= r.date || '' %><%= r.dateTo && r.dateTo !== r.date ? ` → ${r.dateTo}` : '' %></td>
+        <td style="text-align:right" class="<%= r.change > 0 ? 'inv-plus' : r.change < 0 ? 'inv-minus' : '' %>"><%= r.change === null ? '' : r.change > 0 ? `+${r.change}` : r.change %></td>
+        <td><%= r.ref || '' %></td>
+        <td class="subtle"><%= r.byEmail || 'system' %></td>
+      </tr>
+    <% }) %></tbody>
+  </table></div>
+  <% if (pageCount > 1) { %><nav class="pagination"><% for (let i = 1; i <= pageCount; i += 1) { %><a class="<%= i === page ? 'active' : '' %>" href="?<%= qs({ page: i }) %>"><%= i %></a><% } %></nav><% } %>
+  <% } %>
+</section>
+<%- include('../../partials/layout-end') %>

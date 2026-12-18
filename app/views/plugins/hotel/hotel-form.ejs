@@ -1,0 +1,70 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Hotels & rooms', url: '/admin/plugins/hotel/hotels' }, { label: hotel.name }];
+   const P = '/admin/plugins/hotel'; const img = images.get(hotel.coverImageId); const pol = hotel.policies || {};
+   // Rooms & rates are edited on the Hotel edit page (tab "Rooms & rates") when you can open it.
+   const inEditor = Boolean(hotel.entryId && locals.canReadEntry);
+   const roomUrl = (r) => (inEditor ? `${contentUrl}#room-${r.id}` : `${P}/hotels/${hotel.id}/rooms/${r.id}`);
+   const newRoomUrl = inEditor ? `${contentUrl}#room-new` : `${P}/hotels/${hotel.id}/rooms/new`; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Hotel · <%= HOTEL_STATUSES[hotel.status] %></div><h1><%= hotel.name %></h1>
+    <p><%= hotel.starRating ? '★'.repeat(hotel.starRating) + ' · ' : '' %><%= loc?.fullPath || [hotel.city, hotel.state].filter(Boolean).join(', ') || 'No location yet' %> · <%= rooms.length %> room type<%= rooms.length === 1 ? '' : 's' %> · <%= rooms.reduce((t, r) => t + (r.active ? r.totalRooms : 0), 0) %> rooms<%= upcoming ? ` · ${upcoming} upcoming booking${upcoming === 1 ? '' : 's'}` : '' %></p></div>
+  <div class="actions">
+    <% if (canEditDetails && hotel.entryId) { %><a class="btn btn-primary" href="<%= contentUrl %>"><%- include('../../partials/icon', { name: 'edit' }) %> Edit hotel details</a><% } else if (hotel.entryId) { %><a class="btn" href="<%= contentUrl %>">View hotel details</a><% } %>
+    <% if (inEditor) { %><a class="btn" href="<%= contentUrl %>#rooms">Rooms &amp; rates</a><% } %>
+    <% if (hp.availability.read) { %><a class="btn btn-ghost" href="<%= P %>/calendar?hotel=<%= hotel.id %>">Inventory</a><% } %>
+    <% if (hp.bookings.create && hotel.status === 'published') { %><a class="btn btn-ghost" href="<%= P %>/bookings/new?hotel=<%= hotel.id %>">New booking</a><% } %>
+  </div>
+</div>
+<% if (hotel.deletedAt) { %><div class="alert alert-warning">This hotel is in the Trash. Restore it from the Trash in Content Manager.</div><% } %>
+<% if (hotel.status === 'draft') { %><div class="alert alert-info">This hotel is a draft. <strong>Publish</strong> it in Content Manager to make it bookable on your website and apps.</div><% } %>
+<% if (!hotel.entryId) { %><div class="alert alert-warning">This hotel has no Content Manager entry yet — it is created automatically on the next server start.</div><% } %>
+
+<div class="hl-grid">
+  <section class="card" id="rooms">
+    <div class="card-head"><div><h3>Room types & rates</h3><div class="sub">Deluxe, Super Deluxe, Suite… each with its own rooms, occupancy and rate plans.</div></div><% if (hp.properties.create && !hotel.deletedAt) { %><a class="btn btn-sm btn-primary" href="<%= newRoomUrl %>"><%- include('../../partials/icon', { name: 'plus' }) %> Add room type</a><% } %></div>
+    <% if (!rooms.length) { %><div class="card-body"><p class="subtle">No room types yet. Add one with its price, then open the hotel for booking.</p></div><% } else { %>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Room type</th><th>Rooms</th><th>Guests</th><th>Rate plans</th><th></th></tr></thead>
+      <tbody><% rooms.forEach((r) => { const ps = plans.filter((p) => p.roomTypeId === r.id); %>
+        <tr class="<%= r.active ? '' : 'hl-off' %>">
+          <td><a class="row-link" href="<%= roomUrl(r) %>"><%= r.name %></a><div class="subtle"><%= ROOM_CATEGORIES[r.category] || r.category %> · <%= BED_TYPES[r.bedType] %><%= r.sizeSqft ? ` · ${r.sizeSqft} sq ft` : '' %><%= r.active ? '' : ' · inactive' %></div></td>
+          <td><%= r.totalRooms %></td>
+          <td class="subtle"><%= r.maxAdults %> adults · <%= r.maxChildren %> children</td>
+          <td class="subtle"><%= ps.length ? ps.map((p) => `${p.name} ${hMoney(toMinor(p.baseRate))}${p.active ? '' : ' (off)'}`).join(' · ') : 'No rates' %></td>
+          <td class="actions"><a class="btn btn-sm btn-ghost" href="<%= roomUrl(r) %>"><%= hp.properties.update ? 'Edit' : 'View' %></a></td>
+        </tr>
+      <% }) %></tbody>
+    </table></div>
+    <% } %>
+  </section>
+  <aside class="stack" style="gap:var(--s4)">
+    <section class="card">
+      <div class="card-head"><h3>Booking</h3></div>
+      <div class="card-body stack" style="gap:var(--s3)">
+        <p style="margin:0"><span class="hl-status hl-status-<%= hotel.status === 'published' ? 'confirmed' : hotel.status === 'closed' ? 'cancelled' : 'pending' %>"><%= hotel.status === 'published' ? 'Open for booking' : hotel.status === 'closed' ? 'Closed for new bookings' : 'Draft — not bookable' %></span></p>
+        <% if (hp.properties.update && hotel.status !== 'draft' && !hotel.deletedAt) { %>
+        <form method="post" action="<%= P %>/hotels/<%= hotel.id %>/booking" <% if (hotel.status === 'published') { %>data-confirm="Stop new bookings for <%= hotel.name %>? Existing bookings are kept."<% } %>><%- include('../../partials/csrf') %>
+          <input type="hidden" name="open" value="<%= hotel.status === 'published' ? '0' : '1' %>">
+          <button class="btn btn-sm <%= hotel.status === 'published' ? 'btn-danger-ghost' : 'btn-primary' %>" type="submit"><%= hotel.status === 'published' ? 'Close temporarily' : 'Open for booking' %></button>
+        </form>
+        <% } %>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h3>Details</h3><% if (hotel.entryId) { %><a class="btn btn-sm btn-ghost" href="<%= contentUrl %>">Content Manager</a><% } %></div>
+      <% if (img) { %><div class="hl-hotel-img" style="background-image:url('<%= img.url %>')"></div><% } %>
+      <div class="card-body">
+        <dl class="hl-dl">
+          <dt>Stars</dt><dd><%= hotel.starRating ? `${hotel.starRating} star` : 'Unrated' %></dd>
+          <dt>Category</dt><dd><%= (hotel.categoryIds || []).map((id) => cats.get(id)?.name).filter(Boolean).join(', ') || '—' %></dd>
+          <dt>Address</dt><dd><%= [hotel.address, hotel.city, hotel.state, hotel.postcode].filter(Boolean).join(', ') || '—' %></dd>
+          <dt>Phone</dt><dd><%= hotel.phone || '—' %></dd>
+          <dt>Check-in</dt><dd><%= hotel.checkInTime %> · out <%= hotel.checkOutTime %></dd>
+          <dt>Rating</dt><dd><%= hotel.ratingCount ? `${Number(hotel.ratingAvg).toFixed(1)}★ (${hotel.ratingCount})` : 'No reviews' %></dd>
+        </dl>
+        <p class="hint" style="margin-bottom:0">Hotel details, photos, amenities and policies are fields of the <strong>Hotel</strong> content type — add or change fields in Content-Type Builder.</p>
+      </div>
+    </section>
+  </aside>
+</div>
+<%- include('../../partials/layout-end') %>

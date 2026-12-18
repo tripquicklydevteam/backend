@@ -1,0 +1,9 @@
+<%# − number + row of a picker. r = { type, min, max, label, hint, one, value } %>
+<div class="guest-row" data-type="<%= r.type %>" data-min="<%= r.min %>" data-max="<%= r.max %>">
+<p><%= r.label %> <small><%= r.hint %></small></p>
+<div class="guest-count">
+<button type="button" class="guest-minus" aria-label="Remove <%= r.one %>">&minus;</button>
+<output aria-live="polite"><%= r.value %></output>
+<button type="button" class="guest-plus" aria-label="Add <%= r.one %>">+</button>
+</div>
+</div>

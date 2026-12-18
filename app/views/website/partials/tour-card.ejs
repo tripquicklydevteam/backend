@@ -1,0 +1,30 @@
+<%# One holiday package. t = tour card %>
+<li class="tour-card">
+<div class="tour-thumb">
+<img src="<%= h.src(t.image) %>" alt="<%= t.title %>">
+<% if (t.premium) { %><span class="premium-tag">Premium</span><% } %>
+</div>
+<div class="tour-title">
+<div class="tour-title-name">
+<h3><%= t.title %></h3>
+<ul class="stay-place">
+<% for (const [place, nights] of h.pairs(t.stays)) { %><li><%= place %> <span><%= nights %></span></li>
+<% } %></ul>
+</div>
+<%- include('day-night', { days: t.days, nights: t.nights }) %>
+</div>
+<div class="tour-info">
+<div class="tour-feature">
+<% if (t.includes) { %><h4>Include</h4>
+<ul><% for (const x of h.lines(t.includes)) { %><li><%= x %></li><% } %></ul>
+<% } %><% if (t.highlights) { %><h4>Tour Highlight</h4>
+<ul><% for (const x of h.lines(t.highlights)) { %><li><%= x %></li><% } %></ul>
+<% } %></div>
+<div class="tour-price">
+<%- include('old-price', { c: t, sp: ' ' }) %>
+<strong><%= h.inr(t.price, ' ') %></strong>
+<small>Cost per Adult <br>Include applicable taxes</small>
+<a href="<%= h.url(t.url) %>" class="details-btn">Details</a>
+</div>
+</div>
+</li>

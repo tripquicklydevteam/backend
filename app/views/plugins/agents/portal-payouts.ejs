@@ -1,0 +1,16 @@
+<% locals.crumbs = [{ label: 'Agent portal' }, { label: 'Payouts' }]; const P = '/admin/plugins/agents/portal'; const pages = Math.max(1, Math.ceil(data.total / 30)); const M = (v) => money(Math.round(Number(v) * 100)); %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Agent portal</div><h1>Payouts</h1><p>Earned commission is paid to <strong><%= payoutTo ? payoutTo.label : 'your bank / UPI (add it in My profile)' %></strong>, minus TDS <%= payable.tdsPercent %>%<%= agent.pan ? '' : ' (add your PAN to pay less TDS)' %>. Minimum payout <%= money(Math.round(s.minPayout * 100)) %>.</p></div></div>
+<div class="viz-stats">
+  <%- viz.stat({ label: 'Earned, not yet paid', value: money(payable.gross), sub: `${payable.earned.length} booking(s)` }) %>
+  <%- viz.stat({ label: 'To be taken back', value: money(payable.deductions), sub: 'cancelled after payout', state: payable.deductions ? 'bad' : '' }) %>
+  <%- viz.stat({ label: 'Next payout (after TDS)', value: money(payable.net), sub: payable.canPay ? 'ready — the team will pay it' : `paid once it reaches ${money(payable.minPayout)}` }) %>
+</div>
+<section class="card">
+  <% if (!data.rows.length) { %><div class="empty"><div class="empty-icon">💸</div><h3>No payouts yet</h3></div><% } else { %>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Payout</th><th>Date</th><th style="text-align:right">Commission</th><th style="text-align:right">TDS</th><th style="text-align:right">Paid to you</th><th>Status</th><th>Reference</th></tr></thead><tbody>
+    <% data.rows.forEach((p) => { %><tr><td><a class="row-link" href="<%= P %>/payouts/<%= p.id %>"><%= p.number %></a></td><td class="subtle nowrap"><%= formatDate(p.paidAt || p.createdAt) %></td><td style="text-align:right"><%= M(Number(p.gross) - Number(p.deductions)) %></td><td style="text-align:right"><%= M(p.tds) %></td><td style="text-align:right"><strong><%= M(p.net) %></strong></td><td><%= PAYOUT_STATUSES[p.status] === 'To pay' ? 'Being paid' : PAYOUT_STATUSES[p.status] %></td><td class="mono subtle"><%= p.reference || '' %></td></tr><% }) %>
+  </tbody></table></div>
+  <%- include('../../partials/pagination', { pagination: { page, pageCount: pages, total: data.total }, baseQuery: {} }) %><% } %>
+</section>
+<%- include('../../partials/layout-end') %>

@@ -1,0 +1,26 @@
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles">
+    <div class="eyebrow">Two-factor authentication · Super Admin</div>
+    <h1>All users’ MFA QR codes</h1>
+    <p><%= cards.length %> enrolled user<%= cards.length === 1 ? '' : 's' %> · issuer <strong><%= issuer %></strong>. This page is not cached and this view has been recorded in the audit log.</p>
+  </div>
+  <div class="actions"><a class="btn btn-primary" href="/admin/plugins/mfa">Done</a></div>
+</div>
+<div class="alert alert-warning" style="margin-bottom:var(--s4)">Anyone who sees these codes can generate sign-in codes for these accounts. Do not screenshot or share this page.</div>
+<% if (!cards.length) { %>
+  <section class="card"><div class="empty"><h3>No user has set up MFA yet</h3><p>QR codes appear here once users enrol.</p></div></section>
+<% } else { %>
+<div class="mfa-qr-grid">
+  <% cards.forEach((c) => { %>
+  <section class="card mfa-qr-card">
+    <div class="qr"><img src="<%= c.qr %>" alt="MFA QR code for <%= c.name %>" width="200" height="200" loading="lazy"></div>
+    <h3><a class="row-link" href="/admin/users/<%= c.id %>"><%= c.name %></a></h3>
+    <div class="subtle"><%= c.email %><%= c.role ? ` · ${c.role}` : '' %></div>
+    <div class="subtle" style="font-size:.8rem">Enabled <%= formatDate(c.confirmedAt) %></div>
+    <div class="secret-box"><%= c.secret %></div>
+  </section>
+  <% }) %>
+</div>
+<% } %>
+<%- include('../../partials/layout-end') %>

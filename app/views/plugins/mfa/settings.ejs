@@ -1,0 +1,40 @@
+<% locals.crumbs = [{ label: 'Plugins', url: '/admin/plugins' }, { label: 'MFA' }]; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Plugin</div><h1>Multi-Factor Authentication</h1><p><%= enrolled %> user<%= enrolled === 1 ? '' : 's' %> enrolled · plugin is <strong><%= enabled ? 'enabled' : 'disabled' %></strong></p></div></div>
+<% if (!enabled) { %><div class="alert alert-warning">This plugin is disabled — enable it on the <a href="/admin/plugins">Plugins</a> page for these settings to take effect.</div><% } %>
+<form class="card" method="post" action="/admin/plugins/mfa" style="max-width:760px">
+  <%- include('../../partials/csrf') %>
+  <div class="card-head"><div><h2>Role enforcement</h2><div class="sub">Users in these roles must enrol in MFA at their next sign-in.</div></div></div>
+  <div class="card-body">
+    <div class="stack" style="gap:10px">
+      <% roles.filter((r) => r.adminAccess).forEach((r) => { %>
+        <label class="switch"><input type="checkbox" name="enforcedRoles" value="<%= r.code %>" <%= (cfg.enforcedRoles || []).includes(r.code) ? 'checked' : '' %>><span class="track"></span> <%= r.name %> <span class="subtle">(<%= r.code %>)</span></label>
+      <% }) %>
+    </div>
+    <hr>
+    <div class="grid-2">
+      <div class="field"><label for="backupCodeCount">Backup codes per user</label><input class="input" type="number" min="4" max="20" id="backupCodeCount" name="backupCodeCount" value="<%= cfg.backupCodeCount %>"></div>
+      <div class="field"><label for="window">Clock drift tolerance (±30s steps)</label><input class="input" type="number" min="0" max="2" id="window" name="window" value="<%= cfg.window %>"></div>
+    </div>
+    <% if (user && user.role && user.role.code === 'super-admin') { %>
+    <hr>
+    <label class="switch"><input type="checkbox" name="superAdminCanViewQr" <%= cfg.superAdminCanViewQr !== false ? 'checked' : '' %>><span class="track"></span> Super Admins can view users’ MFA QR codes</label>
+    <span class="hint">After re-entering their own password or code. Every view is written to the audit log.</span>
+    <% } %>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Save MFA settings</button></div>
+  </div>
+</form>
+<% if (canViewQr) { %>
+<section class="card" style="max-width:760px;margin-top:var(--s5)">
+  <div class="card-head"><div><h2>All users’ QR codes</h2><div class="sub">Super Admin only · <%= enrolled %> enrolled user<%= enrolled === 1 ? '' : 's' %></div></div></div>
+  <div class="card-body">
+    <form method="post" action="/admin/plugins/mfa/qr-codes" class="row" style="gap:8px;flex-wrap:wrap" autocomplete="off">
+      <%- include('../../partials/csrf') %>
+      <input class="input" style="flex:1;min-width:200px" type="password" name="password" placeholder="Your password or 6-digit code" required autocomplete="current-password">
+      <button class="btn btn-primary" type="submit" <%= enrolled ? '' : 'disabled' %>><%- include('../../partials/icon', { name: 'eye' }) %> Show all QR codes</button>
+    </form>
+    <p class="subtle" style="margin-top:8px;font-size:.84rem">Each user’s QR code also has a <strong>Show QR code</strong> button on their page under Users.</p>
+  </div>
+</section>
+<% } %>
+<%- include('../../partials/layout-end') %>

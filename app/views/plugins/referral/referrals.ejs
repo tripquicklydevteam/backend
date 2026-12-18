@@ -1,0 +1,41 @@
+<% locals.crumbs = [{ label: 'WooCommerce' }, { label: 'Referrals', url: '/admin/plugins/referral' }, { label: 'All referrals' }]; const RB = '/admin/plugins/referral'; const C = data.customers; const all = Object.values(data.counts).reduce((a, b) => a + b, 0); const pages = Math.max(1, Math.ceil(data.total / 30)); %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Refer a friend</div><h1>Referrals</h1><p>Every time a new customer used a code — and what happened to the rewards.</p></div>
+  <% if (rp.update) { %><div class="actions"><details class="dropdown-details"><summary class="btn btn-primary"><%- include('../../partials/icon', { name: 'plus' }) %> Add referral</summary>
+    <form class="card card-body stack" method="post" action="<%= RB %>/referrals" style="gap:8px;position:absolute;right:0;z-index:20;width:340px;margin-top:6px">
+      <%- include('../../partials/csrf') %>
+      <label class="field"><span class="label">Referral code (sender)</span><input class="input mono" name="code" required maxlength="24" placeholder="TQ-ABC123"></label>
+      <label class="field"><span class="label">Receiver: customer number</span><input class="input" name="customerId" type="number" min="1" placeholder="e.g. 42"><span class="hint">Or leave empty and give an email / mobile:</span></label>
+      <label class="field"><span class="label">Receiver email</span><input class="input" name="email" type="email" maxlength="190"></label>
+      <label class="field"><span class="label">Receiver mobile</span><input class="input" name="phone" maxlength="30"></label>
+      <button class="btn btn-primary" type="submit">Add</button>
+    </form></details></div><% } %>
+</div>
+<%- include('_tabs', { tab: 'referrals' }) %>
+<nav class="status-tabs" aria-label="Referral status">
+  <a class="<%= !status ? 'active' : '' %>" href="<%= RB %>/referrals">All <span class="count"><%= all %></span></a>
+  <% Object.entries(REFERRAL_STATUSES).forEach(([k, label]) => { if (!data.counts[k] && status !== k) return; %><a class="<%= status === k ? 'active' : '' %>" href="?status=<%= k %>"><%= label %> <span class="count"><%= data.counts[k] %></span></a><% }) %>
+</nav>
+<section class="card">
+  <form class="toolbar" method="get"><% if (status) { %><input type="hidden" name="status" value="<%= status %>"><% } %><input class="input" type="search" name="q" value="<%= q %>" placeholder="Code, receiver email / name, booking number" aria-label="Search referrals"><button class="btn" type="submit">Search</button></form>
+  <% if (!data.rows.length) { %><div class="empty"><div class="empty-icon">🎁</div><h3>No referrals yet</h3><p>They appear when a new customer uses a code at checkout or through the Store API.</p></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>#</th><th>Sender (code)</th><th>Receiver</th><th>Booking</th><th>Status</th><th style="text-align:right">Sender gets</th><th style="text-align:right">Receiver gets</th><th>Started</th></tr></thead>
+    <tbody><% data.rows.forEach((r) => { const a = C.get(r.referrerId); const b = r.refereeId ? C.get(r.refereeId) : null; %>
+      <tr>
+        <td><a class="row-link" href="<%= RB %>/referrals/<%= r.id %>"><%= r.id %></a></td>
+        <td><a href="/admin/plugins/woocommerce/customers/<%= r.referrerId %>#referral"><%= rfName(a) %></a><div class="subtle mono"><%= r.code %></div></td>
+        <td><% if (b) { %><a href="/admin/plugins/woocommerce/customers/<%= b.id %>#referral"><%= rfName(b) %></a><% } else { %><%= r.refereeName || r.refereeEmail || r.refereePhone || '—' %><div class="subtle">not booked yet</div><% } %></td>
+        <td class="nowrap"><%= r.qualifyingNumber || '—' %><% if (r.qualifyingAmount) { %><div class="subtle"><%= rMoney(Number(r.qualifyingAmount) * 100) %></div><% } %></td>
+        <td><%- include('_status', { st: r.status }) %><% if (r.lockedAt) { %><div class="subtle">final</div><% } %></td>
+        <td style="text-align:right" class="nowrap"><%= Number(r.referrerReward) ? rMoney(Number(r.referrerReward) * 100) : '—' %></td>
+        <td style="text-align:right" class="nowrap"><%= Number(r.refereeReward) ? rMoney(Number(r.refereeReward) * 100) : '—' %></td>
+        <td class="nowrap subtle"><%= formatDate(r.createdAt) %></td>
+      </tr>
+    <% }) %></tbody>
+  </table></div>
+  <%- include('../../partials/pagination', { pagination: { page, pageCount: pages, total: data.total }, baseQuery: { status, q } }) %>
+  <% } %>
+</section>
+<%- include('../../partials/layout-end') %>

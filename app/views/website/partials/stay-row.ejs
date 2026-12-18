@@ -1,0 +1,29 @@
+<%# One hotel of the result list. The data-… values are used by the filters (js/hotel-list.js). s = hotel result row %>
+<% const amenities = h.amenities(s.amenities); %>
+<li class="hotel-row" data-price="<%= s.price %>" data-stars="<%= s.stars || 0 %>" data-rating="<%= s.rating || 0 %>" data-amenities="<%= amenities.map((a) => a.key).filter(Boolean).join(' ') %>">
+<div class="row-thumb photo-carousel" role="region" aria-roledescription="carousel" aria-label="<%= s.name %> photos">
+<ul class="carousel-track">
+<% (s.photos || []).forEach((p, i) => { %><li><img src="<%= h.src(p) %>" alt="<%= s.name %> photo <%= i + 1 %>" loading="lazy"></li>
+<% }) %></ul>
+<button type="button" class="carousel-prev" aria-label="Previous photo"></button>
+<button type="button" class="carousel-next" aria-label="Next photo"></button>
+<div class="carousel-dots"></div>
+</div>
+<div class="row-info">
+<h3><%= s.name %> <%- include('stars', { n: s.stars || 3 }) %></h3>
+<p class="row-location"><%- h.icon('pin') %><%= s.location %></p>
+<% if (s.nearby) { %><div class="row-nearby"><span class="row-label">Nearby:</span><%- include('list', { items: h.lines(s.nearby), cls: '' }) %></div><% } %>
+<ul class="row-amenities">
+<% for (const a of amenities) { %><li><%- a.icon ? h.icon(a.icon) : '' %><%= a.label %></li>
+<% } %></ul>
+<% if (s.rating) { %><p class="row-review"><%- h.icon('google') %><span class="g-score"><%= s.rating %></span><span class="g-word"><%= h.word(s.rating) %></span><% if (s.reviews) { %><span class="g-count">(<%= h.num(s.reviews) %> Google reviews)</span><% } %></p><% } %>
+</div>
+<div class="row-price">
+<div class="price-wrap">
+<%- include('old-price', { c: s, sp: '' }) %>
+<strong><%= h.inr(s.price) %></strong>
+<small>Per night<% if (s.tax) { %> <br>+ <%= h.inr(s.tax) %> taxes &amp; fees<% } %></small>
+</div>
+<a href="<%= h.url(s.url) %>" class="details-btn">Details</a>
+</div>
+</li>

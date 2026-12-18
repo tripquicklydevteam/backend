@@ -1,0 +1,14 @@
+<section class="international">
+<div class="inter-wrap">
+<div class="inter-head">
+<h2><%- h.br(b.heading) %></h2>
+<div class="inter-arrows"></div>
+</div>
+<div class="inter-plane">
+<img class="plane-art" src="<%= h.src(b.art, '/site/images/flight.png') %>" alt="">
+<div class="inter-slider-box">
+<%- include('../partials/tiles', { tiles: b.tiles, cls: 'inter-slider' }) %>
+</div>
+</div>
+</div>
+</section>

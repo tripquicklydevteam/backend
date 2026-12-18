@@ -1,0 +1,19 @@
+<%# Top bar of the home, hotel, homestay and enquiry pages: logo, social links, phone numbers, login %>
+<div class="logo-panel">
+<a class="home-logo" href="/home"><img src="<%= h.src(site.logo, '/site/images/logo.png') %>" alt="<%= siteName %>"></a>
+<div class="contact-bar">
+<div class="follow-us">
+<p>Follow Us:</p>
+<ul>
+<% for (const s of site.social || []) { %><li><a href="<%= h.url(s.url) %>"<%- h.ext(s.url) %> aria-label="<%= siteName %> on <%= h.network(s.network) %>"><% if (s.network === 'youtube') { %><img src="/site/images/logo-yt-w.png" alt=""><% } else { %><%- h.social(s.network) %><% } %></a></li>
+<% } %></ul>
+</div>
+<div class="call-us">
+<p>Call:</p>
+<ul>
+<% for (const p of h.lines(site.phones)) { %><li><a href="<%= h.tel(p) %>"><%= p %></a></li>
+<% } %></ul>
+</div>
+</div>
+<a class="home-login" href="#">Login or Create Account</a>
+</div>

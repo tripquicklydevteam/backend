@@ -1,0 +1,226 @@
+<%
+  locals.crumbs = view === 'trash'
+    ? [{ label: 'Content' }, { label: schema.displayName, url: `/admin/content/${schema.uid}` }, { label: 'Trash' }]
+    : [{ label: 'Content' }, { label: schema.displayName }];
+  const isTrash = view === 'trash';
+  const fmt = (attr, v) => {
+    if (v === null || v === undefined || v === '') return '—';
+    if (attr && attr.type === 'boolean') return v ? 'Yes' : 'No';
+    if (attr && attr.type === 'datetime') return formatDate(v);
+    if (attr && attr.type === 'relation') return v.id ? `#${v.id}` : '—';
+    if (attr && attr.type === 'daterange') return v.start ? `${v.start} → ${v.end}` : '—';
+    if (Array.isArray(v)) return v.length ? v.join(', ') : '—';
+    return String(v);
+  };
+  const [sortField, sortDir] = sort.split(':');
+  // Sort links keep search, status, filters and page size.
+  const sortLink = (f) => { const sp = new URLSearchParams(locals.listQueryString || new URLSearchParams({ q, status }).toString()); sp.set('sort', `${f}:${sortField === f && sortDir === 'asc' ? 'desc' : 'asc'}`); return `?${sp}`; };
+  const filterRows = locals.filterRows || [];
+  const base = `/admin/content/${schema.uid}`;
+  const back = isTrash ? `${base}?view=trash` : base;
+  const isSingle = schema.kind === 'singleType';
+%>
+<%- include('../partials/layout-start') %>
+<% const areaSet = { 'group-package': 'content', 'personal-package': 'content', 'hotel-property': 'content', 'homestay-villa': 'content', 'package-category': 'categories', 'hotel-category': 'categories', 'homestay-category': 'categories', destination: 'locations', 'hotel-location': 'locations', 'homestay-location': 'locations' }[schema.uid]; %><% if (areaSet) { %><%- include('../partials/wc-switch', { set: areaSet, uid: schema.uid }) %><% } %>
+<div class="page-head">
+  <div class="titles">
+    <div class="eyebrow"><%= isSingle ? 'Single type' : 'Collection type' %></div>
+    <h1 class="title-with-icon"><span class="type-badge"><%- typeIcon(schema.icon, isSingle ? 'file-text' : 'file', 'icon-lg') %></span><%= schema.displayName %><%= isTrash ? ' · Trash' : '' %></h1>
+    <% if (isTrash) { %>
+      <p>Items in the Trash are hidden from the website and API but keep all their data. Restore them at any time<%= autoEmptyDays ? ` — they are permanently deleted automatically after ${autoEmptyDays} day${autoEmptyDays === 1 ? '' : 's'}` : '' %>.</p>
+    <% } else { %>
+      <p><%= pagination.total %> entr<%= pagination.total === 1 ? 'y' : 'ies' %> · API: <code>/api/v1/<%= schema.pluralName %></code></p>
+    <% } %>
+  </div>
+  <div class="actions">
+    <% if (!isTrash) { %><%- include('../partials/data-transfer', { dataset: 'content.' + schema.uid, label: schema.displayName, query: locals.listQueryString || '', canExport: true, canImport: can('create', schema.uid) || can('update', schema.uid) }) %><% } %>
+    <% if (can('manage', 'schema')) { %><a class="btn btn-ghost" href="/admin/builder?type=<%= schema.uid %>"><%- include('../partials/icon', { name: 'blocks' }) %> Edit schema</a><% } %>
+    <% if (isTrash && canDeletePermanently && entries.length) { %>
+      <form method="post" action="<%= base %>/trash/empty" class="inline-form" data-confirm="Permanently delete ALL <%= trashTotal %> entr<%= trashTotal === 1 ? 'y' : 'ies' %> in this Trash? This cannot be undone.">
+        <%- include('../partials/csrf') %><button class="btn btn-danger" type="submit"><%- include('../partials/icon', { name: 'trash-x' }) %> Empty Trash</button>
+      </form>
+    <% } %>
+    <% if (canCreate && !isSingle) { %><a class="btn btn-primary" href="<%= base %>/new"><%- include('../partials/icon', { name: 'plus' }) %> Create entry</a><% } %>
+  </div>
+</div>
+
+<% if (canDelete || (schema.draftAndPublish && !isSingle)) { %>
+<nav class="status-tabs" aria-label="Views">
+  <a class="<%= !isTrash && !status ? 'active' : '' %>" href="<%= base %>"><%= isSingle ? 'Content' : 'All' %><% if (!isTrash && !isSingle && !status && !q && !filterRows.length) { %> <span class="count"><%= pagination.total %></span><% } %></a>
+  <% if (schema.draftAndPublish && !isSingle) { %>
+    <a class="<%= !isTrash && status === 'published' ? 'active' : '' %>" href="<%= base %>?status=published">Published</a>
+    <a class="<%= !isTrash && status === 'scheduled' ? 'active' : '' %>" href="<%= base %>?status=scheduled"><%- include('../partials/icon', { name: 'clock' }) %> Scheduled<% if (locals.scheduledTotal) { %> <span class="count"><%= scheduledTotal %></span><% } %></a>
+    <a class="<%= !isTrash && status === 'draft' ? 'active' : '' %>" href="<%= base %>?status=draft">Draft</a>
+  <% } %>
+  <% if (!isSingle) { %><a class="is-featured <%= !isTrash && locals.featuredOnly ? 'active' : '' %>" href="<%= base %>?f%5B0%5D%5Bfield%5D=isFeatured&f%5B0%5D%5Bop%5D=%24eq&f%5B0%5D%5Bvalue%5D=true">★ Featured<% if (locals.featuredTotal) { %> <span class="count"><%= featuredTotal %></span><% } %></a><% } %>
+  <% if (canDelete) { %><a class="is-trash <%= isTrash ? 'active' : '' %>" href="<%= base %>?view=trash"><%- include('../partials/icon', { name: 'trash' }) %> Trash <span class="count"><%= trashTotal %></span></a><% } %>
+</nav>
+<% } %>
+
+<section class="card">
+  <form class="toolbar" method="get">
+    <% if (isTrash) { %><input type="hidden" name="view" value="trash"><% } %>
+    <input class="input search" type="search" name="q" value="<%= q %>" placeholder="Search <%= isTrash ? 'the Trash' : schema.displayName.toLowerCase() %>…">
+    <% if (schema.draftAndPublish && !isTrash) { %>
+      <select class="select" name="status" data-autosubmit>
+        <option value="">All statuses</option>
+        <option value="published" <%= status === 'published' ? 'selected' : '' %>>Published</option>
+        <option value="scheduled" <%= status === 'scheduled' ? 'selected' : '' %>>Scheduled</option>
+        <option value="draft" <%= status === 'draft' ? 'selected' : '' %>>Draft</option>
+      </select>
+    <% } %>
+    <% if (!isTrash) { %><input type="hidden" name="sort" value="<%= sort %>"><% } %>
+    <% if (!isTrash && locals.pageSize && pageSize !== 20) { %><input type="hidden" name="pageSize" value="<%= pageSize %>"><% } %>
+    <% if (!isTrash && locals.filterFields) { %>
+      <button class="btn <%= filterRows.length ? 'btn-primary-soft' : '' %>" type="button" data-filter-toggle aria-expanded="<%= filterRows.length ? 'true' : 'false' %>" aria-controls="filter-panel">
+        <%- include('../partials/icon', { name: 'filter' }) %> Filters<% if (filterRows.length) { %> <span class="count-pill"><%= filterRows.length %></span><% } %>
+      </button>
+    <% } %>
+    <button class="btn" type="submit">Search</button>
+    <% if (q || status || filterRows.length) { %><a class="btn btn-ghost" href="<%= back %>">Clear all</a><% } %>
+    <% if (!isTrash && locals.filterFields) { %>
+    <div class="filter-panel" id="filter-panel" <%= filterRows.length ? '' : 'hidden' %>>
+      <div class="filter-panel-head">
+        <strong>Filters</strong>
+        <label class="filter-logic">Match
+          <select class="select" name="logic" aria-label="Match all or any filter">
+            <option value="and" <%= filterLogic !== 'or' ? 'selected' : '' %>>all filters (AND)</option>
+            <option value="or" <%= filterLogic === 'or' ? 'selected' : '' %>>any filter (OR)</option>
+          </select>
+        </label>
+      </div>
+      <div class="filter-rows" data-filter-rows></div>
+      <div class="filter-panel-foot">
+        <button class="btn btn-sm btn-ghost" type="button" data-filter-add><%- include('../partials/icon', { name: 'plus' }) %> Add filter</button>
+        <span class="spacer"></span>
+        <% if (filterRows.length) { %><a class="btn btn-sm btn-ghost" href="<%= clearFiltersUrl %>">Remove all filters</a><% } %>
+        <button class="btn btn-sm btn-primary" type="submit">Apply filters</button>
+      </div>
+    </div>
+    <% } %>
+  </form>
+  <% if (!isTrash && locals.filterChips && filterChips.length) { %>
+  <div class="filter-chips" aria-label="Active filters">
+    <% if (filterChips.length > 1) { %><span class="subtle"><%= filterLogic === 'or' ? 'Any of:' : 'All of:' %></span><% } %>
+    <% filterChips.forEach((c) => { %><span class="filter-chip"><%= c.label %><a href="<%= c.removeUrl %>" aria-label="Remove filter: <%= c.label %>" title="Remove">✕</a></span><% }) %>
+  </div>
+  <% } %>
+  <% if (!isTrash && locals.filterProblems && filterProblems.length) { %>
+  <div class="alert alert-warning" style="margin:0 var(--s4) var(--s3)">Some filters were ignored: <%= filterProblems.join(' ') %></div>
+  <% } %>
+  <% if (!isTrash && locals.filterFields) { %>
+  <script type="application/json" id="filter-data"><%- json({ fields: filterFields, rows: filterRows }) %></script>
+  <% } %>
+
+  <% if (!entries.length) { %>
+    <div class="empty">
+      <div class="empty-icon"><%- isTrash ? include('../partials/icon', { name: 'trash', cls: 'icon-lg' }) : typeIcon(schema.icon, 'file', 'icon-lg') %></div>
+      <% if (isTrash) { %>
+        <h3><%= q ? 'Nothing in the Trash matches' : 'The Trash is empty' %></h3>
+        <p>Deleted <%= schema.displayName.toLowerCase() %> entries appear here and can be restored.</p>
+      <% } else { %>
+        <h3><%= q || status || filterRows.length ? 'No matching entries' : `No ${schema.displayName.toLowerCase()} yet` %></h3>
+        <p><%= q || status || filterRows.length ? 'Try a different search or remove a filter.' : 'Create the first entry to get started.' %></p>
+        <% if (canCreate && !q) { %><a class="btn btn-primary" href="<%= base %>/new">Create entry</a><% } %>
+      <% } %>
+    </div>
+  <% } else { %>
+  <%# Bulk actions: checkboxes use form="bulk-form" so the per-row forms can stay inside the table. %>
+  <% if (canDelete) { %>
+  <form id="bulk-form" class="bulk-bar" method="post" action="<%= isTrash ? `${base}/trash/bulk` : `${base}/bulk-trash` %>" data-bulk-form>
+    <%- include('../partials/csrf') %>
+    <span class="subtle" data-bulk-count>0 selected</span>
+    <% if (isTrash) { %>
+      <button class="btn btn-sm" type="submit" name="action" value="restore" data-bulk-submit disabled><%- include('../partials/icon', { name: 'restore' }) %> Restore</button>
+      <% if (canDeletePermanently) { %>
+        <button class="btn btn-sm btn-danger-ghost" type="submit" name="action" value="delete" data-bulk-submit disabled data-confirm="Permanently delete the selected entries? This cannot be undone."><%- include('../partials/icon', { name: 'trash-x' }) %> Delete permanently</button>
+      <% } %>
+    <% } else { %>
+      <button class="btn btn-sm btn-danger-ghost" type="submit" data-bulk-submit disabled><%- include('../partials/icon', { name: 'trash' }) %> Move to Trash</button>
+    <% } %>
+  </form>
+  <% } %>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <% if (canDelete) { %><th class="check-col"><input type="checkbox" data-select-all aria-label="Select all"></th><% } %>
+          <th style="width:64px"><% if (isTrash) { %>ID<% } else { %><a href="<%= sortLink('id') %>">ID</a><% } %></th>
+          <% columns.forEach((c) => { %><th><% if (isTrash) { %><%= c.replace(/_/g, ' ') %><% } else { %><a href="<%= sortLink(c) %>"><%= c.replace(/_/g, ' ') %><%= sortField === c ? (sortDir === 'asc' ? ' ↑' : ' ↓') : '' %></a><% } %></th><% }) %>
+          <% if (schema.draftAndPublish) { %><th>Status</th><% } %>
+          <% if (!isSingle) { %><th class="featured-col"><% if (isTrash) { %>Featured<% } else { %><a href="<%= sortLink('isFeatured') %>" title="Sort by featured">Featured<%= sortField === 'isFeatured' ? (sortDir === 'asc' ? ' ↑' : ' ↓') : '' %></a><% } %></th><% } %>
+          <% if (isTrash) { %>
+            <th>Deleted by</th><th>Deleted</th>
+          <% } else { %>
+            <th>Created by</th>
+            <th><a href="<%= sortLink('updatedAt') %>">Updated<%= sortField === 'updatedAt' ? (sortDir === 'asc' ? ' ↑' : ' ↓') : '' %></a></th>
+          <% } %>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% entries.forEach((e) => { %>
+        <tr class="<%= isTrash ? 'is-trashed' : '' %>">
+          <% if (canDelete) { %><td class="check-col"><input type="checkbox" name="ids" value="<%= e.id %>" form="bulk-form" data-bulk-item aria-label="Select entry #<%= e.id %>"></td><% } %>
+          <td class="subtle nowrap">#<%= e.id %></td>
+          <% columns.forEach((c, i) => { %>
+            <td class="truncate"><% if (i === 0 && !isTrash) { %><a class="row-link" href="<%= base %>/<%= e.id %>"><%= fmt(schema.attributes[c], e[c]) %></a><% } else if (i === 0) { %><strong><%= fmt(schema.attributes[c], e[c]) %></strong><% } else { %><%= fmt(schema.attributes[c], e[c]) %><% } %></td>
+          <% }) %>
+          <% if (schema.draftAndPublish) { %><td><span class="badge badge-<%= e.status %>"><%= e.status %></span><% if (e.status === 'scheduled' && e.scheduledAt) { %><div class="subtle schedule-when" title="Publishes automatically"><%= formatDate(e.scheduledAt) %></div><% } %></td><% } %>
+          <% if (!isSingle) { %>
+          <td class="featured-col">
+            <% if (!isTrash && locals.canFeature) { %>
+              <button type="button" class="feature-switch <%= e.isFeatured ? 'is-on' : '' %>" role="switch" aria-checked="<%= e.isFeatured ? 'true' : 'false' %>" data-feature-url="<%= base %>/<%= e.id %>/featured" title="<%= e.isFeatured ? 'Featured — click to deactivate' : 'Not featured — click to activate' %>" aria-label="Featured post #<%= e.id %>">
+                <span class="feature-star" aria-hidden="true"><%= e.isFeatured ? '★' : '☆' %></span><span class="feature-track" aria-hidden="true"><span class="feature-thumb"></span></span>
+              </button>
+            <% } else { %>
+              <span class="feature-static <%= e.isFeatured ? 'is-on' : '' %>" title="<%= e.isFeatured ? 'Featured' : 'Not featured' %>"><%= e.isFeatured ? '★ Active' : '—' %></span>
+            <% } %>
+          </td>
+          <% } %>
+          <% if (isTrash) { %>
+            <td class="subtle"><%= creators.get(e.deletedById) || '—' %></td>
+            <td class="subtle"><%= formatDate(e.deletedAt) %></td>
+          <% } else { %>
+            <td class="subtle"><%= creators.get(e.createdById) || '—' %></td>
+            <td class="subtle"><%= formatDate(e.updatedAt) %></td>
+          <% } %>
+          <td class="actions">
+            <% if (isTrash) { %>
+              <form method="post" action="<%= base %>/<%= e.id %>/restore" class="inline-form">
+                <%- include('../partials/csrf') %><input type="hidden" name="back" value="<%= back %>">
+                <button class="btn btn-sm" type="submit" title="Restore"><%- include('../partials/icon', { name: 'restore' }) %> Restore</button>
+              </form>
+              <% if (canDeletePermanently) { %>
+              <form method="post" action="<%= base %>/<%= e.id %>/delete-permanently" class="inline-form" data-confirm="Permanently delete entry #<%= e.id %>? This cannot be undone.">
+                <%- include('../partials/csrf') %><input type="hidden" name="back" value="<%= back %>">
+                <button class="btn btn-sm btn-danger-ghost" type="submit" title="Delete permanently" aria-label="Delete permanently"><%- include('../partials/icon', { name: 'trash-x' }) %></button>
+              </form>
+              <% } %>
+            <% } else { %>
+              <a class="btn btn-sm btn-ghost" href="<%= base %>/<%= e.id %>" aria-label="Edit"><%- include('../partials/icon', { name: 'edit' }) %></a>
+              <% if (canCreate) { %>
+              <form method="post" action="<%= base %>/<%= e.id %>/duplicate" class="inline-form">
+                <%- include('../partials/csrf') %><button class="btn btn-sm btn-ghost" type="submit" title="Duplicate (all fields) as a new draft" aria-label="Duplicate entry #<%= e.id %>"><%- include('../partials/icon', { name: 'copy' }) %></button>
+              </form>
+              <% } %>
+              <% if (canDelete) { %>
+              <form method="post" action="<%= base %>/<%= e.id %>/delete" class="inline-form">
+                <%- include('../partials/csrf') %><button class="btn btn-sm btn-danger-ghost" type="submit" title="Move to Trash" aria-label="Move to Trash"><%- include('../partials/icon', { name: 'trash' }) %></button>
+              </form>
+              <% } %>
+            <% } %>
+          </td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% if (isTrash) { %>
+    <%- include('../partials/pagination', { baseQuery: { view: 'trash', q } }) %>
+  <% } else { %>
+    <%- include('../partials/pagination', { baseQueryString: locals.listQueryString || '', pageSizes: locals.pageSizes, pageSize: locals.pageSize }) %>
+  <% } %>
+  <% } %>
+</section>
+<%- include('../partials/layout-end') %>

@@ -1,0 +1,89 @@
+<%- include('partials/layout-start') %>
+<section class="card hero">
+  <div class="eyebrow">Dashboard</div>
+  <h1>Good to see you, <%= user.firstname || user.email %> 👋</h1>
+  <p class="muted" style="margin-top:6px">Here’s what’s happening across Trip Quickly content today.</p>
+  <div class="row" style="margin-top:16px">
+    <% if (can('manage', 'schema')) { %><a class="btn btn-primary" href="/admin/builder?new=collectionType"><%- include('partials/icon', { name: 'plus' }) %> New content type</a><% } %>
+    <% if (can('read', 'media')) { %><a class="btn" href="/admin/media"><%- include('partials/icon', { name: 'upload' }) %> Upload media</a><% } %>
+    <% if (can('read', 'api')) { %><a class="btn btn-ghost" href="/admin/api-tokens"><%- include('partials/icon', { name: 'key' }) %> API tokens</a><% } %>
+  </div>
+</section>
+
+<div class="stats">
+  <div class="card stat"><div class="stat-label"><%- include('partials/icon', { name: 'layers' }) %> Content types</div><div class="stat-value"><%= stats.typeCount %></div><div class="stat-foot"><%= stats.componentCount %> reusable components</div></div>
+  <div class="card stat"><div class="stat-label"><%- include('partials/icon', { name: 'image' }) %> Media files</div><div class="stat-value"><%= stats.mediaCount %></div><div class="stat-foot">in the media library</div></div>
+  <div class="card stat"><div class="stat-label"><%- include('partials/icon', { name: 'users' }) %> Users</div><div class="stat-value"><%= stats.userCount %></div><div class="stat-foot">admins, editors &amp; API users</div></div>
+  <div class="card stat"><div class="stat-label"><%- include('partials/icon', { name: 'key' }) %> Active API tokens</div><div class="stat-value"><%= stats.tokenCount %></div><div class="stat-foot"><%= versions.filter((v) => v.status !== 'inactive').length %> live API version(s)</div></div>
+</div>
+
+<div class="layout-split">
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><h2>Content</h2><% if (can('manage', 'schema')) { %><a class="btn btn-sm btn-ghost" href="/admin/builder">Manage schema</a><% } %></div>
+      <div class="card-body">
+        <% if (!types.length) { %>
+          <div class="empty"><div class="empty-icon">▤</div><h3>No content types yet</h3><p>Create your first collection type in the builder.</p></div>
+        <% } else { %>
+        <div class="type-list">
+          <% types.forEach(({ schema, total, published }) => { %>
+            <a class="type-tile" href="/admin/content/<%= schema.uid %>">
+              <span class="tile-icon"><%- typeIcon(schema.icon, schema.kind === 'singleType' ? 'file-text' : 'file', 'icon-lg') %></span>
+              <span style="flex:1;min-width:0">
+                <strong><%= schema.displayName %></strong>
+                <div class="tile-meta"><%= schema.kind === 'singleType' ? 'Single type' : `${total} entr${total === 1 ? 'y' : 'ies'}` %><% if (published !== null && schema.kind === 'collectionType') { %> · <%= published %> published<% } %></div>
+                <% if (published !== null && total) { %><div class="progress"><span style="width:<%= Math.round((published / total) * 100) %>%"></span></div><% } %>
+              </span>
+            </a>
+          <% }) %>
+        </div>
+        <% } %>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Recently updated</h2></div>
+      <% if (!recent.length) { %><div class="empty">Nothing edited yet.</div><% } else { %>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Entry</th><th>Type</th><th>Status</th><th>Updated</th></tr></thead>
+        <tbody>
+          <% recent.forEach((r) => { %>
+          <tr>
+            <td class="truncate"><a class="row-link" href="/admin/content/<%= r.schema.uid %>/<%= r.id %>"><%= r.title %></a></td>
+            <td class="muted"><%= r.schema.displayName %></td>
+            <td><% if (r.status) { %><span class="badge badge-<%= r.status %>"><%= r.status %></span><% } else { %><span class="subtle">—</span><% } %></td>
+            <td class="subtle"><%= formatDate(r.updatedAt) %></td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table></div>
+      <% } %>
+    </section>
+  </div>
+
+  <aside>
+    <section class="card">
+      <div class="card-head"><h3><%- include('partials/icon', { name: 'clock' }) %> Publishing soon</h3></div>
+      <% if (!upcoming.length) { %>
+        <div class="card-body subtle">Nothing scheduled. Use <strong>Schedule</strong> in the editor to publish an entry later.</div>
+      <% } else { %>
+      <ul class="feed">
+        <% upcoming.forEach((u) => { %>
+          <li><span style="min-width:0"><a class="row-link" href="/admin/content/<%= u.schema.uid %><%= u.schema.kind === 'singleType' ? '' : `/${u.id}` %>"><%= u.title %></a><div class="subtle"><%= u.schema.displayName %></div></span><span class="when" data-local-time="<%= new Date(u.scheduledAt).toISOString() %>"><%= formatDate(u.scheduledAt) %></span></li>
+        <% }) %>
+      </ul>
+      <% } %>
+    </section>
+    <section class="card">
+      <div class="card-head"><h3>API versions</h3><% if (can('read', 'api')) { %><a class="btn btn-sm btn-ghost" href="/admin/api-versions">Manage</a><% } %></div>
+      <ul class="feed">
+        <% versions.forEach((v) => { %>
+          <li><code>/api/<%= v.name %></code> <% if (v.isDefault) { %><span class="badge badge-primary plain">default</span><% } %><span class="when"><span class="badge badge-<%= v.status %>"><%= v.status %></span></span></li>
+        <% }) %>
+        <% if (!versions.length) { %><li class="muted">No API versions configured.</li><% } %>
+      </ul>
+    </section>
+    <% widgets.forEach((w) => { %><%- include(w.partial, w.data) %><% }) %>
+  </aside>
+</div>
+<%- include('partials/layout-end') %>

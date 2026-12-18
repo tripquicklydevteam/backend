@@ -1,0 +1,24 @@
+<aside class="drawer" id="history-drawer" aria-label="Version history">
+  <div class="drawer-head"><h3>Version history</h3><span class="subtle"><%= revisions.length %> version<%= revisions.length === 1 ? '' : 's' %></span><button class="btn btn-ghost btn-icon" type="button" data-close-drawer aria-label="Close"><%- include('../../partials/icon', { name: 'x' }) %></button></div>
+  <div class="drawer-body">
+    <% if (!revisions.length) { %><div class="empty">No revisions yet — save the entry to create one.</div><% } %>
+    <% revisions.forEach((r, i) => { %>
+      <div class="revision">
+        <div class="rv">v<%= r.version %></div>
+        <div class="rv-body">
+          <strong style="text-transform:capitalize"><%= r.action %></strong> <% if (i === 0) { %><span class="badge badge-primary plain">latest</span><% } %><% if (r.status) { %> <span class="badge badge-<%= r.status %>"><%= r.status %></span><% } %>
+          <div class="subtle"><%= r.userName || 'System' %> · <%= formatDate(r.createdAt) %></div>
+          <% if (r.note) { %><div class="subtle"><%= r.note %></div><% } %>
+          <div class="rv-actions">
+            <a class="btn btn-sm" href="/admin/plugins/content-history/<%= uid %>/<%= id %>/compare?a=<%= r.id %>&b=current">Compare with current</a>
+            <% if (i > 0) { %>
+            <form method="post" action="/admin/plugins/content-history/<%= uid %>/<%= id %>/restore/<%= r.id %>" class="inline-form" data-confirm="Restore version <%= r.version %>? Current content will be replaced (a new version is recorded).">
+              <%- include('../../partials/csrf') %><button class="btn btn-sm btn-ghost" type="submit">Restore</button>
+            </form>
+            <% } %>
+          </div>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</aside>

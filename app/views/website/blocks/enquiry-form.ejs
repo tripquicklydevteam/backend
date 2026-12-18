@@ -1,0 +1,9 @@
+<section class="contact-form-section">
+<div class="contact-form-card">
+<div class="contact-form-head">
+<h2><%- h.br(b.heading) %></h2>
+<% if (b.intro) { %><p><%= b.intro %></p><% } %>
+</div>
+<%- include('../partials/enquiry-form', { c: b }) %>
+</div>
+</section>

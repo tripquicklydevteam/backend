@@ -1,0 +1,33 @@
+<%# Users → edit: hotels & packages this user manages (WooCommerce). accAssigned: { hotelIds: null|[], packageKeys: null|[] } %>
+<% const hMode = accAssigned.hotelIds === null ? 'all' : accAssigned.hotelIds.length ? 'chosen' : 'none';
+   const pMode = accAssigned.packageKeys === null ? 'all' : accAssigned.packageKeys.length ? 'chosen' : 'none';
+   const hSel = new Set((accAssigned.hotelIds || []).map(Number)); const pSel = new Set(accAssigned.packageKeys || []);
+   const types = [...new Set(accPackages.map((p) => p.type))]; %>
+<form class="card" id="wc-access" method="post" action="/admin/plugins/woocommerce/access/<%= accUserId %>" data-acc>
+  <%- include('../../partials/csrf') %>
+  <div class="card-head"><div><h2>Hotels &amp; packages</h2><div class="sub">What this user works on in WooCommerce. A hotel manager limited to his hotels sees only their bookings, rooms, inventory, reviews and reports; a package operator only his packages' orders, inventory and reviews.</div></div></div>
+  <div class="card-body">
+    <fieldset class="hl-fieldset" <%= accEditable ? '' : 'disabled' %>>
+    <div class="acc-block">
+      <div class="acc-modes"><strong>Hotels</strong>
+        <% [['all', 'All hotels'], ['chosen', 'Only these'], ['none', 'No hotels']].forEach(([k, l]) => { %><label><input type="radio" name="hotelsMode" value="<%= k %>" <%= hMode === k ? 'checked' : '' %> data-acc-mode="hotels"> <%= l %></label><% }) %>
+      </div>
+      <div class="acc-list" data-acc-list="hotels" <%= hMode === 'chosen' ? '' : 'hidden' %>>
+        <% if (!accHotels.length) { %><span class="subtle">No hotels yet.</span><% } %>
+        <% accHotels.forEach((h) => { %><label><input type="checkbox" name="hotelIds" value="<%= h.id %>" <%= hSel.has(h.id) ? 'checked' : '' %>> <%= h.name %><% if (h.city) { %> <span class="subtle">· <%= h.city %></span><% } %></label><% }) %>
+      </div>
+    </div>
+    <div class="acc-block">
+      <div class="acc-modes"><strong>Packages</strong>
+        <% [['all', 'All packages'], ['chosen', 'Only these'], ['none', 'No packages']].forEach(([k, l]) => { %><label><input type="radio" name="packagesMode" value="<%= k %>" <%= pMode === k ? 'checked' : '' %> data-acc-mode="packages"> <%= l %></label><% }) %>
+      </div>
+      <div class="acc-list" data-acc-list="packages" <%= pMode === 'chosen' ? '' : 'hidden' %>>
+        <% if (!accPackages.length) { %><span class="subtle">No packages yet.</span><% } %>
+        <% types.forEach((t) => { %><div class="acc-group subtle"><%= t %></div><% accPackages.filter((p) => p.type === t).forEach((p) => { %><label><input type="checkbox" name="packageKeys" value="<%= p.key %>" <%= pSel.has(p.key) ? 'checked' : '' %>> <%= p.name %></label><% }) %><% }) %>
+      </div>
+    </div>
+    <p class="hint">Permissions (what they may do) come from the role; this only limits <em>which</em> hotels and packages. You can only give hotels and packages you have yourself.</p>
+    <% if (accEditable) { %><div class="form-actions"><button class="btn btn-primary" type="submit">Save access</button></div><% } %>
+    </fieldset>
+  </div>
+</form>

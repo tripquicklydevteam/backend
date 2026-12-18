@@ -1,0 +1,74 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Inventory' }]; locals.pageScripts = ['/js/hotel-admin.js'];
+   const P = '/admin/plugins/hotel'; const err = (k) => (errors[k] ? `<span class="field-error">${String(errors[k]).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])}</span>` : '');
+   const prev = (n) => { const d = new Date(`${from}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }; %>
+<%- include('../../partials/layout-start') %>
+<%- include('../../partials/inventory-tabs', { kind: locals.hotelKind === 'homestay-villa' ? 'homestays' : 'hotels', active: 'calendar' }) %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow"><%= locals.areaLabel %> · Inventory</div><h1>Calendar</h1><p>Rooms left and price per night. Rooms left = rooms to sell − out of order − booked − held by allotments. Click a cell to fill the bulk update below.</p></div>
+  <div class="actions"><% if (cal) { %><%- include('../../partials/data-transfer', { dataset: 'hotel-rates', label: 'Rates & availability', query: `hotel=${hotelId}&from=${from}&days=${Math.max(days, 60)}`, canExport: true, canImport: hp.availability.update }) %><% } %></div>
+</div>
+<% if (!hotels.length) { %><div class="alert alert-info">Add a hotel first — <a href="<%= P %>/hotels/new">New hotel</a>.</div><% } else { %>
+<section class="card">
+  <form class="toolbar" method="get">
+    <select class="select" name="hotel" data-autosubmit><% hotels.forEach((h) => { %><option value="<%= h.id %>" <%= hotelId === h.id ? 'selected' : '' %>><%= h.name %></option><% }) %></select>
+    <input class="input" type="date" name="from" value="<%= from %>" data-autosubmit>
+    <select class="select" name="days" data-autosubmit><% [7, 14, 21, 31].forEach((n) => { %><option value="<%= n %>" <%= days === n ? 'selected' : '' %>><%= n %> days</option><% }) %></select>
+    <a class="btn btn-ghost" href="?hotel=<%= hotelId %>&from=<%= prev(-days) %>&days=<%= days %>">← Earlier</a>
+    <a class="btn btn-ghost" href="?hotel=<%= hotelId %>&days=<%= days %>">Today</a>
+    <a class="btn btn-ghost" href="?hotel=<%= hotelId %>&from=<%= prev(days) %>&days=<%= days %>">Later →</a>
+  </form>
+  <% if (!cal.rows.length) { %><div class="empty"><h3>No room types</h3><p><a href="<%= P %>/hotels/<%= hotelId %>/rooms/new">Add a room type</a> to sell rooms.</p></div><% } else { %>
+  <div class="hl-cal-wrap"><table class="hl-cal">
+    <thead><tr><th class="hl-cal-room">Room / rate</th><% cal.dates.forEach((d) => { const dow = new Date(`${d}T00:00:00Z`).getUTCDay(); %><th class="<%= dow === 0 || dow === 6 ? 'hl-we' : '' %> <%= d === hToday ? 'hl-today' : '' %>"><span><%= WEEKDAYS[dow] %></span><strong><%= d.slice(8) %></strong><small><%= new Date(`${d}T00:00:00Z`).toLocaleString('en', { month: 'short', timeZone: 'UTC' }) %></small></th><% }) %></tr></thead>
+    <tbody><% cal.rows.forEach((row) => { %>
+      <tr class="hl-cal-avail">
+        <th class="hl-cal-room"><a href="<%= P %>/hotels/<%= hotelId %>/rooms/<%= row.room.id %>"><%= row.room.name %></a><small><%= row.room.totalRooms %> rooms<%= row.room.active ? '' : ' · inactive' %></small></th>
+        <% row.cells.forEach((c) => { %><td class="hl-cell <%= c.overbooked ? 'hl-over' : c.closed ? 'hl-closed' : c.available === 0 ? 'hl-full' : c.available <= 1 ? 'hl-low' : '' %>" data-cell data-room="<%= row.room.id %>" data-date="<%= c.date %>" title="<%= c.booked %> booked of <%= c.total %><%= c.outOfOrder ? ` · ${c.outOfOrder} out of order${c.oooReason ? ` (${c.oooReason})` : ''}` : '' %><%= c.allotted ? ` · ${c.allotted} held by allotments` : '' %><%= c.overbook ? ` · team may overbook ${c.overbook}` : '' %><%= c.overbooked ? ` · OVERBOOKED by ${c.overbooked}` : '' %><%= c.closed ? ' · stop sell' : '' %><%= c.minStay ? ` · min ${c.minStay} nights` : '' %><%= c.cta ? ' · no arrival' : '' %><%= c.ctd ? ' · no departure' : '' %>"><strong><%= c.closed ? '✕' : c.available %></strong><small><%= c.booked %>/<%= c.total %></small><% if (c.minStay || c.cta || c.ctd) { %><i><%= [c.minStay ? `${c.minStay}n` : '', c.cta ? 'CTA' : '', c.ctd ? 'CTD' : ''].filter(Boolean).join(' ') %></i><% } %></td><% }) %>
+      </tr>
+      <% row.plans.forEach((p, pi) => { %>
+      <tr class="hl-cal-rate <%= p.active ? '' : 'hl-off' %>">
+        <th class="hl-cal-room"><span><%= p.name %></span><small><%= p.mealPlan %><%= p.active ? '' : ' · off' %></small></th>
+        <% row.cells.forEach((c) => { const pr = c.prices[pi]; %><td class="hl-cell <%= pr.custom ? 'hl-custom' : '' %> <%= pr.festival && !pr.custom ? 'hl-fest' : '' %> <%= pr.special && !pr.custom && !pr.festival ? 'hl-special' : '' %>" <% if (pr.festival) { %>title="<%= pr.festival %>"<% } %> data-cell data-room="<%= row.room.id %>" data-plan="<%= p.id %>" data-date="<%= c.date %>" data-price="<%= pr.price %>"><%= Math.round(pr.price).toLocaleString('en-IN') %></td><% }) %>
+      </tr>
+      <% }) %>
+    <% }) %></tbody>
+  </table></div>
+  <div class="card-body hl-legend subtle"><span><i class="hl-sw hl-low"></i>Last room</span><span><i class="hl-sw hl-full"></i>Sold out</span><span><i class="hl-sw hl-closed"></i>Stop sell</span><span><i class="hl-sw hl-custom"></i>Price changed for the date</span><span><i class="hl-sw hl-special"></i>Rate plan date price</span><span><i class="hl-sw hl-fest"></i>Festival price<% if (cal.festivals.length) { %>: <%= cal.festivals.map((f) => f.name).join(', ') %><% } %></span><% if (hp.pricing?.read) { %><a href="<%= P %>/pricing?hotel=<%= hotelId %>">Festival prices & offers →</a><% } %><span>CTA / CTD = closed to arrival / departure</span></div>
+  <% } %>
+</section>
+
+<% if (hp.availability.update && cal.rows.length) { %>
+<section class="card" style="margin-top:var(--s4)" id="bulk">
+  <div class="card-head"><div><h3>Bulk update</h3><div class="sub">Change prices and availability for a date range — e.g. a season, weekends, or a festival.</div></div></div>
+  <div class="card-body">
+    <% if (errors.change) { %><div class="alert alert-error"><%= errors.change %></div><% } %>
+    <form method="post" action="<%= P %>/calendar/bulk" id="hl-bulk" class="stack" style="gap:var(--s4)"><%- include('../../partials/csrf') %>
+      <input type="hidden" name="hotelId" value="<%= hotelId %>">
+      <div class="hl-bulk-grid">
+        <label class="field"><span class="label">From</span><input class="input" type="date" name="from" value="<%= form.from || from %>" required><%- err('from') %></label>
+        <label class="field"><span class="label">To (including)</span><input class="input" type="date" name="to" value="<%= form.to || prev(6) %>" required><%- err('to') %></label>
+        <div class="field"><span class="label">Days of the week</span><div class="hl-days"><% WEEKDAYS.forEach((w, i) => { %><label><input type="checkbox" name="weekdays" value="<%= i %>" <%= [].concat(form.weekdays || []).map(String).includes(String(i)) ? 'checked' : '' %>> <%= w %></label><% }) %></div><span class="hint">None ticked = every day.</span></div>
+      </div>
+      <div class="field"><span class="label">Room types</span><div class="hl-days"><% cal.rows.forEach((row) => { %><label><input type="checkbox" name="roomTypeIds" value="<%= row.room.id %>" <%= !form.roomTypeIds || [].concat(form.roomTypeIds).map(String).includes(String(row.room.id)) ? 'checked' : '' %> data-room-check> <%= row.room.name %></label><% }) %></div><%- err('roomTypeIds') %></div>
+      <div class="hl-bulk-grid">
+        <% cal.rows.forEach((row) => row.plans.forEach((p) => { %>
+          <label class="field" data-plan-of="<%= row.room.id %>"><span class="label"><%= row.room.name %> · <%= p.name %> (₹/night)</span><input class="input" type="text" inputmode="decimal" name="rates[<%= p.id %>]" placeholder="base <%= Math.round(Number(p.baseRate)) %>" value="<%= form.rates?.[p.id] || '' %>"><%- err(`rates.${p.id}`) %></label>
+        <% })) %>
+      </div>
+      <div class="hl-bulk-grid">
+        <label class="field"><span class="label">Rooms to sell</span><input class="input" type="number" min="0" name="rooms" value="<%= form.rooms || '' %>" placeholder="keep"><%- err('rooms') %><label class="check"><input type="checkbox" name="resetRooms"> back to room type total</label></label>
+        <label class="field"><span class="label">Selling</span><select class="select" name="sell"><option value="">Keep</option><option value="open">Open</option><option value="close">Stop sell (close)</option></select></label>
+        <label class="field"><span class="label">Out of order (rooms)</span><input class="input" type="number" min="0" max="5000" name="outOfOrder" value="<%= form.outOfOrder || '' %>" placeholder="keep"><span class="hint">Repairs / deep cleaning: not sold. 0 = all back in service.</span></label>
+        <label class="field"><span class="label">Out-of-order reason</span><input class="input" name="oooReason" maxlength="200" value="<%= form.oooReason || '' %>" placeholder="e.g. Plumbing work in 101–102"></label>
+        <label class="field"><span class="label">Overbooking (rooms)</span><input class="input" type="number" min="0" max="100" name="overbook" value="<%= form.overbook || '' %>" placeholder="keep"><span class="hint">Your team may sell this many over capacity on these dates.</span></label>
+        <label class="field"><span class="label">Minimum stay (nights)</span><input class="input" type="number" min="1" max="90" name="minStay" value="<%= form.minStay || '' %>" placeholder="keep"><%- err('minStay') %></label>
+        <label class="field"><span class="label">Closed to arrival</span><select class="select" name="cta"><option value="">Keep</option><option value="set">Yes</option><option value="clear">No</option></select></label>
+        <label class="field"><span class="label">Closed to departure</span><select class="select" name="ctd"><option value="">Keep</option><option value="set">Yes</option><option value="clear">No</option></select></label>
+      </div>
+      <div class="hl-plan-foot"><button class="btn btn-primary" type="submit">Apply to dates</button><% if (hp.availability.delete) { %><button class="btn btn-danger-ghost" type="submit" formaction="<%= P %>/calendar/reset" formnovalidate data-confirm="Remove every date change (prices, rooms, stop sell, restrictions) for the chosen dates and room types?">Reset to standard rates</button><% } %><span class="subtle">Empty fields are not changed. Type “reset” in a price to go back to the base rate.</span></div>
+    </form>
+  </div>
+</section>
+<% } %>
+<% } %>
+<%- include('../../partials/layout-end') %>

@@ -1,0 +1,39 @@
+<%- include('../partials/account-head') %>
+
+<section class="coin-summary" aria-label="TQ Coin balance">
+<div class="coin-balance">
+<small>Available Balance</small>
+<p class="coin-amount"><img src="/site/images/coin.png" alt=""><span class="js-balance">0</span></p>
+<span class="coin-inr">Worth <strong class="js-balance-inr">&#8377;0</strong></span>
+</div>
+<div class="coin-stat earned"><small>Total Earned</small><strong class="js-earned">0</strong></div>
+<div class="coin-stat used"><small>Total Used</small><strong class="js-used">0</strong></div>
+</section>
+<p class="coin-note"><img src="/site/images/coin.png" alt=""><span><strong>1 TQ Coin = INR 1 (&#8377;1)</strong> in the Trip Quickly environment.</span></p>
+
+<% if (b.earn_items?.length) { %><section class="acc-card" aria-labelledby="earn-title">
+<h2 id="earn-title"><%= b.earn_title %></h2>
+<p class="acc-card-sub"><%= b.earn_intro %></p>
+<div class="earn-grid">
+<% for (const e of b.earn_items) { %><div class="earn-item">
+<img src="<%= h.src(e.icon) %>" alt="">
+<div>
+<h3><%= e.title %></h3>
+<p><%= e.text %></p>
+<% if (e.link_label) { %><a href="<%= h.url(e.url) %>"><%= e.link_label %></a><% } %>
+</div>
+</div>
+<% } %></div>
+</section><% } %>
+
+<section class="acc-card" aria-labelledby="history-title">
+<div class="history-head">
+<h2 id="history-title"><%- h.icon('history') %>Coin History</h2>
+<div class="history-filter" role="group" aria-label="Show">
+<button type="button" data-filter="all" aria-pressed="true">All</button>
+<button type="button" data-filter="credit" aria-pressed="false">Credit</button>
+<button type="button" data-filter="debit" aria-pressed="false">Debit</button>
+</div>
+</div>
+<ul class="history-list" aria-live="polite"></ul>
+</section>

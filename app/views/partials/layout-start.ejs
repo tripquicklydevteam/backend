@@ -1,0 +1,41 @@
+<%- include('head') %>
+<body>
+<%- include('env-banner') %>
+<div class="app">
+  <%- include('sidebar') %>
+  <div class="sidebar-backdrop" data-close-sidebar hidden></div>
+  <div class="main">
+    <header class="topbar">
+      <button class="btn btn-ghost btn-icon menu-toggle" type="button" data-toggle-sidebar aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="true" title="Toggle sidebar (Ctrl+\)">
+        <span class="tg-menu"><%- include('icon', { name: 'menu' }) %></span>
+        <span class="tg-collapse"><%- include('icon', { name: 'panel-left' }) %></span>
+        <span class="tg-expand"><%- include('icon', { name: 'panel-left-open' }) %></span>
+      </button>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="/admin">Home</a>
+        <% (locals.crumbs || []).forEach((c) => { %>
+          <span class="sep">/</span>
+          <% if (c.url) { %><a href="<%= c.url %>"><%= c.label %></a><% } else { %><span class="current"><%= c.label %></span><% } %>
+        <% }) %>
+        <% if (!locals.crumbs && locals.title && title !== 'Dashboard') { %><span class="sep">/</span><span class="current"><%= title %></span><% } %>
+      </nav>
+      <div class="topbar-actions">
+        <button type="button" class="search-trigger" data-open-search aria-label="Search">
+          <%- include('icon', { name: 'search' }) %><span class="label-text">Search everything…</span><kbd data-kbd-mod>Ctrl K</kbd>
+        </button>
+        <details class="theme-menu" data-theme-menu>
+          <summary class="btn btn-ghost btn-icon" title="Appearance: light, dark or system" aria-label="Appearance">
+            <span data-icon-light><%- include('icon', { name: 'sun' }) %></span><span data-icon-dark hidden><%- include('icon', { name: 'moon' }) %></span>
+          </summary>
+          <div class="theme-menu-pop" role="menu" aria-label="Appearance">
+            <div class="theme-menu-title">Appearance</div>
+            <button type="button" role="menuitemradio" data-theme-set="light"><%- include('icon', { name: 'sun' }) %><span>Light</span><span class="tm-check"><%- include('icon', { name: 'check' }) %></span></button>
+            <button type="button" role="menuitemradio" data-theme-set="dark"><%- include('icon', { name: 'moon' }) %><span>Dark</span><span class="tm-check"><%- include('icon', { name: 'check' }) %></span></button>
+            <button type="button" role="menuitemradio" data-theme-set="system"><%- include('icon', { name: 'settings' }) %><span>System</span><span class="tm-check"><%- include('icon', { name: 'check' }) %></span></button>
+          </div>
+        </details>
+        <% if (locals.user && can('read', 'api-explorer')) { %><a class="btn btn-ghost btn-icon" href="/admin/api-explorer" title="Open REST API" aria-label="Open REST API"><%- include('icon', { name: 'external' }) %></a><% } %>
+      </div>
+    </header>
+    <main class="content" id="content">
+      <%- include('flash') %>

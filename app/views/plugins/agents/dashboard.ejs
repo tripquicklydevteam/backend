@@ -1,0 +1,62 @@
+<% locals.crumbs = [{ label: 'WooCommerce' }, { label: 'Agents' }]; const AB = '/admin/plugins/agents'; const T = data.totals; const months = data.byMonth; const trend = T.lastMonthSales ? Math.round(((T.monthSales - T.lastMonthSales) / T.lastMonthSales) * 100) : null; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Agent reference codes</div><h1>Agents</h1><p>Bookings brought by agents, their commission and payouts. Commission is earned when <%= EARN_ON[s.earnOn].toLowerCase() %>; TDS <%= s.tdsPercent %>%.</p></div>
+  <div class="actions">
+    <% if (ap.payout) { %><a class="btn btn-ghost" href="<%= AB %>/payouts"><%- include('../../partials/icon', { name: 'archive' }) %> Payouts</a><% } %>
+    <% if (ap.create) { %><a class="btn btn-primary" href="<%= AB %>/agents/new"><%- include('../../partials/icon', { name: 'plus' }) %> New agent</a><% } %>
+  </div>
+</div>
+<%- include('_tabs', { tab: 'dashboard' }) %>
+<div class="viz-stats">
+  <%- viz.stat({ label: 'Active agents', value: String(data.agents.active), sub: `${data.agents.pending} waiting · ${data.agents.suspended} suspended`, href: `${AB}/agents`, state: data.agents.pending ? 'warn' : '' }) %>
+  <%- viz.stat({ label: 'Agent sales this month', value: money(T.monthSales), sub: trend === null ? 'no sales last month' : `${trend >= 0 ? '+' : ''}${trend}% vs last month`, spark: months.map((m) => (m.packages + m.hotels) / 100) }) %>
+  <%- viz.stat({ label: 'Bookings by agents', value: String(T.bookings), sub: `${T.travellers} travellers · ${T.customers} customers`, href: `${AB}/bookings`, spark: months.map((m) => m.bookings) }) %>
+  <%- viz.stat({ label: 'Commission pending', value: money(T.pending), sub: 'bookings not yet paid / travelled', href: `${AB}/bookings?status=pending` }) %>
+  <%- viz.stat({ label: 'Commission to pay', value: money(T.earned), sub: `${data.payable.length} agent${data.payable.length === 1 ? '' : 's'} · ${money(T.toRecover)} to take back`, href: `${AB}/payouts`, state: data.payable.length ? 'warn' : '' }) %>
+  <%- viz.stat({ label: 'Commission paid', value: money(T.paid), sub: `TDS this financial year ${money(data.tdsYear)}`, href: `${AB}/payouts?status=paid` }) %>
+</div>
+<div class="fd-grid">
+  <section class="card fd-two-thirds"><div class="card-body">
+    <% if (moneyHidden) { %><figure class="viz"><figcaption><strong>Agent sales</strong><span>Amounts are hidden for your role.</span></figcaption></figure><% } else { %>
+    <%- viz.columns({ title: 'Agent sales · last 12 months', sub: 'Bookings made with agent codes, by month they were booked (cancelled bookings excluded)', categoryName: 'Month', stacked: true,
+      categories: months.map((m) => m.label), fmt: (v) => money(v), tick: (v) => viz.compact(v / 100, { currency: '₹' }),
+      series: [{ name: 'Packages', slot: 1, values: months.map((m) => m.packages) }, { name: 'Hotels', slot: 2, values: months.map((m) => m.hotels) }],
+      extra: (i) => `${months[i].bookings} booking${months[i].bookings === 1 ? '' : 's'} · commission ${money(months[i].commission)}` }) %>
+    <% } %>
+  </div></section>
+  <section class="card fd-third"><div class="card-body">
+    <%- viz.donut({ title: 'Commission by status', sub: 'All time', valueName: 'Commission', fmt: (v) => money(v), centerValue: moneyHidden ? '••••' : viz.compact((T.pending + T.earned + T.paid) / 100, { currency: '₹' }), centerLabel: 'commission', parts: [
+      { label: COMMISSION_STATUSES.pending, value: data.status.pending, slot: 1, href: `${AB}/bookings?status=pending` },
+      { label: `${COMMISSION_STATUSES.approved} (to pay)`, value: data.status.approved, status: 'warn', href: `${AB}/bookings?status=approved` },
+      { label: COMMISSION_STATUSES.paid, value: data.status.paid, status: 'good', href: `${AB}/bookings?status=paid` },
+      { label: 'Reversed (to take back)', value: data.status.reversed, status: 'bad', href: `${AB}/bookings?status=reversed` },
+    ] }) %>
+  </div></section>
+  <section class="card"><div class="card-body">
+    <%- viz.hbars({ title: 'Top agents', sub: 'Sales from their codes (all time)', valueName: 'Sales', fmt: (v) => money(v),
+      rows: data.topAgents.map((x) => ({ label: x.agent.company || x.agent.name, sub: `${x.agent.code} · ${x.bookings} booking${x.bookings === 1 ? '' : 's'}`, value: x.sales, href: `${AB}/agents/${x.agent.id}` })) }) %>
+  </div></section>
+  <section class="card"><div class="card-body">
+    <%- viz.donut({ title: 'Active agents by tier', sub: 'Tier from sales in the last 12 months (or fixed by the team)', valueName: 'Agents', centerLabel: 'agents', parts: s.tiers.map((t, i) => ({ label: `${t.name} · ${t.packagesRate}% / ${t.hotelsRate}%`, value: data.tiers[t.name] || 0, slot: i + 1 })) }) %>
+  </div></section>
+  <section class="card"><div class="card-body">
+    <%- viz.donut({ title: 'Packages vs hotels', sub: 'Agent sales split', valueName: 'Sales', fmt: (v) => money(v), centerValue: moneyHidden ? '••••' : viz.compact(T.sales / 100, { currency: '₹' }), centerLabel: 'sales', parts: [{ label: 'Packages', value: data.split.packages, slot: 1 }, { label: 'Hotels', value: data.split.hotels, slot: 2 }] }) %>
+  </div></section>
+  <section class="card"><div class="card-body">
+    <%- viz.hbars({ title: 'Best-selling packages & hotels', sub: 'Through agents', valueName: 'Sales', fmt: (v) => money(v), slot: 3, rows: data.top.map((x) => ({ label: x.label, sub: `${x.type === 'hotel' ? 'Hotel' : 'Package'} · ${x.bookings} booking${x.bookings === 1 ? '' : 's'}`, value: x.value })) }) %>
+  </div></section>
+</div>
+<div class="grid-2" style="gap:var(--s4);align-items:start">
+  <section class="card"><div class="card-head"><div><h3>Applications</h3><div class="sub">Agents who applied online</div></div><a class="btn btn-sm btn-ghost" href="<%= AB %>/agents?status=pending">All</a></div>
+    <% if (!data.applications.length) { %><div class="card-body"><p class="subtle">No applications waiting.</p></div><% } else { %>
+    <div class="table-wrap"><table class="table table-compact"><tbody><% data.applications.forEach((a) => { %><tr><td><a href="<%= AB %>/agents/<%= a.id %>"><strong><%= a.name %></strong></a><div class="subtle"><%= a.company || '' %> <%= a.city || '' %></div></td><td class="subtle nowrap"><%= formatDate(a.createdAt) %></td></tr><% }) %></tbody></table></div><% } %>
+  </section>
+  <section class="card"><div class="card-head"><div><h3>To pay</h3><div class="sub">Earned commission not yet in a payout</div></div><a class="btn btn-sm btn-ghost" href="<%= AB %>/payouts">Payouts</a></div>
+    <% if (!data.payable.length) { %><div class="card-body"><p class="subtle">Nothing to pay right now.</p></div><% } else { %>
+    <div class="table-wrap"><table class="table table-compact"><thead><tr><th>Agent</th><th style="text-align:right">Commission</th><th style="text-align:right">After TDS</th></tr></thead><tbody>
+      <% data.payable.slice(0, 8).forEach((x) => { %><tr><td><a href="<%= AB %>/agents/<%= x.agent.id %>#payouts"><%= x.agent.company || x.agent.name %></a><div class="subtle"><%= x.earned.length %> booking<%= x.earned.length === 1 ? '' : 's' %><%= x.canPay ? '' : ' · below minimum' %></div></td><td style="text-align:right" class="nowrap"><%= money(x.gross - x.deductions) %></td><td style="text-align:right" class="nowrap"><strong><%= money(x.net) %></strong></td></tr><% }) %>
+    </tbody></table></div><% } %>
+  </section>
+</div>
+<%- include('../../partials/layout-end') %>

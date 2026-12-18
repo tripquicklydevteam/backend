@@ -1,0 +1,91 @@
+# ─────────────────────────────────────────────────────────────
+#  Trip Quickly CMS — PRODUCTION (live site)
+#  Copy to .env.production (in the project folder) and fill in. Start with: npm run start:prod
+#  The server refuses to start if a secret is missing or still a placeholder,
+#  APP_URL is not https, or COOKIE_SECURE is not true. Check first with: npm run env:check:prod
+# ─────────────────────────────────────────────────────────────
+APP_ENV=production
+NODE_ENV=production
+PORT=1337
+APP_URL=https://cms.tripquickly.com
+# PUBLIC_URL=https://cms.tripquickly.com
+
+DB_DIALECT=mysql
+# Also accepted: DATABASE_HOST, DATABASE_PORT, DATABASE_NAME, DATABASE_USER, DATABASE_PASSWORD (same meaning as DB_*; set only one of each pair)
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=trip_quickly
+DB_USER=tq_prod
+DB_PASSWORD=
+DB_SSL=false
+
+# Secrets — long random values, unique to Production. Keep them out of git.
+JWT_SECRET=
+API_TOKEN_SALT=
+MFA_ENCRYPTION_KEY=
+API_SECRET=
+
+# Swagger UI of the website / app API at /api/docs (the frontend edition, generated live).
+# Super Admins always have the full Swagger in API Endpoint Management. Default: on in Development only.
+API_DOCS_PUBLIC=false
+# Error Log plugin: folder of the daily .log files (kept 180 days)
+# ERROR_LOG_DIR=./logs/error-log
+COOKIE_SECURE=true
+CORS_ORIGINS=https://tripquickly.com,https://www.tripquickly.com
+
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=
+SMTP_PASSWORD=
+MAIL_FROM="Trip Quickly <no-reply@tripquickly.com>"
+MAIL_SUBJECT_PREFIX=
+
+# Live Razorpay keys (rzp_live_…) are entered in Payments settings
+PAYMENTS_ALLOW_LIVE_KEYS=true
+
+# With several Production servers, set JOBS_ENABLED=false on all but one
+JOBS_ENABLED=true
+NO_INDEX=false
+SEED_ADMIN_EMAIL=admin@tripquickly.com
+SEED_ADMIN_PASSWORD=
+AUTO_SEED=false
+
+# ── Environment switches (checked at start — an unsafe combination stops the server) ──
+# UAT / Production: real SMS through MSG91 and the code is always checked. OTP_BYPASS=true or OTP_ENABLED=false refuse to start.
+OTP_ENABLED=true
+OTP_BYPASS=false
+# Never true here: no stack traces or internal details reach visitors or API clients
+DEBUG=false
+# error | warn | info | debug (debug is refused outside Development) · pretty | json (one JSON object per line)
+LOG_LEVEL=info
+# LOG_FORMAT=json   (default: json when run by PM2 / aaPanel, readable text in a terminal)
+
+# Customer sign-in (website / app): phone + password, OR phone + SMS code (OTP). New accounts verify their number by code.
+# Production LOCK: the server does not start unless CUSTOMER_OTP_REQUIRED=true and CUSTOMER_OTP_PROVIDER=msg91.
+# MSG91 auth key: Email & SMS settings (stored encrypted). Template: an MSG91 Flow (DLT approved) with the code variable.
+CUSTOMER_OTP_REQUIRED=true
+CUSTOMER_OTP_PROVIDER=msg91
+CUSTOMER_OTP_MSG91_TEMPLATE_ID=66156552d6fc054e8c17da22
+CUSTOMER_OTP_MSG91_NAME_VAR=var1
+CUSTOMER_OTP_MSG91_VAR=var2
+CUSTOMER_OTP_MSG91_MINUTES_VAR=var3
+# 32+ random characters, e.g. node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+CUSTOMER_OTP_SECRET=
+# CUSTOMER_OTP_TTL_SECONDS=300
+# CUSTOMER_OTP_RESEND_SECONDS=60
+# CUSTOMER_OTP_MAX_ATTEMPTS=5
+# CUSTOMER_OTP_MAX_PER_HOUR=5
+# CUSTOMER_ACCESS_TOKEN_MINUTES=15
+# CUSTOMER_REFRESH_TOKEN_DAYS=30
+# CUSTOMER_MAX_LOGIN_ATTEMPTS=5      # wrong passwords in a row before the account is locked (3–20)
+# CUSTOMER_LOCK_MINUTES=15           # how long that lock lasts (1–1440)
+
+# Behind a proxy / load balancer (nginx, Cloudflare, AWS ALB): true, so rate limits see each visitor's own IP.
+TRUST_PROXY=false
+
+# Reset / set-password links that staff share with customers (WooCommerce → customer → Sign-in account).
+# Empty = the CMS page <APP_URL>/account/password; or your website page (it calls /api/v1/customer/password/link).
+# CUSTOMER_PASSWORD_LINK_URL=https://tripquickly.com/set-password
+# CUSTOMER_RESET_LINK_HOURS=24
+# CUSTOMER_SET_LINK_HOURS=72

@@ -1,0 +1,20 @@
+<%- include('../partials/auth-start') %>
+<h1>Choose a new password</h1>
+<% if (!valid) { %>
+  <div class="alert alert-error">This reset link is invalid, has already been used or has expired.</div>
+  <p class="lead">Links work once and only for a limited time. Ask for a new one below.</p>
+  <a class="btn btn-primary btn-block" href="/admin/auth/forgot-password">Request a new link</a>
+  <div class="auth-links"><a href="/admin/auth/login">← Back to sign in</a></div>
+<% } else { %>
+  <p class="lead">For <strong><%= email %></strong>. After saving you will be signed out on every device.</p>
+  <%- include('../partials/errors') %>
+  <form method="post" action="/admin/auth/reset-password" novalidate>
+    <%- include('../partials/csrf') %>
+    <input type="hidden" name="token" value="<%= token %>">
+    <input type="hidden" name="email" value="<%= email %>">
+    <input type="text" name="username" value="<%= email %>" autocomplete="username" hidden>
+    <%- include('../partials/password-fields', { ruleList, rules, autofocus: true, email }) %>
+    <button class="btn btn-primary btn-block" type="submit">Save new password</button>
+  </form>
+<% } %>
+<%- include('../partials/auth-end', { pwUi: true }) %>

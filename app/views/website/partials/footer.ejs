@@ -1,0 +1,39 @@
+<%# Footer of every page (texts and links: Header & Footer in the admin) %>
+<footer class="site-footer">
+<div class="footer-inner">
+<div class="footer-brand">
+<a href="/home" class="footer-logo"><img src="<%= h.src(site.logo, '/site/images/logo.png') %>" alt="<%= siteName %>"></a>
+<p class="footer-about"><%= site.footer_about %></p>
+<ul class="footer-social">
+<% for (const s of site.footer_social || []) { %><li><a href="<%= h.url(s.url) %>"<%- h.ext(s.url) %> aria-label="<%= s.network === 'whatsapp' ? 'Chat with' : '' %> <%= siteName %> on <%= h.network(s.network) %>"><%- h.social(s.network) %></a></li>
+<% } %></ul>
+</div>
+
+<% for (const [title, label, links] of [['Quick Links', 'Pages', site.footer_links], ['Policies', 'Policies', site.policy_links]]) { if (!links?.length) continue; %>
+<nav class="footer-col" aria-label="<%= label %>">
+<h2><%= title %></h2>
+<ul class="footer-links">
+<% for (const l of links) { %><li><a href="<%= h.url(l.url) %>"<% if (h.isHere(l.url) || h.isUnder(l.url)) { %> aria-current="page"<% } %>><%= l.label %></a></li>
+<% } %></ul>
+</nav>
+<% } %>
+
+<div class="footer-col footer-contact-col">
+<h2>Call Us</h2>
+<ul class="footer-contact">
+<% for (const p of h.lines(site.footer_phones)) { %><li><a href="<%= h.tel(p) %>"><%- h.social('phone') %><%= p %></a></li>
+<% } %><% if (site.footer_email) { %><li><a href="mailto:<%= site.footer_email %>"><%- h.social('email') %><%= site.footer_email %></a></li>
+<% } %></ul>
+<% if (site.android_url || site.apple_url) { %><div class="footer-app">
+<h2>Download TripQuickly App</h2>
+<div class="app-btns">
+<% for (const [key, name] of [['android', 'Android App'], ['apple', 'Apple App']]) { const to = site[`${key}_url`]; if (!to) continue; %><a href="<%= h.url(to) %>"<%- h.ext(to) %> aria-label="Download the <%= siteName %> <%= name %>"><%- h.social(key) %><span><small>Download</small><strong><%= name %></strong></span></a>
+<% } %></div>
+</div><% } %>
+</div>
+</div>
+
+<div class="footer-bottom">
+<p><%= site.copyright %></p>
+</div>
+</footer>

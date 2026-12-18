@@ -1,0 +1,87 @@
+# ─────────────────────────────────────────────────────────────
+#  Trip Quickly CMS — DEVELOPMENT (your own computer)
+#  Copy to .env.development (in the project folder) and adjust. Start with: npm run dev
+#  Values here win over .env (shared values can stay in .env).
+# ─────────────────────────────────────────────────────────────
+APP_ENV=development
+NODE_ENV=development
+PORT=1337
+APP_URL=http://localhost:1337
+
+# Own database, separate from UAT and Production
+DB_DIALECT=sqlite
+DB_STORAGE=./data/trip-quickly.sqlite
+# DB_DIALECT=mysql
+# DB_NAME=trip_quickly_dev
+
+COOKIE_SECURE=false
+CORS_ORIGINS=http://localhost:3000,http://localhost:5173
+
+# Protects the public API (/api/…) like UAT and Production: every call needs the header
+# x-api-secret: <this value> (or a Bearer token). In Postman: the apiSecret variable.
+# Use your own random value, e.g.: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+# Leave empty only if you want the local API open without a secret.
+API_SECRET=
+
+# Swagger UI of the website / app API at /api/docs (the frontend edition, generated live).
+# Super Admins always have the full Swagger in API Endpoint Management. Default: on in Development only.
+API_DOCS_PUBLIC=true
+# Error Log plugin: folder of the daily .log files (kept 180 days)
+# ERROR_LOG_DIR=./logs/error-log
+
+# Mail never reaches customers outside Production.
+# Leave SMTP_HOST empty to print mails in the console, or point it at a test inbox (Mailtrap, MailHog …).
+SMTP_HOST=
+# Only these addresses / @domains get real mail; everything else goes to MAIL_REDIRECT_TO (or is only logged)
+MAIL_ALLOWLIST=
+MAIL_REDIRECT_TO=
+MAIL_SUBJECT_PREFIX="[DEV] "
+
+# Razorpay: use TEST keys (rzp_test_…) in Payments settings. Live keys are refused here.
+PAYMENTS_ALLOW_LIVE_KEYS=false
+
+# Background jobs (pending-payment sweeps, reminders, scheduled publishing, Trash)
+JOBS_ENABLED=true
+# Ask search engines not to index this server
+NO_INDEX=true
+# Optional text for the coloured strip at the top of the admin
+ENV_BANNER=
+AUTO_SEED=true
+
+# ── Environment switches (checked at start — an unsafe combination stops the server) ──
+# Development: no SMS is sent and any code of CUSTOMER_OTP_LENGTH digits is accepted (register, sign-in by code,
+# forgot password, phone change all work). Set OTP_ENABLED=true + OTP_BYPASS=false to test real SMS to the test numbers.
+OTP_ENABLED=false
+OTP_BYPASS=true
+# Detailed error pages with stack traces (Development only)
+DEBUG=true
+# error | warn | info | debug (debug is refused outside Development) · pretty | json (one JSON object per line)
+LOG_LEVEL=debug
+LOG_FORMAT=pretty
+
+# Customer sign-in (website / app): phone + password, OR phone + SMS code (OTP).
+# CUSTOMER_OTP_REQUIRED = new accounts verify their number by code. Development: off by default;
+# "log" prints codes to the server console (sign-in with SMS code, password reset, and register when OTP is on).
+CUSTOMER_OTP_REQUIRED=false
+# CUSTOMER_OTP_PROVIDER=msg91   (empty = msg91 when OTP_ENABLED=true; "log" is no longer used)
+CUSTOMER_OTP_SECRET=
+# CUSTOMER_OTP_LENGTH=6
+# CUSTOMER_OTP_TTL_SECONDS=300
+# CUSTOMER_OTP_RESEND_SECONDS=60
+# CUSTOMER_OTP_MAX_ATTEMPTS=5
+# CUSTOMER_OTP_MAX_PER_HOUR=5
+# CUSTOMER_ACCESS_TOKEN_MINUTES=15
+# CUSTOMER_REFRESH_TOKEN_DAYS=30
+# CUSTOMER_MAX_LOGIN_ATTEMPTS=5      # wrong passwords in a row before the account is locked (3–20)
+# CUSTOMER_LOCK_MINUTES=15           # how long that lock lasts (1–1440)
+# To test real SMS: CUSTOMER_OTP_PROVIDER=msg91 + CUSTOMER_OTP_MSG91_TEMPLATE_ID (only the test numbers in Email & SMS settings receive it)
+# CUSTOMER_OTP_MSG91_TEMPLATE_ID=66156552d6fc054e8c17da22
+# CUSTOMER_OTP_MSG91_NAME_VAR=var1
+# CUSTOMER_OTP_MSG91_VAR=var2
+# CUSTOMER_OTP_MSG91_MINUTES_VAR=var3
+
+# Reset / set-password links that staff share with customers (WooCommerce → customer → Sign-in account).
+# Empty = the CMS page <APP_URL>/account/password; or your website page (it calls /api/v1/customer/password/link).
+# CUSTOMER_PASSWORD_LINK_URL=https://tripquickly.com/set-password
+# CUSTOMER_RESET_LINK_HOURS=24
+# CUSTOMER_SET_LINK_HOURS=72

@@ -1,0 +1,167 @@
+<%#
+  One room type with its rate plans — used on the room page and inside the Hotel edit page (tab "Rooms & rates").
+  Needs: hotel, room (or null), v, errors, plans, planErrors, planValues, images (Map), canSave, hp, back ('' | 'editor'),
+         ROOM_CATEGORIES, BED_TYPES, ROOM_VIEWS, ROOM_AMENITIES, MEAL_PLANS, PAYMENT_RULES, WEEKDAYS, hMoney, toMinor
+%>
+<% const P = '/admin/plugins/hotel'; const R = room ? `${P}/hotels/${hotel.id}/rooms/${room.id}` : null;
+   const key = room ? `r${room.id}` : 'new';
+   const val = (k) => (v[k] === null || v[k] === undefined ? '' : v[k]);
+   const ams = new Set([].concat(v.amenities || []));
+   const imgs = (Array.isArray(v.imageIds) ? v.imageIds : String(v.imageIds || '').split(',')).map(Number).filter(Boolean);
+   const E = (k, errs = errors) => include('_err', { errors: errs, k });
+   const backField = back ? `<input type="hidden" name="back" value="${back}">` : '';
+   const extraAms = [...ams].filter((a) => !ROOM_AMENITIES[a]);
+   const viewOpts = Object.entries(ROOM_VIEWS); if (v.view && !ROOM_VIEWS[v.view]) viewOpts.push([v.view, /^[a-z0-9-]+$/.test(v.view) ? `${v.view.replace(/-/g, ' ')} (removed)` : v.view]);
+   const optList = (obj, cur) => { const o = Object.entries(obj); if (cur && !obj[cur]) o.push([cur, `${String(cur).replace(/[-_]+/g, ' ')} (removed)`]); return o; };
+   const planForm = (p, pk) => {
+     const pv = (planValues && planValues[pk]) || (p ? p.get({ plain: true }) : { mealPlan: MEAL_PLANS.CP ? 'CP' : Object.keys(MEAL_PLANS)[0], refundable: true, freeCancelDays: 2, cancelFeePercent: 100, payment: 'full', depositPercent: 25, minStay: 1, minAdvanceDays: 0, active: true, weekendDays: [5, 6] });
+     const pe = planErrors[pk] || {}; const wd = new Set([].concat(pv.weekendDays || [5, 6]).map(Number)); const pval = (k) => (pv[k] === null || pv[k] === undefined ? '' : pv[k]);
+     const weekendOn = pv.weekendOn !== undefined ? pv.weekendOn === true || pv.weekendOn === 'on' : pval('weekendRate') !== '';
+     const dps = [].concat(pv.datePrices || []); const dpErr = Object.entries(pe).filter(([k]) => k.startsWith('datePrices'));
+     const rupee = (x) => (x === '' || x === null || x === undefined ? '' : Math.round(Number(x))); %>
+    <form method="post" action="<%= p ? `${R}/rates/${p.id}` : `${R}/rates` %>" class="hl-plan" id="<%= p ? `rate-${p.id}` : `rate-new-${key}` %>"><%- include('../../partials/csrf') %><%- backField %>
+      <fieldset class="hl-fieldset" <%= hp.properties.update ? '' : 'disabled' %>>
+      <div class="hl-plan-grid">
+        <label class="field"><span class="label">Rate name *</span><input class="input" name="name" value="<%= pval('name') %>" required maxlength="120" placeholder="Room with breakfast"><%- E('name', pe) %></label>
+        <label class="field"><span class="label">Meal plan</span><select class="select" name="mealPlan"><% optList(MEAL_PLANS, pv.mealPlan).forEach(([k, l]) => { %><option value="<%= k %>" <%= pv.mealPlan === k ? 'selected' : '' %>><%= l %></option><% }) %></select></label>
+        <% const ACT = (typeof AC_TYPES !== 'undefined' && AC_TYPES) || { ac: 'AC', non_ac: 'Non AC' }; const acv = pv.acType || 'ac'; %>
+        <label class="field"><span class="label">Room type</span><select class="select" name="acType"><% Object.entries(ACT).forEach(([k, l]) => { %><option value="<%= k %>" <%= acv === k ? 'selected' : '' %>><%= l %></option><% }) %></select></label>
+      </div>
+
+      <div class="hl-prices">
+        <div class="hl-prices-head"><strong>Price per night</strong><span class="subtle">Which price is used: <b>special dates</b> → <b>weekend</b> → <b>normal day</b>. Festival prices and prices typed in Inventory still apply on top.</span></div>
+        <div class="hl-price-opt">
+          <div class="hl-price-num">1</div>
+          <div class="hl-price-body">
+            <div class="hl-price-title">Normal day price *</div>
+            <div class="hint">Every night that is not a weekend or special date. Example: ₹4,000 Monday–Thursday.</div>
+            <label class="field hl-price-field"><span class="label">₹ / night</span><input class="input" type="number" min="0" step="1" name="baseRate" value="<%= rupee(pval('baseRate')) %>" required placeholder="4000"><%- E('baseRate', pe) %></label>
+          </div>
+        </div>
+        <div class="hl-price-opt" data-wknd>
+          <div class="hl-price-num">2</div>
+          <div class="hl-price-body">
+            <label class="switch"><input type="checkbox" name="weekendOn" data-wknd-on <%= weekendOn ? 'checked' : '' %>><span class="track"></span> <span class="hl-price-title">Different weekend price</span></label>
+            <div class="hint">Example: ₹5,000 on Friday &amp; Saturday nights (the night you check in).</div>
+            <div data-wknd-box <%= weekendOn ? '' : 'hidden' %>>
+              <label class="field hl-price-field"><span class="label">Weekend ₹ / night</span><input class="input" type="number" min="0" step="1" name="weekendRate" value="<%= rupee(pval('weekendRate')) %>" placeholder="5000"><%- E('weekendRate', pe) %></label>
+              <div class="field"><span class="label">Weekend nights</span><div class="hl-days"><% WEEKDAYS.forEach((w, i) => { %><label><input type="checkbox" name="weekendDays" value="<%= i %>" <%= wd.has(i) ? 'checked' : '' %>> <%= w %></label><% }) %></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="hl-price-opt">
+          <div class="hl-price-num">3</div>
+          <div class="hl-price-body">
+            <div class="hl-price-title">Some dates or date ranges</div>
+            <div class="hint">A different price for chosen nights. Example: 24 Dec → 1 Jan “New Year” ₹7,500, or one night 14 Feb ₹6,000. Leave “Last night” empty for one night.</div>
+            <div class="hl-dp" data-dp>
+              <div class="hl-dp-row hl-dp-headrow"><span>First night</span><span>Last night</span><span>₹ / night</span><span>Label (optional)</span><span></span></div>
+              <% (dps.length ? dps : [{}]).forEach((d) => { %>
+              <div class="hl-dp-row" data-dp-row>
+                <input class="input" type="date" name="dpFrom" value="<%= d.from || '' %>" aria-label="First night">
+                <input class="input" type="date" name="dpTo" value="<%= d.to && d.to !== d.from ? d.to : '' %>" aria-label="Last night">
+                <input class="input" type="number" min="0" step="1" name="dpPrice" value="<%= rupee(d.price) %>" placeholder="7500" aria-label="Price per night">
+                <input class="input" name="dpLabel" value="<%= d.label || '' %>" maxlength="80" placeholder="New Year" aria-label="Label">
+                <button class="btn btn-sm btn-ghost" type="button" data-dp-remove aria-label="Remove these dates">✕</button>
+              </div>
+              <% }) %>
+            </div>
+            <% dpErr.forEach(([, m]) => { %><span class="field-error"><%= m %></span><% }) %>
+            <button class="btn btn-sm btn-ghost" type="button" data-dp-add><%- include('../../partials/icon', { name: 'plus' }) %> Add dates</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hl-plan-grid">
+        <label class="field"><span class="label">Payment</span><select class="select" name="payment"><% Object.entries(PAYMENT_RULES).forEach(([k, l]) => { %><option value="<%= k %>" <%= pv.payment === k ? 'selected' : '' %>><%= l %></option><% }) %></select><%- E('payment', pe) %></label>
+        <label class="field"><span class="label">Deposit %</span><input class="input" type="number" min="1" max="99" name="depositPercent" value="<%= pval('depositPercent') %>"><%- E('depositPercent', pe) %></label>
+        <label class="field"><span class="label">Free cancellation until (days before check-in)</span><input class="input" type="number" min="0" max="365" name="freeCancelDays" value="<%= pval('freeCancelDays') %>"><%- E('freeCancelDays', pe) %></label>
+        <label class="field"><span class="label">Fee after that (% of booking)</span><input class="input" type="number" min="0" max="100" name="cancelFeePercent" value="<%= pval('cancelFeePercent') %>"><%- E('cancelFeePercent', pe) %></label>
+        <label class="field"><span class="label">Min stay</span><input class="input" type="number" min="1" max="90" name="minStay" value="<%= pval('minStay') %>"><%- E('minStay', pe) %></label>
+        <label class="field"><span class="label">Max stay</span><input class="input" type="number" min="1" max="365" name="maxStay" value="<%= pval('maxStay') %>" placeholder="no limit"><%- E('maxStay', pe) %></label>
+        <label class="field"><span class="label">Book at least (days ahead)</span><input class="input" type="number" min="0" max="365" name="minAdvanceDays" value="<%= pval('minAdvanceDays') %>"><%- E('minAdvanceDays', pe) %></label>
+        <label class="field"><span class="label">Book at most (days ahead)</span><input class="input" type="number" min="1" max="730" name="maxAdvanceDays" value="<%= pval('maxAdvanceDays') %>" placeholder="no limit"><%- E('maxAdvanceDays', pe) %></label>
+      </div>
+      <div class="hl-plan-foot">
+        <label class="switch"><input type="checkbox" name="refundable" <%= pv.refundable !== false ? 'checked' : '' %>><span class="track"></span> Refundable</label>
+        <label class="switch"><input type="checkbox" name="active" <%= pv.active !== false ? 'checked' : '' %>><span class="track"></span> On sale</label>
+        <button class="btn btn-sm <%= p ? '' : 'btn-primary' %>" type="submit"><%= p ? 'Save rate' : 'Add rate plan' %></button>
+        <% if (p) { %><button class="btn btn-sm btn-danger-ghost" type="submit" formaction="<%= R %>/rates/<%= p.id %>/delete" formnovalidate data-confirm="Delete this rate plan? (If it has bookings it is switched off instead.)">Delete</button><% } %>
+      </div>
+      </fieldset>
+    </form>
+<% }; %>
+<% if (Object.keys(errors).length) { %><div class="alert alert-error">Please fix the highlighted fields.</div><% } %>
+<form method="post" action="<%= room ? R : `${P}/hotels/${hotel.id}/rooms` %>" class="stack hl-room-form" style="gap:var(--s4)">
+  <fieldset class="hl-fieldset" <%= canSave ? '' : 'disabled' %>>
+  <%- include('../../partials/csrf') %><%- backField %>
+  <section class="card">
+    <div class="card-head"><div><h3>Room</h3><div class="sub">What the guest sees. Example: <em>Super Deluxe Valley View</em> · Deluxe · King bed · 320 sq ft · Valley view.</div></div></div>
+    <div class="card-body">
+      <div class="grid-2">
+        <label class="field"><span class="label">Name *</span><input class="input <%= errors.name ? 'invalid' : '' %>" name="name" value="<%= val('name') %>" required maxlength="120" placeholder="Super Deluxe Valley View"><%- E('name') %></label>
+        <label class="field"><span class="label">Room category</span><select class="select" name="category"><% optList(ROOM_CATEGORIES, v.category).forEach(([k, l]) => { %><option value="<%= k %>" <%= v.category === k ? 'selected' : '' %>><%= l %></option><% }) %></select></label>
+        <label class="field"><span class="label">Bed</span><select class="select" name="bedType"><% optList(BED_TYPES, v.bedType).forEach(([k, l]) => { %><option value="<%= k %>" <%= v.bedType === k ? 'selected' : '' %>><%= l %></option><% }) %></select></label>
+        <label class="field"><span class="label">Number of beds</span><input class="input" type="number" min="1" max="20" name="beds" value="<%= val('beds') %>"><%- E('beds') %></label>
+        <label class="field"><span class="label">Size (sq ft)</span><input class="input" type="number" min="50" name="sizeSqft" value="<%= val('sizeSqft') %>" placeholder="320"><%- E('sizeSqft') %></label>
+        <label class="field"><span class="label">View</span><select class="select" name="view"><option value="">— Not shown —</option><% viewOpts.forEach(([k, l]) => { %><option value="<%= k %>" <%= v.view === k ? 'selected' : '' %>><%= l %></option><% }) %></select></label>
+      </div>
+      <label class="field"><span class="label">Description</span><textarea class="input" name="description" rows="3" placeholder="Spacious room with a private balcony facing the valley."><%= val('description') %></textarea></label>
+      <% if (hp.properties.update) { %><p class="hint" style="margin:0">Categories, beds, views, meal plans and amenities are lists you manage in <a href="<%= P %>/room-options">Room options</a>.</p><% } %>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><div><h3>Inventory &amp; occupancy</h3><div class="sub">How many rooms of this type you sell each night, and who can stay in one room.</div></div></div>
+    <div class="card-body">
+      <div class="hl-guide">
+        <strong>Example</strong> — 10 Deluxe rooms. The price includes <b>2 adults</b>; a room takes up to <b>3 adults</b> and <b>1 child</b>, <b>4 guests</b> in total. A 3rd adult pays ₹800 a night, a child ₹500 (children under the free age stay free).
+      </div>
+      <h4 class="hl-subhead">Rooms to sell</h4>
+      <div class="grid-2">
+        <label class="field"><span class="label">Rooms of this type *</span><input class="input <%= errors.totalRooms ? 'invalid' : '' %>" type="number" min="0" max="5000" name="totalRooms" value="<%= val('totalRooms') %>" required placeholder="10"><%- E('totalRooms') %><span class="hint">Rooms you can sell per night, e.g. 10. Change single dates (e.g. 2 rooms under repair) in Inventory.</span></label>
+        <label class="field"><span class="label">Room numbers</span><input class="input <%= errors.roomNumbers ? 'invalid' : '' %>" name="roomNumbers" value="<%= [].concat(v.roomNumbers || []).join(', ') %>" placeholder="101, 102, 103"><%- E('roomNumbers') %><span class="hint">Optional, for room assignment at check-in. If you fill it, give one number per room (10 rooms → 10 numbers).</span></label>
+        <label class="field"><span class="label">Overbooking (rooms)</span><input class="input" type="number" min="0" max="100" name="overbookLimit" value="<%= val('overbookLimit') %>" placeholder="0 — none"><%- E('overbookLimit') %><span class="hint">Your team may sell this many rooms over capacity per night (e.g. 1, for expected no-shows). Website bookings never overbook. Change single dates in Inventory.</span></label>
+      </div>
+      <h4 class="hl-subhead">Guests per room</h4>
+      <div class="grid-2">
+        <label class="field"><span class="label">Adults included in the price</span><input class="input" type="number" min="1" max="20" name="baseOccupancy" value="<%= val('baseOccupancy') %>" placeholder="2"><%- E('baseOccupancy') %><span class="hint">e.g. 2 — the room price covers 2 adults.</span></label>
+        <label class="field"><span class="label">Max adults</span><input class="input" type="number" min="1" max="20" name="maxAdults" value="<%= val('maxAdults') %>" placeholder="3"><%- E('maxAdults') %><span class="hint">e.g. 3 — one extra adult on an extra bed.</span></label>
+        <label class="field"><span class="label">Max children</span><input class="input" type="number" min="0" max="20" name="maxChildren" value="<%= val('maxChildren') %>" placeholder="1"><%- E('maxChildren') %><span class="hint">e.g. 1 — 0 if children are not allowed.</span></label>
+        <label class="field"><span class="label">Max guests</span><input class="input" type="number" min="1" max="40" name="maxOccupancy" value="<%= val('maxOccupancy') %>" placeholder="4"><%- E('maxOccupancy') %><span class="hint">Adults + children together, e.g. 4. At least the max adults.</span></label>
+      </div>
+      <h4 class="hl-subhead">Extra guest charges</h4>
+      <div class="grid-2">
+        <label class="field"><span class="label">Extra adult / night (₹)</span><input class="input" type="number" min="0" step="1" name="extraAdultPrice" value="<%= Math.round(Number(val('extraAdultPrice') || 0)) %>" placeholder="800"><%- E('extraAdultPrice') %><span class="hint">For each adult above “Adults included”, e.g. ₹800.</span></label>
+        <label class="field"><span class="label">Child / night (₹)</span><input class="input" type="number" min="0" step="1" name="extraChildPrice" value="<%= Math.round(Number(val('extraChildPrice') || 0)) %>" placeholder="500"><%- E('extraChildPrice') %><span class="hint">e.g. ₹500. Younger children stay free (age set in Hotel settings).</span></label>
+        <% if (!room) { %><label class="field"><span class="label">Price / night (₹) *</span><input class="input" type="number" min="1" step="1" name="baseRate" value="<%= val('baseRate') %>" required placeholder="4000"><span class="hint">Creates a “Room only — pay at hotel” rate (normal day price). Add weekend and date prices after saving.</span></label><% } %>
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><div><h3>Photos &amp; amenities</h3><div class="sub">Tick what the room has. Missing one? Type it below — it is added to the amenities list for every room.</div></div></div>
+    <div class="card-body">
+      <div class="hl-media" data-hl-media="multiple" data-name="imageIds"><input type="hidden" name="imageIds" value="<%= imgs.join(',') %>"><div class="hl-thumbs"><% imgs.forEach((id) => { const m = images.get(id); if (m) { %><span class="hl-thumb" data-id="<%= id %>" style="background-image:url('<%= m.url %>')"><button type="button" data-rm aria-label="Remove">✕</button></span><% } }) %></div><button class="btn btn-sm" type="button" data-pick>Add photos</button></div>
+      <div class="hl-amenities" style="margin-top:var(--s4)"><% Object.entries(ROOM_AMENITIES).forEach(([k, l]) => { %><label><input type="checkbox" name="amenities" value="<%= k %>" <%= ams.has(k) ? 'checked' : '' %>> <%= l %></label><% }) %><% extraAms.forEach((k) => { %><label title="No longer in the list"><input type="checkbox" name="amenities" value="<%= k %>" checked> <%= k.replace(/[-_]+/g, ' ') %></label><% }) %></div>
+      <% if (hp.properties.update || hp.properties.create) { %>
+      <label class="field" style="margin-top:var(--s3);max-width:520px"><span class="label">Add amenity</span><input class="input" name="newAmenities" value="<%= val('newAmenities') %>" maxlength="300" placeholder="e.g. Fireplace, Bluetooth speaker"><span class="hint">Separate several with commas. Saved with the room and ticked.</span></label>
+      <% } %>
+      <div class="stack" style="gap:8px;margin-top:var(--s3)">
+        <label class="switch"><input type="checkbox" name="smoking" <%= v.smoking ? 'checked' : '' %>><span class="track"></span> Smoking room</label>
+        <label class="switch"><input type="checkbox" name="active" <%= v.active !== false ? 'checked' : '' %>><span class="track"></span> Active (bookable)</label>
+      </div>
+    </div>
+  </section>
+  <div class="hl-save"><button class="btn btn-primary" type="submit"><%= room ? 'Save room type' : 'Create room type' %></button></div>
+  </fieldset>
+</form>
+
+<% if (room) { %>
+<section class="card" id="rates-<%= room.id %>" style="margin-top:var(--s4)">
+  <div class="card-head"><div><h3>Rate plans</h3><div class="sub">Each rate has its own meal plan, prices, payment and cancellation rule — like “Room only, pay at hotel” and “Breakfast, non-refundable”.</div></div></div>
+  <div class="card-body stack" style="gap:var(--s4)">
+    <% plans.forEach((p) => { planForm(p, p.id); }) %>
+    <% if (hp.properties.update) { %><details <%= planErrors.new ? 'open' : '' %>><summary class="btn btn-sm"><%- include('../../partials/icon', { name: 'plus' }) %> Add rate plan</summary><div style="margin-top:var(--s3)"><% planForm(null, 'new') %></div></details><% } %>
+  </div>
+</section>
+<% if (hp.properties.delete) { %><form method="post" action="<%= R %>/trash" style="margin-top:var(--s4)" data-confirm="Remove <%= room.name %>? Room types with upcoming bookings cannot be removed — set them inactive instead."><%- include('../../partials/csrf') %><%- backField %><button class="btn btn-danger-ghost btn-sm" type="submit"><%- include('../../partials/icon', { name: 'trash' }) %> Remove room type</button></form><% } %>
+<% } %>

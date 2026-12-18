@@ -1,0 +1,108 @@
+{
+ "logo": "img:logo.png",
+ "menu": [
+  {
+   "label": "Holiday Package",
+   "short_label": "Holiday\nPackage",
+   "icon_dark": "img:icon-holiday-bw.png",
+   "url": "/home",
+   "icon": "img:icon-holiday.png"
+  },
+  {
+   "label": "Homestays & Villas",
+   "short_label": "Homestays &\nVillas",
+   "icon_dark": "img:icon-homestay-bw.png",
+   "url": "/homestays-villas",
+   "icon": "img:icon-homestay.png"
+  },
+  {
+   "label": "Hotels",
+   "short_label": "Hotels",
+   "icon_dark": "img:icon-hotel-bw.png",
+   "url": "/hotels",
+   "icon": "img:icon-hotel.png"
+  },
+  {
+   "label": "Enquiry",
+   "short_label": "Enquiry",
+   "icon_dark": "img:icon-enquiry-bw.png",
+   "url": "/enquiry",
+   "icon": "img:icon-enquiry.png"
+  }
+ ],
+ "phones": "9547142736\n8967401433",
+ "social": [
+  {
+   "network": "facebook",
+   "url": "#"
+  },
+  {
+   "network": "instagram",
+   "url": "#"
+  },
+  {
+   "network": "youtube",
+   "url": "#"
+  }
+ ],
+ "footer_about": "Holiday packages, homestays, villas and hotels - planned by our travel experts for a better trip.",
+ "footer_social": [
+  {
+   "network": "facebook",
+   "url": "https://www.facebook.com/tripquickly24/"
+  },
+  {
+   "network": "youtube",
+   "url": "https://www.youtube.com/channel/UCJth5OJqWc4Qmwwf8H4qrxw"
+  },
+  {
+   "network": "whatsapp",
+   "url": "https://wa.me/919547142736?text=Hi"
+  }
+ ],
+ "footer_links": [
+  {
+   "label": "Holiday Package",
+   "url": "/home"
+  },
+  {
+   "label": "Homestays & Villas",
+   "url": "/homestays-villas"
+  },
+  {
+   "label": "Hotels",
+   "url": "/hotels"
+  },
+  {
+   "label": "Enquiry",
+   "url": "/enquiry"
+  },
+  {
+   "label": "About Us",
+   "url": "/about-us"
+  },
+  {
+   "label": "Gallery",
+   "url": "/gallery"
+  },
+  {
+   "label": "Contact Us",
+   "url": "/contact-us"
+  }
+ ],
+ "policy_links": [
+  {
+   "label": "Payment Security",
+   "url": "/payment-security"
+  },
+  {
+   "label": "Privacy Policy",
+   "url": "/privacy-policy"
+  }
+ ],
+ "footer_phones": "+91 95471 42736\n+91 89674 01433",
+ "footer_email": "tripquickly12@gmail.com",
+ "android_url": "#",
+ "apple_url": "#",
+ "copyright": "© 2026 Trip Quickly. All rights reserved."
+}

@@ -1,0 +1,60 @@
+<% const photos = b.photos || []; const nameId = h.id('featured-name'); %>
+<section class="featured-hotel" id="<%= h.id('featured') %>" aria-labelledby="<%= nameId %>">
+<div class="featured-head">
+<% if (b.kicker) { %><p class="featured-kicker"><%= b.kicker %></p><% } %>
+<h2><%- h.br(b.heading) %></h2>
+</div>
+
+<article class="featured-card">
+<% if (b.badge) { %><span class="own-badge"><%= b.badge %></span><% } %>
+
+<div class="featured-gallery">
+<figure class="featured-main">
+<img src="<%= h.src(photos[0]) %>" alt="<%= h.named(b) %>" class="featured-main-img" width="900" height="600">
+<% if (h.off(b)) { %><figcaption class="discount-tag"><%= h.off(b) %></figcaption><% } %>
+</figure>
+<% if (photos.length > 1) { %><ul class="featured-thumbs" aria-label="More photos">
+<% photos.forEach((p, i) => { %><li><button type="button"<% if (!i) { %> class="active"<% } %> aria-pressed="<%= !i %>" data-big="<%= h.src(p) %>"><img src="<%= h.small(p) %>" alt="Photo <%= i + 1 %> of <%= b.name %>"></button></li>
+<% }) %></ul><% } %>
+</div>
+
+<div class="featured-info">
+<h3 id="<%= nameId %>"><%= b.name %>
+<%- include('../partials/stars', { n: b.stars || 3 }) %>
+</h3>
+<div class="featured-meta">
+<p class="hotel-location"><%- h.icon('pin') %><%= b.location %></p>
+<% if (b.rating) { %><a class="google-review" href="<%= h.url(b.rating_url) %>" target="_blank" rel="noopener">
+<%- h.icon('google') %>
+<span class="g-score"><%= b.rating %></span>
+<span class="star-rating star-<%= h.half(b.rating) %> google-stars" aria-hidden="true"></span>
+<span class="g-count">Google reviews</span>
+</a><% } %>
+</div>
+
+<% if (b.nearby) { %><div class="info-block">
+<h4>Nearby</h4>
+<%- include('../partials/list', { items: h.lines(b.nearby), cls: 'nearby-list' }) %>
+</div><% } %>
+
+<% if (b.amenities?.length) { %><div class="info-block">
+<h4>Amenities</h4>
+<ul class="amenity-list">
+<% for (const a of b.amenities) { %><li><%- h.icon(a.icon) %><%= a.label %></li>
+<% } %></ul>
+</div><% } %>
+
+<div class="featured-book">
+<div class="price-box">
+<% if (b.old_price) { %><p class="price-old"><del><%= h.inr(b.old_price) %></del> <span class="price-off"><%= h.off(b).toLowerCase() %></span></p><% } %>
+<p class="price-now"><%= h.inr(b.price) %> <small>/ night</small></p>
+<% if (b.tax) { %><p class="price-tax">+ <%= h.inr(b.tax) %> taxes &amp; fees</p><% } %>
+</div>
+<div class="book-actions">
+<a href="<%= h.url(b.details_url) %>" class="btn-primary">View Details</a>
+<% if (b.phone) { %><a href="<%= h.tel(b.phone) %>" class="btn-outline"><%- h.icon('call') %>Call to Book</a><% } %>
+</div>
+</div>
+</div>
+</article>
+</section>

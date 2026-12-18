@@ -1,0 +1,46 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Customers' }]; %>
+<%- include('../../partials/layout-start') %>
+<%- include('../../partials/wc-switch', { set: 'customers' }) %>
+<div class="page-head">
+  <% const fq = locals.area ? `for=${area}&` : ''; const AREA_NAMES = { packages: 'Packages', hotels: 'Hotels', homestays: 'Homestays & Villas' }; %>
+  <div class="titles"><div class="eyebrow"><%= locals.area ? AREA_NAMES[area] : 'Shared by all' %></div><h1>Customers</h1><p><%= pagination.total %> customer<%= pagination.total === 1 ? '' : 's' %><%= trash ? ' in the Trash' : '' %> · <%= { packages: 'who booked one of your packages', hotels: 'who booked one of your hotels', homestays: 'who booked one of your homestays or villas' }[locals.area] || 'created by your team or automatically at checkout' %>.</p></div>
+  <div class="actions"><%- include('../../partials/data-transfer', { dataset: 'wc-customers', label: 'Customers', query: new URLSearchParams(Object.entries({ q, status: trash ? 'trash' : '', sort: sort !== 'recent' ? sort : '' }).filter(([, v]) => v)).toString(), canExport: true, canImport: !trash && (perms.customers.create || perms.customers.update) }) %><% if (locals.packageBook && !trash) { %><a class="btn" href="/admin/plugins/woocommerce/orders/new" title="Package booking — choose or add the customer on the form"><%- include('../../partials/icon', { name: 'package' }) %> Add package booking</a><% } %><% if (locals.hotelBook && !trash) { %><a class="btn" href="/admin/plugins/hotel/bookings/new?type=hotel-property" title="Hotel booking — choose or add the customer on the form"><%- include('../../partials/icon', { name: 'hotel' }) %> Add hotel booking</a><% } %><% if (locals.homestayBook && !trash) { %><a class="btn" href="/admin/plugins/hotel/bookings/new?type=homestay-villa" title="Homestay or villa booking — choose or add the customer on the form"><%- include('../../partials/icon', { name: 'home' }) %> Add homestay booking</a><% } %><% if (perms.customers.create) { %><a class="btn btn-primary" href="/admin/plugins/woocommerce/customers/new"><%- include('../../partials/icon', { name: 'plus' }) %> Add customer</a><% } %></div>
+</div>
+<nav class="status-tabs"><a class="<%= !trash ? 'active' : '' %>" href="?<%= fq.slice(0, -1) %>">All</a><% if (trashCount || trash) { %><a class="<%= trash ? 'active' : '' %>" href="?<%= fq %>status=trash">Trash <span class="count"><%= trashCount %></span></a><% } %></nav>
+<section class="card">
+  <form class="toolbar" method="get">
+    <% if (trash) { %><input type="hidden" name="status" value="trash"><% } %><% if (locals.area) { %><input type="hidden" name="for" value="<%= area %>"><% } %>
+    <input class="input search" type="search" name="q" value="<%= q %>" placeholder="Name, email, phone or company…">
+    <select class="select" name="sort" data-autosubmit><option value="recent">Newest first</option><option value="oldest" <%= sort === 'oldest' ? 'selected' : '' %>>Oldest first</option><option value="name" <%= sort === 'name' ? 'selected' : '' %>>Name A–Z</option></select>
+    <button class="btn" type="submit">Search</button>
+    <% if (q) { %><a class="btn btn-ghost" href="?<%= fq %><%= trash ? 'status=trash' : '' %>">Clear</a><% } %>
+  </form>
+  <% if (!customers.length) { %><div class="empty"><div class="empty-icon">👥</div><h3><%= trash ? 'The Trash is empty' : q ? 'No customers match' : 'No customers yet' %></h3><% if (!trash && !q && perms.customers.create) { %><p><a href="/admin/plugins/woocommerce/customers/new">Add your first customer</a> — or they appear here when someone books online.</p><% } %></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Customer</th><th>Phone</th><th>Location</th><th style="text-align:center">Orders</th><th style="text-align:right">Total spent</th><th>Last order</th><th></th></tr></thead>
+    <tbody><% customers.forEach((c) => { const b = c.billing || {}; %>
+      <tr>
+        <td><a class="row-link" href="/admin/plugins/woocommerce/customers/<%= c.id %><%= locals.area ? `?for=${area}` : '' %>"><strong><%= c.name || '—' %></strong></a><div class="subtle"><%= c.email || 'no email' %><%= c.company ? ` · ${c.company}` : '' %></div></td>
+        <td class="subtle nowrap"><%= c.phone || '—' %><% const wa = c.whatsappSame === false ? c.whatsapp : c.phone; if (wa) { %><div><a href="https://wa.me/<%= wa.replace(/\D/g, '') %>" target="_blank" rel="noopener" title="WhatsApp <%= wa %>">WhatsApp<%= c.whatsappSame === false ? ` ${wa}` : '' %></a></div><% } %></td>
+        <td class="subtle"><%= [b.city, b.state].filter(Boolean).join(', ') || '—' %></td>
+        <td style="text-align:center"><%= c.orders %></td>
+        <td style="text-align:right" class="nowrap"><%= wcMoney(c.spent) %></td>
+        <td class="subtle"><%= c.lastOrder ? formatDate(c.lastOrder) : '—' %><div><span class="badge badge-draft"><%= { manual: 'added by team', checkout: 'online', import: 'from orders' }[c.source] || c.source %></span></div></td>
+        <td class="actions nowrap">
+          <% if (trash) { %>
+            <% if (perms.customers.delete) { %><form method="post" action="/admin/plugins/woocommerce/customers/<%= c.id %>/restore" class="inline-form"><%- include('../../partials/csrf') %><button class="btn btn-sm" type="submit">Restore</button></form><% } %>
+          <% } else { %>
+            <% if (locals.packageBook) { %><a class="btn btn-sm btn-ghost" href="/admin/plugins/woocommerce/orders/new?customer=<%= c.id %>" title="Add a package booking for this customer">+ Package booking</a><% } %>
+            <% if (locals.hotelBook) { %><a class="btn btn-sm btn-ghost" href="/admin/plugins/hotel/bookings/new?type=hotel-property&customer=<%= c.id %>" title="Add a hotel booking for this customer">+ Hotel booking</a><% } %>
+            <% if (locals.homestayBook) { %><a class="btn btn-sm btn-ghost" href="/admin/plugins/hotel/bookings/new?type=homestay-villa&customer=<%= c.id %>" title="Add a homestay or villa booking for this customer">+ Homestay booking</a><% } %>
+            <% if (perms.customers.update) { %><a class="btn btn-sm btn-ghost" href="/admin/plugins/woocommerce/customers/<%= c.id %>/edit" aria-label="Edit"><%- include('../../partials/icon', { name: 'edit' }) %></a><% } %>
+            <% if (perms.customers.delete) { %><form method="post" action="/admin/plugins/woocommerce/customers/<%= c.id %>/trash" class="inline-form" data-confirm="Move <%= c.email || c.phone %> to the Trash? Their orders are kept. You can restore the customer later."><%- include('../../partials/csrf') %><button class="btn btn-sm btn-danger-ghost" type="submit" aria-label="Move to Trash"><%- include('../../partials/icon', { name: 'trash' }) %></button></form><% } %>
+          <% } %>
+        </td>
+      </tr>
+    <% }) %></tbody>
+  </table></div>
+  <%- include('../../partials/pagination', { baseQuery: { q, sort: sort !== 'recent' ? sort : '', status: trash ? 'trash' : '', for: locals.area || '' } }) %>
+  <% } %>
+</section>
+<%- include('../../partials/layout-end') %>

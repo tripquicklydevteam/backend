@@ -1,0 +1,41 @@
+<% const AB = '/admin/plugins/agents'; locals.crumbs = [{ label: 'WooCommerce' }, { label: 'Agents', url: `${AB}/agents` }, { label: a ? a.name : 'New agent' }]; const f = form || (a ? a.get({ plain: true }) : {}); const e = errors || {}; const err = (k) => e[k] ? `<span class="field-error">${e[k]}</span>` : ''; const pv = (f.payout && typeof f.payout === 'object') ? f.payout : {}; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Agents</div><h1><%= a ? `Edit ${a.name}` : 'New agent' %></h1><p><%= a ? `Agent code ${a.code}` : 'The agent gets a login with the Agent role, an agent code and (optionally) a coupon to share.' %></p></div></div>
+<form method="post" action="<%= a ? `${AB}/agents/${a.id}` : `${AB}/agents` %>" class="stack" style="gap:var(--s4)">
+  <%- include('../../partials/csrf') %>
+  <% if (Object.keys(e).length) { %><div class="alert alert-error"><%= Object.values(e)[0] %></div><% } %>
+  <section class="card"><div class="card-head"><h2>Agent</h2></div><div class="card-body grid-2">
+    <label class="field"><span class="label">Name</span><input class="input" name="name" required maxlength="150" value="<%= f.name || '' %>"><%- err('name') %></label>
+    <label class="field"><span class="label">Company / agency</span><input class="input" name="company" maxlength="150" value="<%= f.company || '' %>"></label>
+    <label class="field"><span class="label">Email (login)</span><input class="input" type="email" name="email" required maxlength="190" value="<%= f.email || '' %>"><%- err('email') %></label>
+    <label class="field"><span class="label">Mobile</span><input class="input" name="phone" maxlength="40" value="<%= f.phone || '' %>"><%- err('phone') %></label>
+    <label class="field"><span class="label">City</span><input class="input" name="city" maxlength="100" value="<%= f.city || '' %>"></label>
+    <label class="field"><span class="label">State</span><input class="input" name="state" maxlength="100" value="<%= f.state || '' %>"></label>
+    <label class="field"><span class="label">PAN</span><input class="input mono" name="pan" maxlength="10" value="<%= f.pan || '' %>" placeholder="ABCDE1234F"><span class="hint">Without PAN, TDS is <%= s.tdsWithoutPan %>% instead of <%= s.tdsPercent %>%.</span><%- err('pan') %></label>
+    <label class="field"><span class="label">GSTIN</span><input class="input mono" name="gstin" maxlength="15" value="<%= f.gstin || '' %>"><%- err('gstin') %></label>
+    <label class="field"><span class="label">Agent code</span><input class="input mono" name="code" maxlength="20" value="<%= f.code || '' %>" placeholder="<%= a ? '' : `automatic, e.g. ${s.codePrefix || 'AG'}-7K2M9P` %>"><span class="hint">Customers can give this code at checkout (agentCode).</span><%- err('code') %></label>
+  </div></section>
+  <section class="card"><div class="card-head"><div><h2>Commission</h2><div class="sub">Leave the rates empty to use the tier (by sales in the last 12 months).</div></div></div><div class="card-body grid-2">
+    <label class="field"><span class="label">Tier</span><select class="select" name="tier"><option value="">Automatic by sales</option><% s.tiers.forEach((t) => { %><option value="<%= t.name %>" <%= f.tier === t.name ? 'selected' : '' %>>Always <%= t.name %> (<%= t.packagesRate %>% / <%= t.hotelsRate %>%)</option><% }) %></select></label>
+    <div></div>
+    <label class="field"><span class="label">Own rate — packages (%)</span><input class="input" type="number" min="0" max="50" step="0.01" name="packagesRate" value="<%= f.packagesRate ?? '' %>"><%- err('packagesRate') %></label>
+    <label class="field"><span class="label">Own rate — hotels (%)</span><input class="input" type="number" min="0" max="50" step="0.01" name="hotelsRate" value="<%= f.hotelsRate ?? '' %>"></label>
+    <label class="field"><span class="label">Agent may make own coupons</span><select class="select" name="canCreateCoupons"><option value="">As in settings (<%= s.agentsCreateCoupons ? 'yes' : 'no' %>)</option><option value="on" <%= f.canCreateCoupons === true || f.canCreateCoupons === 'on' ? 'selected' : '' %>>Yes</option><option value="off" <%= f.canCreateCoupons === false || f.canCreateCoupons === 'off' ? 'selected' : '' %>>No</option></select></label>
+  </div></section>
+  <% if (ap.payout) { %>
+  <section class="card"><div class="card-head"><div><h2>Payout details</h2><div class="sub">Where commission is paid. The account number is stored encrypted.</div></div></div><div class="card-body grid-2">
+    <label class="field"><span class="label">Method</span><select class="select" name="payout[method]"><option value="">Not set</option><option value="upi" <%= pv.method === 'upi' ? 'selected' : '' %>>UPI</option><option value="bank" <%= pv.method === 'bank' ? 'selected' : '' %>>Bank transfer</option></select></label>
+    <label class="field"><span class="label">UPI ID</span><input class="input" name="payout[upiId]" maxlength="100" value="<%= pv.upiId || '' %>"><%- err('payout.upiId') %></label>
+    <label class="field"><span class="label">Account holder</span><input class="input" name="payout[accountName]" maxlength="120" value="<%= pv.accountName || '' %>"><%- err('payout.accountName') %></label>
+    <label class="field"><span class="label">Account number</span><input class="input mono" name="payout[accountNumber]" maxlength="18" autocomplete="off" placeholder="<%= pv.last4 ? `saved ••••${pv.last4} — leave empty to keep` : '' %>"><%- err('payout.accountNumber') %></label>
+    <label class="field"><span class="label">IFSC</span><input class="input mono" name="payout[ifsc]" maxlength="11" value="<%= pv.ifsc || '' %>"><%- err('payout.ifsc') %></label>
+    <label class="field"><span class="label">Bank</span><input class="input" name="payout[bankName]" maxlength="100" value="<%= pv.bankName || '' %>"></label>
+  </div></section>
+  <% } %>
+  <section class="card"><div class="card-body grid-2">
+    <label class="field"><span class="label">Notes (team only)</span><textarea class="input" name="notes" rows="3" maxlength="5000"><%= f.notes || '' %></textarea></label>
+    <% if (!a) { %><label class="switch"><input type="hidden" name="invite" value="off"><input type="checkbox" name="invite" value="on" checked><span class="track"></span> Email the agent a link to set their password</label><% } %>
+  </div></section>
+  <div class="row"><button class="btn btn-primary" type="submit"><%= a ? 'Save agent' : 'Add agent' %></button><a class="btn btn-ghost" href="<%= a ? `${AB}/agents/${a.id}` : `${AB}/agents` %>">Cancel</a></div>
+</form>
+<%- include('../../partials/layout-end') %>

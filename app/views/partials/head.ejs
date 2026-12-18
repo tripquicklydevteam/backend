@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" data-theme-default="<%= (locals.user && user.preferences && user.preferences.themeMode) || (locals.theme && theme.mode) || 'system' %>" data-sidebar="<%= (locals.theme && theme.sidebarStyle) || 'adaptive' %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="csrf-token" content="<%= locals.csrfToken || '' %>">
+  <meta name="app-timezone" content="<%= locals.appTimezone || 'Asia/Kolkata' %>">
+  <title><%= (locals.appEnv && appEnv.key !== 'production') ? `[${appEnv.short}] ` : '' %><%= locals.title ? `${title} · ` : '' %><%= locals.appName || 'Trip Quickly CMS' %></title>
+  <script src="/js/theme-init.js"></script>
+  <% if (locals.fontHref) { %>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="<%= fontHref %>">
+  <% } %>
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/admin-modern.css">
+  <link rel="stylesheet" href="/admin/theme.css?v=<%= locals.themeVersion || 1 %>">
+  <%
+    const _mark = String((locals.brand && brand.mark) || 'TQ').replace(/[<>&"']/g, '');
+    const _fill = (locals.theme && theme.primaryColor) || '#4f46e5';
+    const _fs = _mark.length > 2 ? 11 : 14;
+    const _svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='${_fill}'/><text x='16' y='21' font-size='${_fs}' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'>${_mark}</text></svg>`;
+  %>
+  <% if (locals.brand && brand.favicon) { %>
+  <link rel="icon" href="<%= brand.favicon.url %>" type="<%= brand.favicon.mime %>">
+  <link rel="apple-touch-icon" href="<%= brand.favicon.url %>">
+  <% } else { %>
+  <link rel="icon" href="data:image/svg+xml,<%= encodeURIComponent(_svg) %>">
+  <% } %>
+</head>

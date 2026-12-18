@@ -1,0 +1,249 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Trip Quickly CMS — modern admin layer (loaded after admin.css)
+   • Neutral palette (zinc) for light and dark, crisp 1px borders, soft shadows
+   • Sidebar: "adaptive" (follows light / dark) or "color" (Theme → Sidebar style)
+   • Light / Dark / System menu in the top bar
+   • Phones: tables scroll sideways (no crushed columns), compact banner,
+     scrollable tab bars, 44px touch targets, safe-area aware
+   Brand colours, font, size, density and radius still come from /admin/theme.css.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ─── Tokens ─────────────────────────────────────────────────────────────── */
+:root {
+  --bg: #f7f7f8; --surface: var(--tq-surface-light); --surface-2: #fafafa; --surface-3: #f1f1f3;
+  --border: #e6e6ea; --border-strong: #d6d6dc;
+  --text: #0a0a0f; --text-2: #52525b; --text-3: #8b8b95;
+  --success: #16a34a; --success-soft: #f0fdf4; --warning: #d97706; --warning-soft: #fffbeb;
+  --danger: #dc2626; --danger-soft: #fef2f2;
+  --shadow-sm: 0 1px 2px rgba(10, 10, 15, .04);
+  --shadow: 0 1px 3px rgba(10, 10, 15, .06), 0 1px 2px rgba(10, 10, 15, .04);
+  --shadow-lg: 0 16px 40px -12px rgba(10, 10, 15, .18), 0 4px 12px rgba(10, 10, 15, .05);
+  --ring: 0 0 0 3px var(--primary-ring);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+[data-theme="dark"] {
+  --bg: #09090b; --surface: #111114; --surface-2: #16161a; --surface-3: #1e1e23;
+  --border: #26262c; --border-strong: #34343c;
+  --text: #f4f4f5; --text-2: #a1a1aa; --text-3: #71717a;
+  --success: #22c55e; --warning: #f59e0b; --danger: #ef4444;
+  --success-soft: rgba(34, 197, 94, .12); --warning-soft: rgba(245, 158, 11, .12); --danger-soft: rgba(239, 68, 68, .12);
+  --primary-soft: rgba(var(--tq-primary-rgb), .16);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .5); --shadow: 0 1px 3px rgba(0, 0, 0, .55); --shadow-lg: 0 24px 60px -12px rgba(0, 0, 0, .75);
+}
+/* Primary text on dark surfaces: lift dark brand colours so links stay readable. */
+[data-theme="dark"] { --primary: color-mix(in srgb, var(--tq-primary) 78%, #fff); }
+
+body { font-feature-settings: "cv11", "ss01"; text-rendering: optimizeLegibility; }
+h1 { font-size: 1.5rem; font-weight: 650; letter-spacing: -.02em; }
+h2 { letter-spacing: -.01em; }
+::selection { background: rgba(var(--tq-primary-rgb), .22); }
+html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after { transition: none !important; }
+
+/* ─── Sidebar ────────────────────────────────────────────────────────────── */
+/* Works on any sidebar colour: hovers and dividers are mixed from its text colour. */
+.sidebar { --sb-line: color-mix(in srgb, var(--tq-sidebar-text) 9%, transparent); --sb-hover: color-mix(in srgb, var(--tq-sidebar-text) 7%, transparent); }
+.brand, .sidebar-foot { border-color: var(--sb-line) !important; }
+.nav-link { border-radius: calc(var(--r-sm) + 1px); font-weight: 500; opacity: .82; }
+.nav-link:hover { background: var(--sb-hover); }
+.nav-link.active { opacity: 1; font-weight: 600; }
+.icon-btn-ghost:hover { background: var(--sb-hover); }
+.nav-label { opacity: .5; letter-spacing: .06em; }
+
+/* Adaptive: light sidebar in light mode, near-black in dark mode. */
+html[data-sidebar="adaptive"] .sidebar { --tq-sidebar: var(--surface); --tq-sidebar-text: var(--text); border-right: 1px solid var(--border); }
+html[data-sidebar="adaptive"][data-theme="dark"] .sidebar { --tq-sidebar: #0c0c0f; }
+html[data-sidebar="adaptive"] .nav-link { opacity: 1; color: var(--text-2); }
+html[data-sidebar="adaptive"] .nav-link:hover { color: var(--text); background: var(--surface-3); }
+html[data-sidebar="adaptive"] .nav-link.active { color: var(--primary); background: var(--primary-soft); box-shadow: none; }
+html[data-sidebar="adaptive"] .nav-label { color: var(--text-3); opacity: 1; }
+html[data-sidebar="adaptive"] .nav-sublabel { color: var(--text-3); opacity: .9; }
+html[data-sidebar="adaptive"] .sidebar-foot .who span { color: var(--text-3); opacity: 1; }
+/* Colour style keeps the brand look with a cleaner active state. */
+html[data-sidebar="color"] .nav-link.active { background: color-mix(in srgb, var(--tq-sidebar-text) 12%, transparent); box-shadow: inset 2px 0 0 var(--tq-primary); }
+
+/* ─── Top bar ────────────────────────────────────────────────────────────── */
+.topbar { background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: saturate(1.6) blur(10px); backdrop-filter: saturate(1.6) blur(10px); border-bottom: 1px solid var(--border); }
+.crumbs .sep { opacity: .35; }
+.search-trigger { border-radius: calc(var(--r-sm) + 2px); background: var(--surface); box-shadow: var(--shadow-sm); }
+
+/* Appearance menu (Light / Dark / System). */
+.theme-menu { position: relative; }
+.theme-menu > summary { list-style: none; cursor: pointer; }
+.theme-menu > summary::-webkit-details-marker { display: none; }
+.theme-menu-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 180px; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow-lg); animation: tm-in .12s var(--ease); }
+.theme-menu-title { padding: 6px 10px 4px; font-size: .72rem; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .06em; }
+.theme-menu-pop button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text); font: inherit; font-size: .9rem; cursor: pointer; text-align: left; }
+.theme-menu-pop button:hover, .theme-menu-pop button:focus-visible { background: var(--surface-3); outline: none; }
+.theme-menu-pop .tm-check { margin-left: auto; visibility: hidden; color: var(--primary); line-height: 0; }
+.theme-menu-pop button[aria-checked="true"] { font-weight: 600; }
+.theme-menu-pop button[aria-checked="true"] .tm-check { visibility: visible; }
+@keyframes tm-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+
+/* ─── Surfaces ───────────────────────────────────────────────────────────── */
+.card { border-radius: var(--r-lg); box-shadow: var(--shadow-sm); }
+.card-head { min-height: 52px; }
+.card-head h2 { font-size: 1.02rem; font-weight: 600; }
+/* Cards placed in grids must not get the stacked-card top margin (fixes the first dashboard tile sitting higher). */
+:is(.stats, .grid-2, .grid-3, .wc-kpis, .dt-stats, .fd-grid, .layout-split > aside) > .card + .card { margin-top: 0; }
+.stat::after { display: none; } /* decorative blobs removed */
+.stat { padding: var(--s5); transition: border-color .15s, box-shadow .15s; }
+.stat:hover { border-color: var(--border-strong); }
+.stat .stat-label { color: var(--text-2); font-weight: 500; }
+.stat .stat-value { font-size: 1.75rem; font-weight: 650; }
+.hero { background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-sm); position: relative; overflow: hidden; }
+.hero::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--tq-primary), var(--tq-secondary)); }
+
+/* ─── Buttons & controls ─────────────────────────────────────────────────── */
+.btn { font-weight: 550; letter-spacing: -.005em; }
+.btn-primary { box-shadow: 0 1px 2px rgba(var(--tq-primary-rgb), .25); }
+.btn:focus-visible, .input:focus-visible, .select:focus-visible, .textarea:focus-visible, a:focus-visible, summary:focus-visible { outline: none; box-shadow: var(--ring); }
+.input, .select, .textarea { background-color: var(--surface); border-color: var(--border-strong); transition: border-color .12s, box-shadow .12s; }
+.input:hover, .select:hover, .textarea:hover { border-color: color-mix(in srgb, var(--border-strong) 60%, var(--text-3)); }
+.input::placeholder, .textarea::placeholder { color: var(--text-3); }
+[data-theme="dark"] .input, [data-theme="dark"] .select, [data-theme="dark"] .textarea { background-color: var(--surface-2); }
+
+/* ─── Tables ─────────────────────────────────────────────────────────────── */
+.table th { text-transform: none; letter-spacing: 0; font-size: .8rem; font-weight: 550; color: var(--text-2); background: var(--surface-2); }
+.table tbody tr { transition: background .1s; }
+.table tbody tr:hover > td { background: color-mix(in srgb, var(--surface-3) 55%, transparent); }
+.table tbody tr:last-child > td { border-bottom: 0; }
+.table-wrap { scrollbar-width: thin; }
+
+/* ─── Tabs & segmented switches ──────────────────────────────────────────── */
+.wc-switch, .kind-tabs { border-radius: calc(var(--r) + 2px); }
+.wc-switch a, .kind-tabs a { border-radius: var(--r); }
+.status-tabs a { border-radius: var(--r); }
+
+/* ─── Badges ─────────────────────────────────────────────────────────────── */
+.badge { font-weight: 550; border-radius: 6px; }
+
+/* ─── Environment strip ──────────────────────────────────────────────────── */
+.env-banner { font-size: .78rem; padding: .3rem 1rem; }
+
+/* ═══ Responsive ═══════════════════════════════════════════════════════════ */
+/* Tablets and phones (drawer navigation) */
+@media (max-width: 900px) {
+  .sidebar { border-right: 0; }
+  .topbar { gap: var(--s2); }
+  /* Section switches and status tabs scroll sideways instead of wrapping into many rows. */
+  .wc-switch, .kind-tabs { display: flex; max-width: 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .wc-switch::-webkit-scrollbar, .kind-tabs::-webkit-scrollbar, .status-tabs::-webkit-scrollbar { display: none; }
+  .wc-switch a, .kind-tabs a { flex: none; white-space: nowrap; }
+  .status-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: calc(var(--s3) * -1); margin-right: calc(var(--s3) * -1); padding: 0 var(--s3); }
+  .status-tabs a { flex: none; white-space: nowrap; }
+}
+
+/* Phones */
+@media (max-width: 767px) {
+  /* One-line environment strip. */
+  .env-banner { flex-wrap: nowrap; gap: .5rem; padding: .25rem .75rem; padding-top: max(.25rem, env(safe-area-inset-top)); }
+  .env-banner > span:not(.env-banner-meta) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .env-banner-meta { display: none; }
+
+  .crumbs .current { max-width: 52vw; }
+  .content { padding-top: var(--s4); }
+  h1 { font-size: 1.3rem; }
+  .eyebrow { font-size: .7rem; }
+
+  /* Tables: keep columns readable and let the table scroll sideways (with an edge hint). */
+  .table-wrap { overflow-x: auto; overscroll-behavior-x: contain; }
+  .table-wrap > .table { min-width: 640px; }
+  .table-wrap > .table.table-compact { min-width: 520px; }
+  .table-wrap > .table th, .table-wrap > .table td { white-space: nowrap; }
+  .table td.wrap, .table td .wrap, .table td p { white-space: normal; }
+  .table td .truncate { max-width: 220px; }
+  /* First column stays visible while scrolling. */
+  .table-wrap > .table > thead > tr > th:first-child,
+  .table-wrap > .table > tbody > tr > td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 var(--border); }
+  .table-wrap > .table > thead > tr > th:first-child { background: var(--surface-2); }
+  .table-wrap > .table > tbody > tr:hover > td:first-child { background: color-mix(in srgb, var(--surface-3) 55%, var(--surface)); }
+  /* Bulk-select checkbox column: make the next column sticky instead (the checkbox column is tiny). */
+  .table-wrap > .table > tbody > tr > td:first-child:has(> input[type="checkbox"]),
+  .table-wrap > .table > thead > tr > th:first-child:has(> input[type="checkbox"]) { position: static; box-shadow: none; }
+
+  /* Filters stack; date pairs side by side. */
+  .toolbar { gap: var(--s2); }
+  .toolbar > .btn, .toolbar > button { flex: 1 1 100%; }
+
+  /* Cards breathe less on small screens. */
+  .card { border-radius: var(--r); }
+  .stat { padding: var(--s4); }
+  .stat .stat-value { font-size: 1.4rem; }
+
+  /* Appearance menu opens as a small sheet anchored to the right edge. */
+  .theme-menu-pop { position: fixed; right: max(var(--s3), env(safe-area-inset-right)); top: calc(var(--topbar-h) + 8px); }
+}
+
+/* Touch: comfortable targets everywhere. */
+@media (hover: none), (pointer: coarse) {
+  .theme-menu-pop button { padding: 12px 12px; }
+  .status-tabs a, .wc-switch a, .kind-tabs a { min-height: 38px; }
+  .table tbody tr:hover > td { background: inherit; }
+}
+
+@media print {
+  .theme-menu { display: none !important; }
+}
+
+/* Phones: breadcrumb shows only the current page. */
+@media (max-width: 767px) {
+  .crumbs > * { display: none !important; }
+  .crumbs > :last-child { display: inline !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-weight: 600; }
+}
+
+/* Theme customiser preview follows the sidebar style too. */
+html[data-sidebar="adaptive"] .preview-side { --tq-sidebar: var(--surface-2); --tq-sidebar-text: var(--text); border-right: 1px solid var(--border); }
+html[data-sidebar="adaptive"] .preview-side .pv-link.on { background: var(--primary-soft); color: var(--primary); }
+
+/* Grid / flex columns may shrink below their content: wide tables then scroll inside their
+   .table-wrap instead of stretching the page (phones). */
+:is(.hl-grid, .grid-2, .grid-3, .layout-split, .fd-grid, .stack, .wc-grid, .cf-grid, .theme-layout, .builder, .media-layout, .compare) > * { min-width: 0; }
+.card, .card-body, .table-wrap { min-width: 0; }
+
+@media (max-width: 767px) {
+  /* Toasts fit between the screen edges. */
+  .toasts { width: auto; max-width: none; }
+  /* Sale / offer rows in the package editor: two columns that may shrink. */
+  .wc-sale { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .wc-sale > * { min-width: 0; }
+  .wc-sale .input { width: 100%; min-width: 0; }
+}
+
+/* Long words (addresses like /api/:version/auth/register) wrap instead of widening the page. */
+.content { overflow-wrap: break-word; }
+.switch { min-width: 0; max-width: 100%; }
+.switch > span:last-child, .check > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.switch { overflow-wrap: anywhere; }
+.switch code { white-space: normal; overflow-wrap: anywhere; }
+
+/* Drawer (≤ 900px) sits above the environment strip and the top bar. */
+@media (max-width: 900px) {
+  .sidebar { z-index: 70; }
+  .sidebar-backdrop { z-index: 65; }
+}
+
+/* ─── Emoji icons (partials/icon.ejs, content-type icons, builder / editor) ─── */
+.icon.icon-emoji {
+  width: auto; height: auto; min-width: 1.15em; display: inline-flex; align-items: center; justify-content: center;
+  font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Symbol", sans-serif;
+  font-size: 15px; line-height: 1; font-style: normal; stroke: none; fill: currentColor; flex: none; vertical-align: -0.1em;
+}
+.icon-emoji.icon-lg { font-size: 19px; }
+.btn-sm .icon-emoji, .badge .icon-emoji { font-size: 13px; }
+.nav-link .icon-emoji { font-size: 16px; width: 20px; }
+/* Collapsed sidebar rail hides link text with font-size: 0 — the emoji keeps its own size. */
+html.sidebar-collapsed .sidebar .nav-link .icon-emoji { font-size: 18px; }
+/* Muted icons stay muted. */
+.subtle .icon-emoji, .hint .icon-emoji { opacity: .85; }
+
+/* Hotel editor → Rooms & booking: quick edit of rooms and rates */
+.hq-num { width: 84px; display: inline-block; margin-right: 8px; }
+.hq-money { width: 108px; display: inline-block; }
+.hq-on { display: inline-flex; gap: 4px; align-items: center; font-size: .85em; margin-left: 6px; white-space: nowrap; }
+.hq-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 4px 0; }
+.hq-plan + .hq-plan { border-top: 1px dashed var(--border, #e4e4e7); }
+.hq-plan-name { font-weight: 600; min-width: 120px; }
+.hq-lbl { display: inline-flex; align-items: center; gap: 4px; font-size: .85em; color: var(--muted, #71717a); }
+.hq-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 10px; }
+.hq-actions .alert { margin: 0; }
+[data-hq-box] .invalid { border-color: var(--danger, #dc2626); box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger, #dc2626) 25%, transparent); }

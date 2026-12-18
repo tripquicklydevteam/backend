@@ -1,0 +1,8 @@
+<section class="card">
+  <div class="card-head"><h3>Website</h3><a class="btn btn-sm btn-ghost" href="/admin/plugins/website">Manage pages</a></div>
+  <div class="card-body">
+    <p style="margin:0 0 var(--s3)"><span class="badge <%= website.on ? 'badge-published' : 'badge-danger' %>"><%= website.on ? 'Enabled' : 'Disabled' %></span>
+      <span class="subtle"><%= website.shown %> of <%= website.total %> pages enabled</span></p>
+    <form method="post" action="/admin/plugins/website/visibility"<% if (website.on) { %> data-confirm="Disable the whole website? Visitors see “Page not found” on every page until you enable it again."<% } %>><%- include('../../partials/csrf') %><input type="hidden" name="from" value="dashboard"><input type="hidden" name="state" value="<%= website.on ? 'off' : 'on' %>"><button class="btn btn-sm <%= website.on ? 'btn-danger' : 'btn-primary' %>" type="submit"><%= website.on ? 'Disable website' : 'Enable website' %></button></form>
+  </div>
+</section>

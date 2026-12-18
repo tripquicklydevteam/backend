@@ -1,0 +1,10 @@
+<% const NB = '/admin/plugins/notifications'; %>
+<% if (!ns.enabled) { %><div class="alert alert-warn" role="status"><strong>Notifications are switched off.</strong> Nothing is sent until a Super Admin turns them on in <a href="<%= NB %>/settings">Settings</a>.</div><% } else if (ns.sms && ns.smsMode !== 'live') { %><div class="alert" role="status">SMS are in <strong>test mode</strong>: they are written to the delivery log but not sent.</div><% } %>
+<nav class="kind-tabs" aria-label="Notification pages">
+  <a class="<%= tab === 'dashboard' ? 'active' : '' %>" href="<%= NB %>"><%- include('../../partials/icon', { name: 'chart' }) %> Overview</a>
+  <a class="<%= tab === 'rules' ? 'active' : '' %>" href="<%= NB %>/rules"><%- include('../../partials/icon', { name: 'check' }) %> Rules</a>
+  <a class="<%= tab === 'email' ? 'active' : '' %>" href="<%= NB %>/email"><%- include('../../partials/icon', { name: 'mail' }) %> Email templates</a>
+  <a class="<%= tab === 'sms' ? 'active' : '' %>" href="<%= NB %>/sms"><%- include('../../partials/icon', { name: 'phone' }) %> SMS templates</a>
+  <a class="<%= tab === 'logs' ? 'active' : '' %>" href="<%= NB %>/logs"><%- include('../../partials/icon', { name: 'history' }) %> Delivery log</a>
+  <a class="<%= tab === 'settings' ? 'active' : '' %>" href="<%= NB %>/settings"><%- include('../../partials/icon', { name: 'shield' }) %> Settings &amp; shield</a>
+</nav>

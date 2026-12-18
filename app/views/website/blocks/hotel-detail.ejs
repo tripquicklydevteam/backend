@@ -1,0 +1,103 @@
+<section class="detail-head hotel-head">
+<div class="detail-title">
+<h1><%= b.name %></h1>
+<%- include('../partials/stars', { n: b.stars || 3 }) %>
+</div>
+<p class="hotel-address"><%- h.icon('pin') %><%= b.address %></p>
+<% if (b.nearby) { %><div class="hotel-nearby">
+<span class="nearby-label">Nearby:</span>
+<ul>
+<% for (const [place, far] of h.pairs(b.nearby)) { %><li><%= place %><% if (far) { %> <span><%= far %></span><% } %></li>
+<% } %></ul>
+</div><% } %>
+</section>
+
+<section class="detail-gallery" aria-label="Hotel photos">
+<ul class="gallery-grid">
+<% (b.photos || []).forEach((p, i) => { %><li><button type="button" data-index="<%= i %>"><img src="<%= h.src(p.image) %>" alt="<%= p.caption || b.name %>"<% if (i > 3) { %> loading="lazy"<% } %>></button></li>
+<% }) %></ul>
+</section>
+
+<dialog class="gallery-lightbox" aria-label="Photo viewer">
+<button type="button" class="lightbox-close" aria-label="Close photo viewer"></button>
+<figure>
+<img src="" alt="">
+<figcaption><span class="lightbox-caption"></span> <span class="lightbox-count"></span></figcaption>
+</figure>
+<button type="button" class="lightbox-prev" aria-label="Previous photo"></button>
+<button type="button" class="lightbox-next" aria-label="Next photo"></button>
+</dialog>
+
+<section class="detail-body">
+<div class="detail-main">
+<%- include('../partials/detail-tabs', { tabs: [['rooms', 'room-icon.png', 'Rooms'], ['amenities', 'amenities-icon.png', 'Amenities'], ['location', 'g-map-icon.png', 'Location'], ['policy', 'policy-icon.png', 'Booking <wbr>Policy']] }) %>
+
+<div class="tab-panel active" id="tab-rooms" role="tabpanel" aria-labelledby="tab-btn-rooms">
+<table class="room-table">
+<thead>
+<tr><th scope="col">Room Type</th><th scope="col">Room Facilities</th><th scope="col">Price</th></tr>
+</thead>
+<tbody>
+<% (b.rooms || []).forEach((r, i) => { %><tr id="<%= h.id(`room-${h.slug(r.anchor) || i + 1}`) %>">
+<th scope="row" class="room-type">
+<h3><%= r.name %></h3>
+<ul class="room-tags"><li class="tag-<%= r.cooling === 'Non-AC' ? 'nonac' : 'ac' %>"><%= r.cooling || 'AC' %></li><% if (r.breakfast) { %><li class="tag-food">Breakfast</li><% } %></ul>
+</th>
+<td class="room-facility">
+<%- include('../partials/list', { items: h.lines(r.facilities), cls: 'tick-list' }) %>
+</td>
+<td class="room-price">
+<div class="room-price-info">
+<%- include('../partials/old-price', { c: r, sp: '' }) %>
+<strong><%= h.inr(r.price) %></strong>
+<small>Per night<% if (r.tax) { %> + <%= h.inr(r.tax) %> taxes<% } %></small>
+</div>
+<div class="room-btns">
+<a href="<%= h.url(r.url) %>" class="room-book">Book Now</a>
+<button type="button" class="room-share share-btn" data-share-title="<%= r.name %> (<%= r.cooling || 'AC' %><%= r.breakfast ? ' & Breakfast' : '' %>)">Share</button>
+</div>
+<p class="share-msg" role="status"></p>
+</td>
+</tr>
+<% }) %></tbody>
+</table>
+</div>
+
+<div class="tab-panel" id="tab-amenities" role="tabpanel" aria-labelledby="tab-btn-amenities" hidden>
+<ul class="amenity-grid">
+<% for (const a of b.amenities || []) { %><li><%- h.icon(a.icon) %><%= a.label %></li>
+<% } %></ul>
+</div>
+
+<div class="tab-panel" id="tab-location" role="tabpanel" aria-labelledby="tab-btn-location" hidden>
+<div class="map-box">
+<iframe data-src="https://www.google.com/maps?q=<%= encodeURIComponent(b.map_query || b.address || b.name) %>&amp;output=embed" title="<%= b.name %> on Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+</div>
+</div>
+
+<div class="tab-panel" id="tab-policy" role="tabpanel" aria-labelledby="tab-btn-policy" hidden>
+<%- include('../partials/policies', { policies: b.policies }) %>
+</div>
+</div>
+
+<aside class="detail-side">
+<div class="side-box price-box">
+<h3 class="side-head">Lowest Price per Night</h3>
+<div class="price-info">
+<%- include('../partials/old-price', { c: b, sp: ' ' }) %>
+<strong><%= h.inr(b.price, ' ') %></strong>
+<small class="price-note"><% if (b.tax) { %>+ <%= h.inr(b.tax) %> taxes &amp; fees<% } %><% if (b.price_room) { %> &middot; <%= b.price_room %><% } %></small>
+<% if (b.rating) { %><p class="side-review"><%- h.icon('google') %><b><%= b.rating %></b><span class="g-word"><%= h.word(b.rating) %></span></p><% } %>
+</div>
+<div class="price-btn">
+<a href="#tab-rooms" class="book-btn">Book Now</a>
+<button type="button" class="share-btn">Share</button>
+<p class="share-msg" role="status"></p>
+</div>
+</div>
+
+<%- include('../partials/callback-box', { phones: b.support_phones }) %>
+</aside>
+</section>
+
+<%- include('../partials/book-bar', { label: 'Lowest price per night', price: b.price, to: '#tab-rooms' }) %>

@@ -1,0 +1,9 @@
+<section class="card">
+  <div class="card-head"><h3>Recent activity</h3><a class="btn btn-sm btn-ghost" href="/admin/plugins/audit-log">All events</a></div>
+  <ul class="feed">
+    <% rows.forEach((r) => { %>
+      <li><span class="dot <%= r.status === 'failure' ? 'failure' : '' %>"></span><span style="min-width:0"><code><%= r.action %></code><div class="subtle" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px"><%= r.userEmail || 'system' %><%= r.entityLabel ? ` · ${r.entityLabel}` : '' %></div></span><span class="when"><%= formatDate(r.createdAt) %></span></li>
+    <% }) %>
+    <% if (!rows.length) { %><li class="muted">No activity yet.</li><% } %>
+  </ul>
+</section>

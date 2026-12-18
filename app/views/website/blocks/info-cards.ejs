@@ -1,0 +1,7 @@
+<section class="about-intro">
+<% for (const c of b.cards || []) { %><article class="intro-card">
+<span class="intro-icon"><%- h.icon(c.icon || 'target') %></span>
+<h2><%= c.title %></h2>
+<p><%- h.br(c.text) %></p>
+</article>
+<% } %></section>

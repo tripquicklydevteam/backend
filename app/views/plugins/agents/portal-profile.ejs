@@ -1,0 +1,25 @@
+<% locals.crumbs = [{ label: 'Agent portal' }, { label: 'My profile' }]; const P = '/admin/plugins/agents/portal'; const f = form || agent.get({ plain: true }); const e = errors || {}; const err = (k) => e[k] ? `<span class="field-error">${e[k]}</span>` : ''; const pv = (form && form.payout) || agent.payout || {}; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Agent portal · <span class="mono"><%= agent.code %></span></div><h1>My profile</h1><p>Your details and where we pay your commission. Your login email (<%= agent.email %>) can be changed by the team.</p></div></div>
+<form method="post" action="<%= P %>/profile" class="stack" style="gap:var(--s4)"><%- include('../../partials/csrf') %>
+  <% if (Object.keys(e).length) { %><div class="alert alert-error"><%= Object.values(e)[0] %></div><% } %>
+  <section class="card"><div class="card-head"><h2>Details</h2></div><div class="card-body grid-2">
+    <label class="field"><span class="label">Name</span><input class="input" name="name" required maxlength="150" value="<%= f.name || '' %>"><%- err('name') %></label>
+    <label class="field"><span class="label">Company / agency</span><input class="input" name="company" maxlength="150" value="<%= f.company || '' %>"></label>
+    <label class="field"><span class="label">Mobile</span><input class="input" name="phone" maxlength="40" value="<%= f.phone || '' %>"><%- err('phone') %></label>
+    <label class="field"><span class="label">City</span><input class="input" name="city" maxlength="100" value="<%= f.city || '' %>"></label>
+    <label class="field"><span class="label">State</span><input class="input" name="state" maxlength="100" value="<%= f.state || '' %>"></label>
+    <label class="field"><span class="label">PAN</span><input class="input mono" name="pan" maxlength="10" value="<%= f.pan || '' %>"><span class="hint">With PAN, TDS is <%= s.tdsPercent %>% (without: <%= s.tdsWithoutPan %>%).</span><%- err('pan') %></label>
+    <label class="field"><span class="label">GSTIN (if registered)</span><input class="input mono" name="gstin" maxlength="15" value="<%= f.gstin || '' %>"><%- err('gstin') %></label>
+  </div></section>
+  <section class="card"><div class="card-head"><div><h2>Commission paid to</h2><div class="sub">Currently: <%= payoutTo ? payoutTo.label : 'not set' %>. The account number is stored encrypted and shown only to the payments team.</div></div></div><div class="card-body grid-2">
+    <label class="field"><span class="label">Method</span><select class="select" name="payout[method]"><option value="">Keep as it is</option><option value="upi" <%= form && pv.method === 'upi' ? 'selected' : '' %>>UPI</option><option value="bank" <%= form && pv.method === 'bank' ? 'selected' : '' %>>Bank transfer</option></select></label>
+    <label class="field"><span class="label">UPI ID</span><input class="input" name="payout[upiId]" maxlength="100" value="<%= form ? (pv.upiId || '') : '' %>" placeholder="name@bank"><%- err('payout.upiId') %></label>
+    <label class="field"><span class="label">Account holder</span><input class="input" name="payout[accountName]" maxlength="120" value="<%= pv.accountName || '' %>"><%- err('payout.accountName') %></label>
+    <label class="field"><span class="label">Account number</span><input class="input mono" name="payout[accountNumber]" maxlength="18" autocomplete="off" placeholder="<%= agent.payout?.last4 ? `saved ••••${agent.payout.last4} — leave empty to keep` : '' %>"><%- err('payout.accountNumber') %></label>
+    <label class="field"><span class="label">IFSC</span><input class="input mono" name="payout[ifsc]" maxlength="11" value="<%= pv.ifsc || '' %>"><%- err('payout.ifsc') %></label>
+    <label class="field"><span class="label">Bank</span><input class="input" name="payout[bankName]" maxlength="100" value="<%= pv.bankName || '' %>"></label>
+  </div></section>
+  <div><button class="btn btn-primary" type="submit">Save profile</button></div>
+</form>
+<%- include('../../partials/layout-end') %>

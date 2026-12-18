@@ -1,0 +1,7 @@
+<section class="page-banner">
+<picture>
+<% if (b.mobile_image) { %><source media="(max-width: 767px)" srcset="<%= h.src(b.mobile_image) %>" width="480" height="500">
+<% } %><img src="<%= h.src(b.image) %>" alt="" width="1366" height="500">
+</picture>
+<h1><%= b.title %></h1>
+</section>

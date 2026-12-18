@@ -1,0 +1,15 @@
+<%- include('../../partials/auth-start') %>
+<h1>Two-factor authentication</h1>
+<p class="lead">Enter the 6-digit code from your authenticator app for <strong><%= email %></strong>, or one of your backup codes.</p>
+<% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+<form method="post" action="/admin/mfa/verify" autocomplete="off">
+  <%- include('../../partials/csrf') %>
+  <div class="field">
+    <label for="code" class="sr-only">Authentication code</label>
+    <input class="input otp-input" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="9" required autofocus placeholder="000000">
+    <span class="hint">Backup codes look like <code>a1b2-c3d4</code> and can be used once.</span>
+  </div>
+  <button class="btn btn-primary btn-block" type="submit">Verify &amp; continue</button>
+</form>
+<div class="auth-links"><a href="/admin/auth/login">← Use a different account</a></div>
+<%- include('../../partials/auth-end') %>

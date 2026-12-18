@@ -1,0 +1,10 @@
+<section class="about-team">
+<h2 class="about-title"><%- h.br(b.heading) %></h2>
+<ul class="team-list">
+<% for (const p of b.people || []) { %><li class="team-card">
+<div class="team-photo"><img src="<%= h.src(p.photo) %>" alt="<%= p.name %>" width="250" height="270" loading="lazy"></div>
+<h3><%= p.name %></h3>
+<p><%= p.role %></p>
+</li>
+<% } %></ul>
+</section>

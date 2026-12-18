@@ -1,0 +1,16 @@
+node_modules/
+.env
+.env.*
+!.env.example
+!.env.*.example
+data/
+public/uploads/*
+!public/uploads/.gitkeep
+*.log
+logs/
+.DS_Store
+Thumbs.db
+backups/
+dev.bat
+
+# Local env overrides of any name (e.g. .env.uat.local) are covered by .env.*; templates stay tracked.

@@ -1,0 +1,16 @@
+<% const RB = '/admin/plugins/referral'; const c = rf.code; %>
+<section class="card" id="referral">
+  <div class="card-head"><div><h3>Referral code</h3><div class="sub">Friends who book with this code earn money in both <%= locals.walletName || 'TripQuickly Wallet' %>s</div></div>
+    <% if (c) { %><div style="text-align:right"><strong class="mono" style="font-size:1.1rem"><%= c.code %></strong><div class="subtle"><%= c.status === 'active' ? 'Active' : 'Disabled' %> · used <%= c.uses %> · rewarded <%= c.rewarded %></div></div>
+    <% } else if (rfCan.update) { %><form method="post" action="<%= RB %>/codes/for/<%= customer.id %>" class="inline-form"><%- include('../../partials/csrf') %><input type="hidden" name="back" value="/admin/plugins/woocommerce/customers/<%= customer.id %>#referral"><button class="btn btn-sm" type="submit">Create code</button></form><% } %>
+  </div>
+  <div class="card-body stack" style="gap:8px">
+    <% if (rf.referredBy) { %><p style="margin:0">Joined with code <strong class="mono"><%= rf.referredBy.code %></strong> from <a href="/admin/plugins/woocommerce/customers/<%= rf.referredBy.referrerId %>#referral"><%= rfReferrer ? [rfReferrer.firstName, rfReferrer.lastName].filter(Boolean).join(' ') || rfReferrer.email : `customer #${rf.referredBy.referrerId}` %></a> · <a href="<%= RB %>/referrals/<%= rf.referredBy.id %>"><%= rfStatuses[rf.referredBy.status] %></a></p><% } %>
+    <% if (rf.made.length) { %>
+      <p style="margin:0" class="subtle">Earned <%= rfMoney(rf.earned) %> from <%= rf.made.filter((r) => r.status === 'rewarded').length %> friend(s) · <%= rf.pending %> waiting</p>
+      <div class="table-wrap"><table class="table table-compact"><thead><tr><th>Friend</th><th>Status</th><th style="text-align:right">Reward</th></tr></thead><tbody>
+        <% rf.made.slice(0, 10).forEach((r) => { %><tr><td><a href="<%= RB %>/referrals/<%= r.id %>"><%= r.refereeName || r.refereeEmail || `#${r.id}` %></a></td><td><%= rfStatuses[r.status] %></td><td style="text-align:right"><%= Number(r.referrerReward) ? rfMoney(Number(r.referrerReward) * 100) : '—' %></td></tr><% }) %>
+      </tbody></table></div>
+    <% } else if (!rf.referredBy) { %><p class="subtle" style="margin:0">No referrals yet.</p><% } %>
+  </div>
+</section>

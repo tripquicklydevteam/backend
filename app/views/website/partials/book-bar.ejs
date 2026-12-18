@@ -1,0 +1,8 @@
+<%# Fixed booking bar on phones (shown when the price box scrolls out of view). label, price, to %>
+<div class="mobile-book-bar" aria-hidden="true">
+<div class="mobile-book-price">
+<small><%= label %></small>
+<strong><%= h.inr(price, ' ') %></strong>
+</div>
+<a href="<%= h.url(to) %>" class="book-btn" tabindex="-1">Book Now</a>
+</div>

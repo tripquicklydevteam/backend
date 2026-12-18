@@ -1,0 +1,9 @@
+<section class="about-stats" aria-label="<%= b.label %>">
+<ul>
+<% for (const c of b.items || []) { %><li>
+<img src="<%= h.src(c.icon) %>" alt="">
+<p class="stat-num"><span class="count" data-count="<%= c.number %>"><%= c.number %></span><%= c.suffix %></p>
+<p class="stat-label"><%= c.label %></p>
+</li>
+<% } %></ul>
+</section>

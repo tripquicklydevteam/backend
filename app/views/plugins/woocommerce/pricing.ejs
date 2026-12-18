@@ -1,0 +1,50 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Package festival & offers' }]; const P = '/admin/plugins/woocommerce';
+   const money = (v) => wcMoney(Math.round(Number(v) * 100));
+   const fest = (r) => (r.mode === 'fixed' ? `${money(r.value)} / person` : `${r.mode.startsWith('increase') ? '+' : '−'}${r.mode.endsWith('percent') ? `${Number(r.value)}%` : money(r.value)}`);
+   const slotTxt = (s) => (s.mode === 'fixed' ? `${money(s.value)}` : s.mode === 'percent_off' ? `${Number(s.value)}% off` : `${money(s.value)} off`);
+   const qs = (o) => new URLSearchParams(Object.entries({ kind, type, ...o }).filter(([, v]) => v)).toString(); %>
+<%- include('../../partials/layout-start') %>
+<%- include('../../partials/wc-switch', { set: 'pricing' }) %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Packages</div><h1>Package festival prices & offers</h1><p>Change prices for festival and peak travel dates, and run sale offers with several sale prices on the same day at different times — for all packages, Group or Personal Packages, or chosen packages.</p></div>
+  <div class="actions"><% if (perms.pricing.create && !trash) { %><a class="btn btn-primary" href="<%= P %>/pricing/new?kind=<%= kind %>"><%- include('../../partials/icon', { name: 'plus' }) %> <%= kind === 'offer' ? 'New time offer' : 'New festival price' %></a><% } %></div>
+</div>
+<nav class="status-tabs">
+  <a class="<%= kind === 'festival' && !trash ? 'active' : '' %>" href="?<%= qs({ kind: 'festival', trash: '' }) %>">Festival & season prices <span class="count"><%= counts.festival %></span></a>
+  <a class="<%= kind === 'offer' && !trash ? 'active' : '' %>" href="?<%= qs({ kind: 'offer', trash: '' }) %>">Time offers (sale) <span class="count"><%= counts.offer %></span></a>
+  <% if (counts.trash || trash) { %><a class="<%= trash ? 'active' : '' %>" href="?<%= qs({ trash: '1' }) %>">Trash <span class="count"><%= counts.trash %></span></a><% } %>
+</nav>
+<section class="card">
+  <form class="toolbar" method="get"><input type="hidden" name="kind" value="<%= kind %>"><% if (trash) { %><input type="hidden" name="trash" value="1"><% } %>
+    <select class="select" name="type" data-autosubmit aria-label="Package type"><option value="">All packages</option><% types.forEach((t) => { %><option value="<%= t.uid %>" <%= type === t.uid ? 'selected' : '' %>><%= t.name %></option><% }) %></select>
+    <span class="subtle"><%= kind === 'festival' ? 'The price for those travel dates changes for everyone who books. Rules for all packages are always listed.' : 'The sale price applies to bookings made during the time slots (app time zone).' %></span></form>
+  <% if (!rules.length) { %><div class="empty"><div class="empty-icon"><%= kind === 'offer' ? '⏰' : '🪔' %></div><h3><%= trash ? 'The Trash is empty' : kind === 'offer' ? 'No time offers yet' : 'No festival prices yet' %></h3><p><%= kind === 'offer' ? 'e.g. “Flash sale”: 10:00–12:00 ₹2,000 off per person, 18:00–20:00 15% off.' : 'e.g. Diwali departures (29 Oct – 3 Nov) +20%, New Year trips ₹29,999 per person.' %></p></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Name</th><th>Packages</th><th><%= kind === 'offer' ? 'Sale days & time slots' : 'Travel dates' %></th><th>Price</th><th>Status</th><th></th></tr></thead>
+    <tbody><% rules.forEach((r) => { const st = status(r); const sc = scopeText(r); %>
+      <tr class="<%= r.active ? '' : 'hl-off' %>">
+        <td><a class="row-link" href="<%= P %>/pricing/<%= r.id %>"><%= r.name %></a><% if (r.badge) { %> <span class="badge"><%= r.badge %></span><% } %></td>
+        <td><% if (sc === 'All packages') { %><span class="hl-rule hl-rule-all">All packages</span><% } else { %><span class="subtle" title="<%= (r.packageKeys || []).map((k) => names.get(k) || k).join(', ') %>"><%= (r.packageKeys || []).length && r.packageKeys.length <= 2 ? r.packageKeys.map((k) => names.get(k) || k).join(', ') : sc %></span><% } %></td>
+        <% if (r.kind === 'festival') { %>
+          <td class="nowrap"><%= r.stayFrom %> → <%= r.stayTo %><% if ((r.weekdays || []).length) { %><div class="subtle"><%= r.weekdays.map((d) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]).join(', ') %></div><% } %><% if (r.priority) { %><div class="subtle">priority <%= r.priority %></div><% } %></td>
+          <td class="nowrap"><strong><%= fest(r) %></strong></td>
+        <% } else { %>
+          <td><span class="nowrap"><%= r.saleFrom === r.saleTo ? r.saleFrom : `${r.saleFrom} → ${r.saleTo}` %></span><% if (r.stayFrom || r.stayTo) { %><div class="subtle">travel <%= r.stayFrom || '…' %> → <%= r.stayTo || '…' %></div><% } %><% if (r.minPersons > 1) { %><div class="subtle">min <%= r.minPersons %> persons</div><% } %></td>
+          <td><div class="hl-slots-list"><% (r.slots || []).forEach((s, i) => { const n = sold.get(`${r.id}:${i}`) || 0; %><span class="hl-slot <%= st.key === 'live' && st.slot?.from === s.from ? 'is-live' : '' %>"><strong><%= s.from %>–<%= s.to %></strong> <%= slotTxt(s) %><%= s.maxPersons ? ` · ${n}/${s.maxPersons} persons` : n ? ` · ${n} sold` : '' %></span><% }) %></div></td>
+        <% } %>
+        <td><span class="hl-rule hl-rule-<%= trash ? 'off' : st.key %>"><%= trash ? 'In the Trash' : st.label %></span></td>
+        <td class="actions nowrap">
+          <% if (trash) { %>
+            <% if (perms.pricing.delete) { %><form method="post" action="<%= P %>/pricing/<%= r.id %>/restore" class="inline-form"><%- include('../../partials/csrf') %><button class="btn btn-sm" type="submit">Restore</button></form><% } %>
+          <% } else { %>
+            <% if (perms.pricing.update) { %><form method="post" action="<%= P %>/pricing/<%= r.id %>/toggle" class="inline-form"><%- include('../../partials/csrf') %><button class="btn btn-sm btn-ghost" type="submit"><%= r.active ? 'Switch off' : 'Switch on' %></button></form><% } %>
+            <% if (perms.pricing.create) { %><form method="post" action="<%= P %>/pricing/<%= r.id %>/duplicate" class="inline-form"><%- include('../../partials/csrf') %><button class="btn btn-sm btn-ghost" type="submit" title="Copy"><%- include('../../partials/icon', { name: 'copy' }) %></button></form><% } %>
+            <% if (perms.pricing.delete) { %><form method="post" action="<%= P %>/pricing/<%= r.id %>/trash" class="inline-form" data-confirm="Move “<%= r.name %>” to the Trash? Bookings already made keep their price."><%- include('../../partials/csrf') %><button class="btn btn-sm btn-danger-ghost" type="submit" aria-label="Move to Trash"><%- include('../../partials/icon', { name: 'trash' }) %></button></form><% } %>
+          <% } %>
+        </td>
+      </tr>
+    <% }) %></tbody>
+  </table></div>
+  <% } %>
+</section>
+<%- include('../../partials/layout-end') %>

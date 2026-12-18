@@ -1,0 +1,84 @@
+<% const editable = can('manage', 'api'); %>
+<%- include('../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">REST API</div><h1>API Tokens</h1><p>Scoped tokens for front-ends, mobile apps and integrations. Send as <code>Authorization: Bearer tq_…</code>.</p></div>
+</div>
+
+<% if (newToken) { %>
+<div class="alert alert-success">
+  <strong>Token “<%= newToken.record.name %>” is ready.</strong> Copy it now — for security it will never be shown again.
+  <div class="token-reveal" style="margin-top:10px"><code id="new-token"><%= newToken.token %></code><button class="btn btn-sm" type="button" data-copy-from="new-token"><%- include('../partials/icon', { name: 'copy' }) %> Copy</button></div>
+</div>
+<% } %>
+
+<div class="layout-split">
+  <section class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Name</th><th>Type</th><th>Token</th><th>Expires</th><th>Last used</th><th>Usage</th><th></th></tr></thead>
+        <tbody>
+          <% tokens.forEach((t) => { %>
+          <tr>
+            <td><strong><%= t.name %></strong> <% if (!t.isActive) { %><span class="badge badge-inactive">revoked</span><% } else if (t.isExpired) { %><span class="badge badge-warning">expired</span><% } %><div class="subtle"><%= t.description || '' %><%= t.ipAllowlist && t.ipAllowlist.length ? ` · IP: ${t.ipAllowlist.join(', ')}` : '' %></div></td>
+            <td><span class="badge <%= t.type === 'full-access' ? 'badge-danger' : t.type === 'custom' ? 'badge-info' : 'badge-success' %> plain"><%= t.type %></span></td>
+            <td><code><%= t.tokenPrefix %>…</code></td>
+            <td class="subtle"><%= t.expiresAt ? formatDate(t.expiresAt) : 'Never' %></td>
+            <td class="subtle"><%= formatDate(t.lastUsedAt) %></td>
+            <td><a href="/admin/api-tokens/<%= t.id %>/usage"><%= t.usageCount %> req</a></td>
+            <td class="actions">
+              <% if (editable) { %>
+              <form method="post" action="/admin/api-tokens/<%= t.id %>/toggle" class="inline-form"><%- include('../partials/csrf') %><input type="hidden" name="active" value="<%= t.isActive ? 'false' : 'true' %>"><button class="btn btn-sm btn-ghost" type="submit"><%= t.isActive ? 'Revoke' : 'Activate' %></button></form>
+              <form method="post" action="/admin/api-tokens/<%= t.id %>/regenerate" class="inline-form" data-confirm="Regenerate this token? The old value stops working immediately."><%- include('../partials/csrf') %><button class="btn btn-sm btn-ghost" type="submit">Regenerate</button></form>
+              <form method="post" action="/admin/api-tokens/<%= t.id %>/delete" class="inline-form" data-confirm="Delete this token and its usage logs?"><%- include('../partials/csrf') %><button class="btn btn-sm btn-danger-ghost" type="submit" aria-label="Delete"><%- include('../partials/icon', { name: 'trash' }) %></button></form>
+              <% } %>
+            </td>
+          </tr>
+          <% }) %>
+          <% if (!tokens.length) { %><tr><td colspan="7"><div class="empty"><div class="empty-icon">🔑</div><h3>No API tokens yet</h3><p>Create a token to let your front-end read content.</p></div></td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <aside>
+    <% if (editable) { %>
+    <form class="card" method="post" action="/admin/api-tokens" id="token-form">
+      <%- include('../partials/csrf') %>
+      <div class="card-head"><h3>Create token</h3></div>
+      <div class="card-body">
+        <div class="field"><label for="t-name">Name</label><input class="input" id="t-name" name="name" required placeholder="Website front-end"></div>
+        <div class="field"><label for="t-desc">Description</label><input class="input" id="t-desc" name="description"></div>
+        <div class="field"><label for="t-type">Access</label>
+          <select class="select" id="t-type" name="type" data-token-type>
+            <option value="read-only">Read-only (published content)</option>
+            <option value="full-access">Full access (all content operations)</option>
+            <option value="custom">Custom scoped</option>
+          </select>
+        </div>
+        <div class="field" data-custom-perms hidden>
+          <label>Permissions</label>
+          <div class="table-wrap" style="border:1px solid var(--border);border-radius:8px">
+            <table class="table matrix">
+              <thead><tr><th>Type</th><% actions.forEach((a) => { %><th class="act" style="width:auto;padding:6px"><%= a[0].toUpperCase() %></th><% }) %></tr></thead>
+              <tbody>
+                <% types.forEach((t) => { %>
+                <tr><td style="padding:6px 10px"><%= t.displayName %></td><% actions.forEach((a) => { %><td class="act" style="padding:6px"><input type="checkbox" name="permissions[<%= t.uid %>][<%= a %>]" title="<%= a %>"></td><% }) %></tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+          <span class="hint">C·R·U·D·P = create, read, update, delete, publish</span>
+        </div>
+        <div class="field"><label for="t-dur">Expires</label>
+          <select class="select" id="t-dur" name="duration">
+            <option value="7">In 7 days</option><option value="30" selected>In 30 days</option><option value="90">In 90 days</option><option value="365">In 1 year</option><option value="unlimited">Never</option>
+          </select>
+        </div>
+        <div class="field"><label for="t-ip">IP allowlist</label><textarea class="textarea" id="t-ip" name="ipAllowlist" rows="2" placeholder="203.0.113.10, 10.0.0.0/8"></textarea><span class="hint">Leave empty to allow any IP. Supports IPv4 CIDR ranges.</span></div>
+        <button class="btn btn-primary btn-block" type="submit">Generate token</button>
+      </div>
+    </form>
+    <% } %>
+  </aside>
+</div>
+<%- include('../partials/layout-end') %>

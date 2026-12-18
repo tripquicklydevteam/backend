@@ -1,0 +1,12 @@
+<section class="card">
+  <% const HV = locals.hUid === 'homestay-villa'; %>
+  <div class="card-head"><h3><%= HV ? 'Homestay & villa bookings' : 'Hotel bookings' %></h3><span class="subtle"><%= hBookings.length %></span></div>
+  <% if (!hBookings.length) { %><div class="card-body"><p class="subtle"><%= HV ? 'No homestay or villa stays yet.' : 'No hotel stays yet.' %></p></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Booking</th><th><%= HV ? 'Property' : 'Hotel' %></th><th>Stay</th><th>Status</th><th style="text-align:right">Total</th></tr></thead>
+    <tbody><% hBookings.forEach((b) => { %>
+      <tr><td><a class="row-link" href="/admin/plugins/hotel/bookings/<%= b.id %>"><%= b.number %></a></td><td class="subtle"><%= b.hotelName %></td><td class="subtle nowrap"><%= b.checkIn %> → <%= b.checkOut %></td><td><span class="hl-status hl-status-<%= b.status %>"><%= BOOKING_STATUSES[b.status] %></span></td><td style="text-align:right" class="nowrap"><%= hMoney(Math.round(Number(b.total) * 100), b.currency) %></td></tr>
+    <% }) %></tbody>
+  </table></div>
+  <% } %>
+</section>

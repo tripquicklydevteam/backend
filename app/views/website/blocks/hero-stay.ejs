@@ -1,0 +1,32 @@
+<section class="menu-container">
+<%- include('../partials/hero-top') %>
+<header class="home-header">
+<%- include('../partials/main-nav') %>
+<div class="sub-nav">
+<div class="sub-nav-box hotel-search-box">
+<h1 class="hotel-search-title"><%= b.title %></h1>
+<form class="home-search hotel-form" action="<%= h.url(b.results_url || '/hotel-list') %>" method="get">
+<div class="search-fields">
+<%- include('../partials/city-field', { f: { p: 'h-', key: 'city', name: 'city', label: 'City or Location', question: 'Which city or area?', placeholder: b.placeholder || 'City, area or hotel', listTitle: 'Popular Destinations', place: b.city, area: b.area, places: b.places } }) %>
+<%- include('../partials/date-field', { f: { id: 'h-checkin', name: 'checkin', label: 'Check-in Date', offset: 7 } }) %>
+<%- include('../partials/date-field', { f: { id: 'h-checkout', name: 'checkout', label: 'Check-out Date', offset: 9, after: 'h-checkin', gap: 1 } }) %>
+<div class="search-field room-field">
+<button type="button" class="search-drop-btn" aria-expanded="false" aria-controls="h-room-dropdown">
+<small>Room</small>
+<strong class="room-total">1 Room</strong>
+<span class="search-sub"><%= b.room_note || 'Deluxe / Family' %></span>
+</button>
+<input type="hidden" name="rooms" value="1" class="room-count">
+<div id="h-room-dropdown" class="search-dropdown-content guest-dropdown">
+<%- include('../partials/count-row', { r: { type: 'rooms', min: 1, max: 10, label: 'Rooms', hint: 'Up to 10 per booking', one: 'a room', value: 1 } }) %>
+<button type="button" class="guest-done">Done</button>
+</div>
+</div>
+<%- include('../partials/guest-field', { p: 'h-', maxAdults: 30 }) %>
+</div>
+<button type="submit" class="search-btn"><span>Search</span></button>
+</form>
+</div>
+</div>
+</header>
+</section>

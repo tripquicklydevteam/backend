@@ -1,0 +1,217 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Orders', url: '/admin/plugins/woocommerce/orders' }, { label: `#${order.number}` }];
+   const m = (v) => wcMoney(toMinor(v), order.currency); const b = order.billing || {}; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles">
+    <div class="eyebrow">Order</div>
+    <h1>#<%= order.number %> <span class="wc-status wc-status-<%= order.status %>"><%= ORDER_STATUSES[order.status] %></span></h1>
+    <p>Placed <%= formatDate(order.createdAt) %><%= order.createdVia === 'admin' ? ' · created manually' : order.createdVia === 'store-api' ? ' · online' : '' %> · <%= order.paymentMethodTitle || 'No payment method' %><%= order.transactionId ? ` · Transaction ${order.transactionId}` : '' %><%= order.paidAt ? ` · Paid ${formatDate(order.paidAt)}` : '' %></p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="/admin/plugins/woocommerce/orders">← All orders</a>
+    <% if (invoice && invoice.can) { %><a class="btn" href="/admin/plugins/woocommerce/orders/<%= order.id %>/invoice" title="<%= invoice.number ? `Invoice ${invoice.number}` : 'The invoice number is given on the first download' %>"><%- include('../../partials/icon', { name: 'download' }) %> Invoice (PDF)</a><% } %>
+    <% if (!order.deletedAt && perms.orders.delete) { %><form method="post" action="/admin/plugins/woocommerce/orders/<%= order.id %>/trash" class="inline-form" data-confirm="Move order #<%= order.number %> to the Trash? It leaves the order list and reports; you can restore it later."><%- include('../../partials/csrf') %><button class="btn btn-danger-ghost" type="submit"><%- include('../../partials/icon', { name: 'trash' }) %> Move to Trash</button></form><% } %>
+  </div>
+</div>
+<% if (order.deletedAt) { %>
+<div class="alert alert-warning" style="display:flex;align-items:center;gap:12px;justify-content:space-between">
+  <span>This order is in the <strong>Trash</strong> (since <%= formatDate(order.deletedAt) %>). It is hidden from the order list and reports.</span>
+  <% if (perms.orders.delete) { %><form method="post" action="/admin/plugins/woocommerce/orders/<%= order.id %>/restore" class="inline-form"><%- include('../../partials/csrf') %><button class="btn btn-sm" type="submit">Restore order</button></form><% } %>
+</div>
+<% } %>
+<div class="layout-split">
+  <div class="editor-main">
+    <section class="card">
+      <div class="card-head"><h3>Packages</h3></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Package</th><th>Travel date</th><th style="text-align:right">Price</th><th style="text-align:center">Travellers</th><th style="text-align:right">Total</th></tr></thead>
+          <tbody>
+            <% items.forEach((it) => { %>
+              <tr>
+                <td><a class="row-link" href="/admin/content/<%= it.contentTypeUid %>/<%= it.entryId %>"><%= it.name %></a><% if (it.sku) { %><div class="subtle">SKU <%= it.sku %></div><% } %></td>
+                <td><%= it.travelDate || '—' %></td>
+                <%# Each price also as "Price ₹x + GST ₹y". %>
+                <% const _tcs = toMinor(it.meta?.tcs || 0); const _bt = toMinor(it.total) - toMinor(it.tax) - _tcs; const _us = splitPrice(toMinor(it.unitPrice), rateOf(_bt, toMinor(it.tax)), order.pricesIncludeTax); %>
+                <td style="text-align:right" class="nowrap"><%= wcMoney(_us.total, order.currency) %><% if (_us.tax) { %><small class="price-split">Price <%= wcMoney(_us.price, order.currency) %> + <%= taxLabel %> <%= wcMoney(_us.tax, order.currency) %></small><% } %></td>
+                <td style="text-align:center"><%= it.quantity %></td>
+                <td style="text-align:right" class="nowrap"><%= m(it.total) %><% if (toMinor(it.tax)) { %><small class="price-split">Price <%= wcMoney(_bt, order.currency) %> + <%= taxLabel %> <%= m(it.tax) %><%= _tcs ? ` + ${tcsLabel} ${wcMoney(_tcs, order.currency)}` : '' %></small><% } %><% if (Number(it.discount)) { %><div class="subtle">−<%= m(it.discount) %> coupon</div><% } %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <div class="card-body wc-totals">
+        <dl class="kv">
+          <%# Subtotal − Discount + GST + TCS = Total: with prices that include GST, subtotal and discount are shown before GST. %>
+          <% const _cl = order.couponLines || []; const _cn = splitShown(_cl.map((c) => toMinor(c.discount)), shown.discountInclTax, shown.discount); %>
+          <dt>Subtotal<%= shown.taxIncluded ? ` (before ${taxLabel})` : '' %></dt><dd><%= wcMoney(shown.subtotal, order.currency) %></dd>
+          <% _cl.forEach((c, i) => { %><dt><%= c.type === 'manual' ? 'Discount' : 'Coupon' %> <% if (c.type !== 'manual') { %><code><%= c.code %></code><% } %><%= shown.taxIncluded ? ` (before ${taxLabel})` : '' %></dt><dd>−<%= wcMoney(_cn[i], order.currency) %></dd><% }) %>
+          <% if (!_cl.length && shown.discount) { %><dt>Discount</dt><dd>−<%= wcMoney(shown.discount, order.currency) %></dd><% } %>
+          <dt><%= taxLabel %></dt><dd><%= m(order.taxTotal) %></dd>
+          <% if (Number(order.tcsTotal)) { %><dt><%= tcsLabel %> (international)</dt><dd><%= m(order.tcsTotal) %></dd><% } %>
+          <dt><strong>Order total</strong></dt><dd><strong><%= m(order.total) %></strong></dd>
+          <% if (payState) { %><dt>Paid</dt><dd><%= wcMoney(payState.paid, order.currency) %></dd><dt>Balance</dt><dd><strong><%= wcMoney(payState.balance, order.currency) %></strong></dd><% } %>
+          <% if (Number(order.refundedTotal)) { %><dt class="wc-refunded">Refunded</dt><dd class="wc-refunded">−<%= m(order.refundedTotal) %></dd><dt>Net payment</dt><dd><%= wcMoney(toMinor(order.total) - toMinor(order.refundedTotal), order.currency) %></dd><% } %>
+        </dl>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h3>Customer</h3><span class="subtle"><% if (customer && perms.customers.read) { %><a href="/admin/plugins/woocommerce/customers/<%= customer.id %>">Customer profile</a> · <% } %><%= history %> order<%= history === 1 ? '' : 's' %> from this customer</span></div>
+      <div class="card-body grid-2">
+        <div>
+          <strong><%= order.customerName %></strong><br>
+          <% if (order.customerPhone) { %><a href="tel:<%= order.customerPhone.replace(/\s/g, '') %>"><%= order.customerPhone %></a><br><% } %>
+          <% const wa = b.whatsappSame === false ? b.whatsapp : order.customerPhone; if (wa) { %><a href="https://wa.me/<%= wa.replace(/\D/g, '') %>" target="_blank" rel="noopener">WhatsApp <%= b.whatsappSame === false ? wa : '' %></a><br><% } %>
+          <% if (order.customerEmail) { %><a href="mailto:<%= order.customerEmail %>"><%= order.customerEmail %></a><br><% } %>
+          <span class="subtle"><%= [b.address1, b.address2, b.city, b.state, b.postcode, b.country].filter(Boolean).join(', ') %></span>
+        </div>
+        <div>
+          <% if ((order.travellers || []).length) { %>
+            <strong>Travellers</strong>
+            <ol class="wc-travellers"><% order.travellers.forEach((t) => { %><li><%= t.name %><%= t.age !== null && t.age !== undefined ? `, ${t.age}` : '' %><%= t.gender ? `, ${t.gender}` : '' %></li><% }) %></ol>
+          <% } %>
+          <% if (order.customerNote) { %><strong>Customer note</strong><p class="wc-note"><%= order.customerNote %></p><% } %>
+        </div>
+      </div>
+    </section>
+
+    <% if (canManage) { const tr = (order.travellers || []); %>
+    <details class="card wc-edit">
+      <summary class="card-head"><h3>Edit order details</h3><span class="subtle">customer, address, travellers, note</span></summary>
+      <form class="card-body" method="post" action="/admin/plugins/woocommerce/orders/<%= order.id %>/details" autocomplete="off">
+        <%- include('../../partials/csrf') %>
+        <div class="grid-2">
+          <div class="field"><label>First name *</label><input class="input" name="billing[firstName]" value="<%= b.firstName || '' %>" required maxlength="100"></div>
+          <div class="field"><label>Last name</label><input class="input" name="billing[lastName]" value="<%= b.lastName || '' %>" maxlength="100"></div>
+        </div>
+        <%- include('../../partials/contact-fields', { n: { email: 'billing[email]', phone: 'billing[phone]', whatsappSame: 'billing[whatsappSame]', whatsapp: 'billing[whatsapp]' }, v: { email: order.customerEmail, phone: order.customerPhone, whatsappSame: b.whatsappSame, whatsapp: b.whatsapp }, e: {} }) %>
+        <div class="grid-2">
+          <div class="field"><label>Address</label><input class="input" name="billing[address1]" value="<%= b.address1 || '' %>"></div>
+          <div class="field"><label>Address line 2</label><input class="input" name="billing[address2]" value="<%= b.address2 || '' %>"></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>City</label><input class="input" name="billing[city]" value="<%= b.city || '' %>"></div>
+          <div class="field"><label>State</label><input class="input" name="billing[state]" value="<%= b.state || '' %>"></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>PIN code</label><input class="input" name="billing[postcode]" value="<%= b.postcode || '' %>"></div>
+          <div class="field"><label>Country (2 letters)</label><input class="input" name="billing[country]" value="<%= b.country || 'IN' %>" maxlength="2"></div>
+        </div>
+        <div class="field"><label>Payment reference / transaction ID</label><input class="input" name="transactionId" value="<%= order.transactionId || '' %>" maxlength="120"></div>
+        <div class="field"><label>Travellers <span class="subtle">(one per line: name, age)</span></label><textarea class="textarea" name="travellersText" rows="3" placeholder="Asha Rao, 34"><%= tr.map((t) => `${t.name}${t.age !== null && t.age !== undefined ? `, ${t.age}` : ''}`).join('\n') %></textarea></div>
+        <div class="field"><label>Customer note</label><textarea class="textarea" name="customerNote" rows="2"><%= order.customerNote || '' %></textarea></div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Save order details</button></div>
+      </form>
+    </details>
+    <% } %>
+
+    <% if (payState) { const ST = { paid: ['Paid', 'wc-status-processing'], part: ['Part paid', 'wc-status-partially-paid'], overdue: ['Pending', 'wc-status-payment-overdue'], due: ['Due today', 'wc-status-on-hold'], upcoming: ['Upcoming', 'wc-status-pending'] }; %>
+    <section class="card" id="payments">
+      <div class="card-head"><div><h3>Payments</h3><div class="sub"><%= order.paymentPlan === 'installments' ? 'Installment plan — online (Razorpay) or cash deposit at the office. Missed amounts are added to the next request.' : 'Paid in one payment.' %><% if (order.travelDate) { %> Travel date: <%= order.travelDate %>.<% } %></div></div>
+        <% if (!moneyHidden) { %><span class="subtle"><%= wcMoney(payState.paid, order.currency) %> of <%= wcMoney(payState.total, order.currency) %> paid</span><% } %></div>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Installment</th><th>Due date</th><th style="text-align:right">Amount</th><th style="text-align:right">Paid</th><th>Status</th></tr></thead>
+        <tbody><% payState.entries.forEach((x) => { %>
+          <tr><td><%= x.label %></td><td style="white-space:nowrap"><%= x.dueDate %></td><td style="text-align:right;white-space:nowrap"><%= wcMoney(toMinor(x.amount), order.currency) %></td><td style="text-align:right;white-space:nowrap"><%= wcMoney(toMinor(x.paid), order.currency) %></td><td><span class="wc-status <%= ST[x.state][1] %>"><%= ST[x.state][0] %></span></td></tr>
+        <% }) %></tbody>
+      </table></div>
+      <% if (payments.length) { %>
+      <div class="card-body"><h4 style="margin:0 0 6px">Received</h4>
+        <ul class="feed"><% payments.filter((p) => p.status === 'paid' || p.kind === 'link').forEach((p) => { %><li><span><%= p.status === 'paid' ? '' : '⏳ ' %><%= wcMoney(toMinor(p.amount), order.currency) %> · <%= PAYMENT_MODES[p.method] || p.method %><span class="subtle"><%= p.transactionId ? ` · ${p.transactionId}` : '' %><%= p.receiptNo ? ` · receipt ${p.receiptNo}` : '' %><%= p.status !== 'paid' ? ' · payment link sent' : '' %><%= p.note ? ` · ${p.note}` : '' %></span><% if (p.linkUrl && p.status !== 'paid') { %> <a href="<%= p.linkUrl %>" target="_blank" rel="noopener">link</a><% } %></span><span class="when"><%= formatDate(p.paidAt || p.createdAt) %></span></li><% }) %></ul>
+      </div>
+      <% } %>
+      <% if (canManage && perms.orders.payment && !moneyHidden && payState.balance > 0 && ['pending', 'on-hold', 'partially-paid', 'payment-overdue'].includes(order.status)) { const dueNow = Math.min(payState.dueNow || (payState.next ? toMinor(payState.next.open) : payState.balance), payState.balance); %>
+      <div class="card-body" style="border-top:1px solid var(--border)">
+        <form method="post" action="/admin/plugins/woocommerce/orders/<%= order.id %>/payments" class="form-grid" data-confirm="Record this payment on order #<%= order.number %>?">
+          <%- include('../../partials/csrf') %>
+          <label class="field"><span class="label">Amount received</span><input class="input" type="number" name="amount" min="0.01" step="0.01" max="<%= fromMinor(payState.balance) %>" value="<%= fromMinor(dueNow) %>" required><span class="hint"><%= payState.overdue ? `${wcMoney(payState.overdue, order.currency)} pending + current installment` : 'Next installment' %> · balance <%= wcMoney(payState.balance, order.currency) %><%= walletBalance ? ` · wallet ${wcMoney(walletBalance, order.currency)}` : '' %></span></label>
+          <label class="field"><span class="label">Paid by</span><select class="select" name="method"><% Object.entries(PAYMENT_MODES).forEach(([k, l]) => { %><option value="<%= k %>" <%= k === 'cash' ? 'selected' : '' %>><%= l %></option><% }) %></select></label>
+          <label class="field"><span class="label">Receipt no. / Razorpay payment id</span><input class="input" name="receiptNo" maxlength="60" placeholder="Office receipt number"><input class="input" name="transactionId" maxlength="120" placeholder="pay_… (online payments)" style="margin-top:6px"></label>
+          <label class="field"><span class="label">Note</span><input class="input" name="note" maxlength="300" placeholder="Optional"></label>
+          <div class="form-actions" style="grid-column:1/-1"><button class="btn btn-success" type="submit">Record payment</button></div>
+        </form>
+        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+          <form method="post" action="/admin/plugins/woocommerce/orders/<%= order.id %>/payment-request" class="inline-form"><%- include('../../partials/csrf') %><button class="btn btn-sm btn-ghost" type="submit"><%= payOnline ? 'Send payment link now' : 'Email payment reminder now' %></button></form>
+          <% const phone = String(order.customerPhone || '').replace(/[^\d]/g, ''); if (phone && !contactHidden) { %><a class="btn btn-sm btn-ghost" target="_blank" rel="noopener" href="https://wa.me/<%= phone.length === 10 ? `91${phone}` : phone %>?text=<%= encodeURIComponent(`Hi ${order.customerName || ''}, a payment of ${wcMoney(dueNow, order.currency)} is due for your booking ${order.number}${order.travelDate ? ` (travel ${order.travelDate})` : ''}. ${(payments.find((p) => p.linkUrl && p.status !== 'paid') || {}).linkUrl || 'You can pay online or in cash at our office.'}`) %>">WhatsApp reminder</a><% } %>
+        </div>
+        <p class="hint" style="margin-top:8px">Payment requests also go out automatically before each date and while a payment is pending (Settings → Payment plan).</p>
+      </div>
+      <% } %>
+    </section>
+    <% } %>
+
+    <% if ((order.refunds || []).length) { %>
+    <section class="card">
+      <div class="card-head"><h3>Refunds</h3></div>
+      <ul class="feed"><% order.refunds.forEach((r) => { %><li><span>−<%= wcMoney(toMinor(r.amount), order.currency) %> <span class="subtle"><%= r.reason || '' %><%= r.gatewayRefundId ? ` · Razorpay ${r.gatewayRefundId}` : ' · manual' %></span></span><span class="when"><%= formatDate(r.at) %></span></li><% }) %></ul>
+    </section>
+    <% } %>
+  </div>
+
+  <aside>
+    <% if (canManage) { %>
+    <section class="card">
+      <div class="card-head"><h3>Order actions</h3></div>
+      <div class="card-body stack" style="gap:12px">
+        <form method="post" action="/admin/plugins/woocommerce/orders/<%= order.id %>/status" class="stack" style="gap:8px">
+          <%- include('../../partials/csrf') %>
+          <label class="label" for="wc-status">Status</label>
+          <select class="select" id="wc-status" name="status"><% Object.entries(ORDER_STATUSES).filter(([k]) => order.status === k || (k === 'cancelled' ? perms.orders.cancel : k === 'refunded' ? perms.orders.refund : true)).forEach(([k, l]) => { %><option value="<%= k %>" <%= order.status === k ? 'selected' : '' %>><%= l %></option><% }) %></select>
+          <input class="input" name="note" placeholder="Note for the change (optional)" maxlength="500">
+          <button class="btn btn-primary btn-block" type="submit">Update status</button>
+          <span class="hint">Processing and Completed email the customer.</span>
+        </form>
+        <% if (!payState && ['pending', 'on-hold', 'failed'].includes(order.status) && perms.orders.payment && !moneyHidden) { %>
+        <form method="post" action="/admin/plugins/woocommerce/orders/<%= order.id %>/paid" class="stack" style="gap:8px" data-confirm="Mark order #<%= order.number %> as paid?">
+          <%- include('../../partials/csrf') %>
+          <input class="input" name="transactionId" placeholder="Payment reference / UTR (optional)" maxlength="120">
+          <button class="btn btn-success btn-block" type="submit">✓ Mark as paid</button>
+        </form>
+        <% } %>
+      </div>
+    </section>
+    <% if (refundable > 0 && ['processing', 'completed', 'on-hold', 'partially-paid', 'payment-overdue', 'cancelled'].includes(order.status) && perms.orders.refund && !moneyHidden) { %>
+    <section class="card">
+      <div class="card-head"><h3>Refund</h3><span class="subtle">up to <%= wcMoney(refundable, order.currency) %></span></div>
+      <form class="card-body stack" style="gap:8px" method="post" action="/admin/plugins/woocommerce/orders/<%= order.id %>/refund" data-confirm="Refund this amount? This is recorded on the order.">
+        <%- include('../../partials/csrf') %>
+        <input class="input" type="number" name="amount" min="0.01" step="0.01" max="<%= fromMinor(refundable) %>" placeholder="Amount (<%= order.currency %>)" required>
+        <input class="input" name="reason" placeholder="Reason (optional)" maxlength="500">
+        <label class="check"><input type="checkbox" name="toWallet" checked> To the customer's <%= locals.walletName || 'TripQuickly Wallet' %></label>
+        <% if ((order.paymentMethod === 'razorpay' && order.transactionId) || payments.some((p) => p.method === 'razorpay' && p.status === 'paid')) { %><label class="check"><input type="checkbox" name="viaGateway"> Refund via Razorpay instead (untick the wallet)</label><% } %>
+        <button class="btn btn-danger-ghost btn-block" type="submit">Refund</button>
+      </form>
+    </section>
+    <% } %>
+    <% if (cancelPreview.canCancel && perms.orders.cancel && canManage) { const cp = cancelPreview; %>
+    <section class="card" id="cancel">
+      <div class="card-head"><div><h3>Cancel booking</h3><div class="sub"><%= cp.policyText %></div></div></div>
+      <form class="card-body stack" style="gap:8px" method="post" action="/admin/plugins/woocommerce/orders/<%= order.id %>/cancel" data-confirm="Cancel order #<%= order.number %>? Seats are released and the refund goes to the customer's wallet.">
+        <%- include('../../partials/csrf') %>
+        <p style="margin:0"><%= cp.days === null ? 'No travel date' : `${cp.days} day${cp.days === 1 ? '' : 's'} before travel` %> → <strong><%= cp.percent %>% charge</strong><% if (!moneyHidden) { %> on <%= wcMoney(cp.paid, order.currency) %> paid = <%= wcMoney(cp.charge, order.currency) %>; <strong><%= wcMoney(cp.refund, order.currency) %></strong> to the wallet<% } %>.</p>
+        <label class="field"><span class="label">Charge % (leave empty for the policy)</span><input class="input" type="number" name="percent" min="0" max="100" step="0.01" placeholder="<%= cp.percent %>"></label>
+        <input class="input" name="reason" placeholder="Reason (e.g. customer request)" maxlength="300">
+        <button class="btn btn-danger btn-block" type="submit">Cancel booking</button>
+      </form>
+    </section>
+    <% } %>
+    <% } %>
+    <section class="card">
+      <div class="card-head"><h3>Order notes</h3></div>
+      <% if (canManage) { %>
+      <form class="card-body stack" style="gap:8px" method="post" action="/admin/plugins/woocommerce/orders/<%= order.id %>/note">
+        <%- include('../../partials/csrf') %>
+        <textarea class="textarea" name="note" rows="2" placeholder="Add a note…" required maxlength="5000"></textarea>
+        <div class="row" style="gap:8px"><select class="select" name="type" style="flex:1"><option value="private">Private note</option><option value="customer">Note to customer (emailed)</option></select><button class="btn" type="submit">Add</button></div>
+      </form>
+      <% } %>
+      <ul class="feed wc-notes">
+        <% notes.forEach((n) => { %><li class="<%= n.isCustomerNote ? 'is-customer' : '' %>"><span style="min-width:0"><%= n.note %><div class="subtle"><%= n.author || 'System' %><%= n.isCustomerNote ? ' · to customer' : '' %></div></span><span class="when"><%= formatDate(n.createdAt) %></span></li><% }) %>
+        <% if (!notes.length) { %><li class="muted">No notes yet.</li><% } %>
+      </ul>
+    </section>
+  </aside>
+</div>
+<%- include('../../partials/layout-end') %>

@@ -1,0 +1,18 @@
+<%# Frame of a page around its blocks. blocks = [{ name, data }], assets: see pageAssets() in app/plugins/website/blocks.js %>
+<% const one = (x) => include(`blocks/${x.name}`, { b: x.data }); %>
+<% if (assets.hero) { %>
+<%- one(blocks[0]) %>
+<% if (blocks.length > 1) { %><main>
+<% for (const x of blocks.slice(1)) { %><%- one(x) %>
+<% } %></main><% } %>
+<% } else { %>
+<%- include('partials/header') %>
+<% if (assets.account) { %><div class="account-wrap">
+<%- include('partials/account-side') %>
+<main class="account-main">
+<% for (const x of blocks) { %><%- one(x) %>
+<% } %></main>
+</div><% } else { %><% for (const x of blocks) { %><%- one(x) %>
+<% } %><% } %>
+<% } %>
+<%- include('partials/footer') %>

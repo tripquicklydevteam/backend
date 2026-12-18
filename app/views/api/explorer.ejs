@@ -1,0 +1,92 @@
+<%- include('../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles">
+    <div class="eyebrow">REST API</div>
+    <h1>API Explorer</h1>
+    <p>Send a request to this server’s REST API and read the live response. Tokens, passwords and secrets in answers are hidden.</p>
+  </div>
+</div>
+
+<div class="apx" data-api-explorer>
+  <section class="card apx-request">
+    <div class="card-head"><h3>Request</h3></div>
+    <div class="card-body">
+      <div class="field">
+        <label for="apx-endpoint">Endpoint</label>
+        <input class="input" id="apx-filter" type="search" placeholder="Filter endpoints… (e.g. cart, hotels, login)" autocomplete="off">
+        <select class="select" id="apx-endpoint" size="8" aria-label="Endpoints"></select>
+        <span class="hint">Or type any address under <code>/api</code> below.</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="apx-version">API version</label>
+          <select class="select" id="apx-version"></select>
+        </div>
+        <div class="field">
+          <label for="apx-auth">Send as</label>
+          <select class="select" id="apx-auth"></select>
+        </div>
+      </div>
+
+      <div class="field" id="apx-token-field" hidden>
+        <label for="apx-token">Bearer token</label>
+        <input class="input" id="apx-token" type="password" autocomplete="off" placeholder="Customer access token, user JWT or tq_… API token">
+        <span class="hint">Used for this request only; it is not saved.</span>
+      </div>
+
+      <div class="field">
+        <label for="apx-path">Address</label>
+        <div class="apx-line">
+          <select class="select apx-method" id="apx-method" aria-label="HTTP method"></select>
+          <input class="input apx-path" id="apx-path" spellcheck="false" autocomplete="off" placeholder="/api/v1/store/packages?page=1">
+        </div>
+        <span class="hint" id="apx-path-hint"></span>
+        <datalist id="apx-content"></datalist>
+      </div>
+
+      <details class="apx-more">
+        <summary>Extra headers</summary>
+        <div class="grid-2" style="margin-top:10px">
+          <div class="field"><label for="apx-cart">Cart-Token</label><input class="input" id="apx-cart" autocomplete="off" spellcheck="false"></div>
+          <div class="field"><label for="apx-idem">Idempotency-Key</label><input class="input" id="apx-idem" autocomplete="off" spellcheck="false"></div>
+        </div>
+      </details>
+
+      <div class="field" id="apx-body-field" hidden>
+        <label for="apx-body">JSON body</label>
+        <textarea class="textarea apx-code" id="apx-body" rows="10" spellcheck="false" placeholder='{ "data": { } }'></textarea>
+        <span class="field-error" id="apx-body-error" hidden></span>
+      </div>
+
+      <% if (!explorer.canExecute) { %>
+      <p class="hint">Your role may send GET requests only. A Super Admin can allow POST / PUT / PATCH / DELETE in Roles &amp; Permissions → API Explorer.</p>
+      <% } %>
+      <button class="btn btn-primary btn-block" type="button" id="apx-send">Send request <kbd class="apx-kbd">Ctrl ↵</kbd></button>
+    </div>
+  </section>
+
+  <section class="card apx-response">
+    <div class="card-head apx-response-head">
+      <h3>Response</h3>
+      <div class="apx-meta" id="apx-meta"></div>
+    </div>
+    <div class="apx-toolbar" id="apx-toolbar" hidden>
+      <div class="apx-seg" role="group" aria-label="View">
+        <button type="button" class="btn btn-sm" data-view="tree" aria-pressed="true">Tree</button>
+        <button type="button" class="btn btn-sm" data-view="raw" aria-pressed="false">Raw</button>
+        <button type="button" class="btn btn-sm" data-view="headers" aria-pressed="false">Headers</button>
+      </div>
+      <span class="apx-spacer"></span>
+      <button type="button" class="btn btn-sm btn-ghost" id="apx-expand">Expand all</button>
+      <button type="button" class="btn btn-sm btn-ghost" id="apx-collapse">Collapse all</button>
+      <button type="button" class="btn btn-sm" id="apx-copy"><%- include('../partials/icon', { name: 'copy' }) %> Copy JSON</button>
+    </div>
+    <div class="apx-out" id="apx-out" aria-live="polite">
+      <div class="empty"><div class="empty-icon">🔌</div><h3>No request sent yet</h3><p>Choose an endpoint and press <strong>Send request</strong>.</p></div>
+    </div>
+  </section>
+</div>
+
+<script type="application/json" id="api-explorer-data"><%- json(explorer) %></script>
+<%- include('../partials/layout-end') %>

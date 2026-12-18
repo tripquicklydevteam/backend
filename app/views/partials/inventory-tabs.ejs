@@ -1,0 +1,21 @@
+<%#
+  Tabs of the Inventory pages. kind: 'packages' | 'hotels' | 'homestays'; active: tab key.
+  Packages: Travel dates · Allotments · Waitlist · Ledger. Hotels / Homestays & Villas: Overview · Calendar · Allotments · Waitlist · Ledger.
+%>
+<% const W = '/admin/plugins/woocommerce/inventory'; const H = '/admin/plugins/hotel/calendar';
+   const UID = { hotels: 'hotel-property', homestays: 'homestay-villa' };
+   const stay = (a) => [['overview', 'Overview', `${H}?type=${UID[a]}&tab=overview`], ['calendar', 'Calendar', `${H}?type=${UID[a]}`], ['allotments', 'Allotments', `${W}/allotments?for=${a}`], ['waitlist', 'Waitlist', `${W}/waitlist?for=${a}`], ['ledger', 'Ledger', `${W}/ledger?for=${a}`]];
+   const tabs = kind === 'packages'
+     ? [['dates', 'Travel dates', W], ['allotments', 'Allotments', `${W}/allotments?for=packages`], ['waitlist', 'Waitlist', `${W}/waitlist?for=packages`], ['ledger', 'Ledger', `${W}/ledger?for=packages`]]
+     : stay(kind);
+   const areas = [
+     ['packages', 'Packages', 'package', W, can('read', 'wc-inventory')],
+     ['hotels', 'Hotels', 'hotel', `${H}?type=hotel-property&tab=overview`, can('read', 'hotel-availability')],
+     ['homestays', 'Homestays & Villas', 'home', `${H}?type=homestay-villa&tab=overview`, can('read', 'hotel-availability')],
+   ].filter((a) => a[4]); %>
+<div class="inv-nav">
+  <% if (areas.length > 1) { %><nav class="wc-switch" aria-label="Packages, hotels or homestays">
+    <% areas.forEach(([k, l, ic, url]) => { %><a href="<%= kind === k ? '#' : url %>" class="<%= kind === k ? 'active' : '' %>"><%- include('icon', { name: ic }) %> <%= l %></a><% }) %>
+  </nav><% } %>
+  <nav class="status-tabs inv-tabs"><% tabs.forEach(([k, l, u]) => { %><a href="<%= u %>" class="<%= active === k ? 'active' : '' %>"><%= l %></a><% }) %></nav>
+</div>

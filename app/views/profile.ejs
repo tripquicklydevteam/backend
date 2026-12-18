@@ -1,0 +1,65 @@
+<% const prefMode = (user.preferences && user.preferences.themeMode) || ''; %>
+<%- include('partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Account</div><h1>My profile</h1><p><%= user.email %> · <%= user.role.name %></p></div></div>
+<div class="layout-split">
+  <div class="stack">
+    <form class="card" method="post" action="/admin/profile">
+      <%- include('partials/csrf') %>
+      <div class="card-head"><h2>Personal details</h2></div>
+      <div class="card-body">
+        <div class="grid-2">
+          <div class="field"><label for="firstname">First name</label><input class="input" id="firstname" name="firstname" value="<%= user.firstname || '' %>"></div>
+          <div class="field"><label for="lastname">Last name</label><input class="input" id="lastname" name="lastname" value="<%= user.lastname || '' %>"></div>
+          <div class="field"><label for="username">Username</label><input class="input" id="username" name="username" value="<%= user.username || '' %>"></div>
+          <div class="field"><label for="themeMode">Interface theme</label>
+            <select class="select" id="themeMode" name="themeMode">
+              <option value="" <%= !prefMode ? 'selected' : '' %>>Use workspace default</option>
+              <option value="light" <%= prefMode === 'light' ? 'selected' : '' %>>Light</option>
+              <option value="dark" <%= prefMode === 'dark' ? 'selected' : '' %>>Dark</option>
+              <option value="system" <%= prefMode === 'system' ? 'selected' : '' %>>System</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Save profile</button></div>
+      </div>
+    </form>
+
+    <form class="card" method="post" action="/admin/profile/password">
+      <%- include('partials/csrf') %>
+      <div class="card-head"><div><h2>Change password</h2><div class="sub">Changing your password signs you out of every other session.</div></div></div>
+      <div class="card-body">
+        <%- include('partials/errors') %>
+        <div class="field" style="max-width:420px"><label for="currentPassword">Current password</label><div class="pw-input"><input class="input" type="password" id="currentPassword" name="currentPassword" autocomplete="current-password" required><button type="button" class="pw-toggle" data-pw-toggle aria-label="Show password" aria-pressed="false"><span class="pw-show">Show</span><span class="pw-hide">Hide</span></button></div></div>
+        <div class="grid-2 pw-grid">
+          <%- include('partials/password-fields', { ruleList: locals.ruleList || [], rules: locals.rules || {}, label: 'New password', email: user.email }) %>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Update password</button></div>
+      </div>
+    </form>
+  </div>
+  <aside>
+    <section class="card">
+      <div class="card-head"><h3>Profile photo</h3></div>
+      <div class="card-body avatar-editor">
+        <%- include('partials/avatar', { u: user, size: 96, cls: 'avatar-xl' }) %>
+        <% if (true) { %>
+        <div class="stack" style="gap:8px;flex:1">
+          <label class="btn btn-primary btn-sm" style="width:fit-content">
+            <%- include('partials/icon', { name: 'upload' }) %> <%= user.avatarId ? 'Change photo' : 'Upload photo' %>
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden data-avatar-upload="/admin/profile/avatar">
+          </label>
+          <% if (user.avatarId) { %>
+          <form method="post" action="/admin/profile/avatar/delete" class="inline-form" data-confirm="Remove this profile photo?">
+            <%- include('partials/csrf') %><button class="btn btn-sm btn-danger-ghost" type="submit"><%- include('partials/icon', { name: 'trash' }) %> Remove</button>
+          </form>
+          <% } %>
+          <span class="hint">JPG, PNG, WebP, GIF or AVIF · max 5 MB · square images look best.</span>
+        </div>
+        <% } %>
+      </div>
+    </section>
+    <% sections.forEach((s) => { %><%- include(s.partial, s.data) %><% }) %>
+  </aside>
+</div>
+<script src="/js/password-ui.js" defer></script>
+<%- include('partials/layout-end') %>

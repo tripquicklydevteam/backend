@@ -1,0 +1,35 @@
+<% const P = '/admin/plugins/hotel'; locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Hotels & rooms', url: `${P}/hotels` }, { label: 'Room options' }];
+   locals.pageScripts = ['/js/hotel-admin.js']; const canEdit = hp.properties.update; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Hotels &amp; rooms</div><h1>Room options</h1><p>The choices on every room type and rate plan. Edit a name, add new ones, or clear a name to remove it. Rooms that already use a removed option keep it.</p></div>
+  <div class="actions"><a class="btn btn-ghost" href="<%= P %>/hotels">← Hotels &amp; rooms</a></div>
+</div>
+<% if (Object.keys(errors).length) { %><div class="alert alert-error">Please fix the highlighted lists.</div><% } %>
+<form method="post" action="<%= P %>/room-options" class="hl-opts" autocomplete="off"><%- include('../../partials/csrf') %>
+  <fieldset class="hl-fieldset" <%= canEdit ? '' : 'disabled' %>>
+  <% Object.entries(lists).forEach(([name, d]) => { const cur = values[name] || {}; %>
+  <section class="card" id="opt-<%= name %>">
+    <div class="card-head"><div><h3><%= d.label %></h3><div class="sub"><%= d.hint %></div></div><span class="subtle"><%= Object.keys(cur).length %> options</span></div>
+    <div class="card-body">
+      <div class="hl-opt-list" data-opt-list="<%= name %>">
+        <% Object.entries(cur).forEach(([k, l]) => { const n = (usage[name] || {})[k] || 0; %>
+        <div class="hl-opt-row">
+          <input class="input" name="opt[<%= name %>][<%= k %>]" value="<%= l %>" maxlength="80" aria-label="<%= d.label %>: <%= k %>">
+          <span class="subtle hl-opt-use" title="Used by <%= n %> <%= name === 'mealPlans' ? 'rate plan' : 'room type' %><%= n === 1 ? '' : 's' %>"><%= n ? `${n} in use` : '' %></span>
+          <button class="btn btn-sm btn-ghost" type="button" data-opt-clear aria-label="Remove <%= l %>">✕</button>
+        </div>
+        <% }) %>
+      </div>
+      <div class="hl-opt-add">
+        <input class="input" data-opt-new placeholder="New <%= d.label.toLowerCase().replace(/s$/, '').replace(/ie$/, 'y') %> name" maxlength="80">
+        <button class="btn btn-sm" type="button" data-opt-add="<%= name %>"><%- include('../../partials/icon', { name: 'plus' }) %> Add</button>
+      </div>
+      <% if (errors[name]) { %><span class="field-error"><%= errors[name] %></span><% } %>
+    </div>
+  </section>
+  <% }) %>
+  <% if (canEdit) { %><div class="hl-save"><button class="btn btn-primary" type="submit">Save room options</button></div><% } %>
+  </fieldset>
+</form>
+<%- include('../../partials/layout-end') %>

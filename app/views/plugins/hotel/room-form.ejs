@@ -1,0 +1,13 @@
+<% const P = '/admin/plugins/hotel'; const toEditor = locals.back === 'editor' && locals.editorUrl;
+   locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Hotels & rooms', url: `${P}/hotels` }, { label: hotel.name, url: toEditor ? `${editorUrl}#rooms` : `${P}/hotels/${hotel.id}` }, { label: room ? room.name : 'New room type' }];
+   locals.pageScripts = ['/js/media-picker.js', '/js/hotel-admin.js']; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow"><%= hotel.name %></div><h1><%= room ? room.name : 'New room type' %></h1><p><%= room ? `${room.totalRooms} rooms · ${plans.length} rate plan${plans.length === 1 ? '' : 's'}` : 'e.g. Deluxe Room, Super Deluxe Valley View, Family Suite.' %></p></div>
+  <div class="actions"><a class="btn btn-ghost" href="<%= toEditor ? `${editorUrl}#rooms` : `${P}/hotels/${hotel.id}#rooms` %>">← <%= hotel.name %></a></div>
+</div>
+<div style="max-width:1000px">
+<%- include('_room-editor', { back: locals.back || '' }) %>
+</div>
+<%- include('../../partials/media-picker') %>
+<%- include('../../partials/layout-end') %>

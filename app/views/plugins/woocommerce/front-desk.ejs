@@ -1,0 +1,145 @@
+<%
+  locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Package front desk' }];
+  const W = '/admin/plugins/woocommerce';
+  const dd = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const wd = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });
+  const longDay = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const m = (minor) => wcMoney(minor, wcCurrency);
+  const p = fd.payment;
+  const depToday = fd.departuresToday.reduce((n, g) => n + g.travellers, 0);
+  const next7 = fd.perDay.slice(0, 7).reduce((n, x) => n + x.total, 0);
+  const overdueMoney = fd.buckets[0].overdue;
+  const weekMoney = fd.buckets[1].upcoming;
+%>
+<%- include('../../partials/layout-start') %>
+<%- include('../../partials/wc-switch', { set: 'frontdesk' }) %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Packages</div><h1>Front desk</h1><p><%= longDay(fd.today) %> · today’s departures, the next two weeks of trips, seats and payments to collect.</p></div>
+  <div class="actions">
+    <% if (types.length > 1) { %><form method="get" class="inline-form"><select class="select" name="type" data-autosubmit aria-label="Package type"><option value="">All package types</option><% types.forEach((x) => { %><option value="<%= x.uid %>" <%= type === x.uid ? 'selected' : '' %>><%= x.name %></option><% }) %></select></form><% } %>
+    <% if (perms.inventory?.read) { %><a class="btn btn-ghost" href="<%= W %>/inventory"><%- include('../../partials/icon', { name: 'layers' }) %> Inventory</a><% } %>
+    <% if (perms.orders?.create) { %><a class="btn btn-primary" href="<%= W %>/orders/new"><%- include('../../partials/icon', { name: 'plus' }) %> New order</a><% } %>
+  </div>
+</div>
+
+<div class="viz-stats">
+  <%- viz.stat({ label: 'Departing today', value: String(depToday), sub: `traveller${depToday === 1 ? '' : 's'} · ${fd.departuresToday.length} package${fd.departuresToday.length === 1 ? '' : 's'}`, href: '#today', spark: fd.perDay.slice(0, 12).map((x) => x.total) }) %>
+  <%- viz.stat({ label: 'Travelling · next 7 days', value: String(next7), sub: `${fd.travellers30} in the next 30 days` }) %>
+  <%- viz.stat({ label: 'Upcoming orders', value: String(fd.upcomingOrders), sub: `${p.paid} paid in full`, href: `${W}/orders` }) %>
+  <%- viz.stat({ label: 'Overdue payments', value: moneyHidden ? '••••' : m(overdueMoney), sub: `${p.overdue} order${p.overdue === 1 ? '' : 's'}`, href: '#follow-ups', state: overdueMoney > 0 ? 'bad' : '' }) %>
+  <%- viz.stat({ label: 'Due this week', value: moneyHidden ? '••••' : m(weekMoney), sub: 'installments falling due', href: '#follow-ups', state: weekMoney > 0 ? 'warn' : '' }) %>
+  <%- viz.stat({ label: 'Waiting for the team', value: String(fd.waiting.length), sub: 'pending / on hold', href: '#waiting', state: fd.waiting.length ? 'warn' : '' }) %>
+</div>
+
+<div class="fd-grid">
+  <section class="card fd-two-thirds"><div class="card-body">
+    <%- viz.columns({ title: `Travellers per day · next ${fd.days} days`, sub: 'Split by orders paid in full and orders with a balance to collect — click a day to see its orders', categoryName: 'Travel date', stacked: true,
+      categories: fd.perDay.map((x, i) => (i === 0 ? 'Today' : `${wd(x.date).slice(0, 2)} ${x.date.slice(8)}`)), fmt: (v) => `${v} traveller${v === 1 ? '' : 's'}`, tick: (v) => String(v), integer: true,
+      series: [{ name: 'Paid in full', slot: 1, values: fd.perDay.map((x) => x.paid) }, { name: 'Balance due', slot: 2, values: fd.perDay.map((x) => x.due) }],
+      tipTitle: (i) => `${wd(fd.perDay[i].date)} ${dd(fd.perDay[i].date)}`, extra: (i) => `${fd.perDay[i].orders} order${fd.perDay[i].orders === 1 ? '' : 's'}`,
+      href: (i) => `${W}/orders?travel=${fd.perDay[i].date}`,
+      highlight: fd.perDay.reduce((mx, d, i, a) => (d.total > a[mx].total ? i : mx), 0), valueLabel: (i) => `${fd.perDay[i].total} peak` }) %>
+  </div></section>
+  <section class="card fd-third"><div class="card-body">
+    <%- viz.donut({ title: 'Upcoming orders by payment', sub: 'Orders travelling in the next 30 days', valueName: 'Orders', centerLabel: 'orders', parts: [
+      { label: 'Paid in full', value: p.paid, status: 'good' },
+      { label: 'Part paid', value: p.part, slot: 1, href: `${W}/orders?status=partially-paid` },
+      { label: 'Not paid yet', value: p.unpaid, status: 'warn', href: `${W}/orders?status=pending` },
+      { label: 'Overdue', value: p.overdue, status: 'bad', href: `${W}/orders?status=payment-overdue` },
+    ] }) %>
+  </div></section>
+
+  <section class="card"><div class="card-body">
+    <% if (moneyHidden) { %><figure class="viz"><figcaption><strong>Payments to collect</strong><span>Amounts are hidden for your role.</span></figcaption></figure>
+    <% } else { %>
+    <%- viz.columns({ title: 'Payments to collect · next 4 weeks', sub: `Overdue ${m(overdueMoney)} · upcoming ${m(fd.buckets.slice(1).reduce((t, b) => t + b.upcoming, 0))}`, categoryName: 'When', stacked: true,
+      categories: fd.buckets.map((b) => b.label), fmt: (v) => m(v), tick: (v) => viz.compact(v / 100, { currency: '₹' }),
+      series: [{ name: 'Overdue', status: 'bad', values: fd.buckets.map((b) => b.overdue) }, { name: 'Falling due', slot: 1, values: fd.buckets.map((b) => b.upcoming) }],
+      labelAll: true, valueLabel: (i) => viz.compact((fd.buckets[i].overdue + fd.buckets[i].upcoming) / 100, { currency: '₹' }) }) %>
+    <% } %>
+  </div></section>
+  <section class="card"><div class="card-body">
+    <% if (moneyHidden) { %><figure class="viz"><figcaption><strong>Booked vs collected</strong><span>Amounts are hidden for your role.</span></figcaption></figure>
+    <% } else { %>
+    <%- viz.lines({ title: 'Booked vs collected · last 30 days', sub: `Booked ${m(fd.money.reduce((t, x) => t + x.booked, 0))} · collected ${m(fd.money.reduce((t, x) => t + x.collected, 0))}`, categoryName: 'Day',
+      categories: fd.money.map((x) => dd(x.date)), fmt: (v) => m(v), tick: (v) => viz.compact(v / 100, { currency: '₹' }),
+      series: [{ name: 'Booked', slot: 1, values: fd.money.map((x) => x.booked) }, { name: 'Collected', slot: 3, values: fd.money.map((x) => x.collected) }] }) %>
+    <% } %>
+  </div></section>
+
+  <section class="card"><div class="card-body">
+    <%- viz.hbars({ title: 'Busiest packages · next 30 days', sub: 'Travellers', valueName: 'Travellers', fmt: (v) => `${v} traveller${v === 1 ? '' : 's'}`, rows: fd.topPackages }) %>
+  </div></section>
+  <section class="card"><div class="card-head"><div><h3>Seats on fixed departures</h3><div class="sub">Next 30 days · booked and blocked seats against the seat limit</div></div><% if (perms.inventory?.read) { %><a class="btn btn-sm btn-ghost" href="<%= W %>/inventory">All dates</a><% } %></div>
+    <% if (!fd.seats.length) { %><div class="card-body"><p class="subtle">No departures with a seat limit in the next 30 days.</p></div><% } else { %>
+    <div class="table-wrap"><table class="table table-compact">
+      <thead><tr><th>Departure</th><th>Seats</th><th style="text-align:right">Left</th></tr></thead>
+      <tbody><% fd.seats.forEach((r) => { %>
+        <tr>
+          <td><% if (perms.inventory?.read) { %><a href="<%= W %>/inventory/<%= r.uid %>/<%= r.id %>/<%= r.date %>"><%= r.name %></a><% } else { %><%= r.name %><% } %><div class="subtle"><%= wd(r.date) %> <%= dd(r.date) %></div></td>
+          <td class="nowrap"><%- viz.meter({ value: r.booked, max: r.capacity }) %> <span class="subtle"><%= r.booked %> / <%= r.capacity %></span></td>
+          <td style="text-align:right" class="nowrap"><% if (r.status === 'sold-out' || r.status === 'overbooked') { %><span class="wc-status wc-status-cancelled"><%= r.status === 'overbooked' ? 'Overbooked' : 'Sold out' %></span><% } else { %><strong><%= r.available %></strong><% } %></td>
+        </tr>
+      <% }) %></tbody>
+    </table></div>
+    <% } %>
+  </section>
+</div>
+
+<div class="stack" style="gap:var(--s4)">
+  <section class="card" id="today">
+    <div class="card-head"><h3>Departing today</h3><span class="subtle"><%= depToday %> traveller<%= depToday === 1 ? '' : 's' %></span></div>
+    <% if (!fd.departuresToday.length) { %><div class="card-body"><p class="subtle">No trips start today.</p></div><% } else { %>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Package</th><th>Order</th><th>Lead traveller</th><th>Status</th><th style="text-align:right">Balance</th></tr></thead>
+      <tbody><% fd.departuresToday.forEach((g) => { g.orders.forEach((o, k) => { const bal = Math.max(0, toMinor(o.total) - toMinor(o.amountPaid || 0)); %>
+        <tr>
+          <td><% if (!k) { %><strong><%= g.name %></strong><div class="subtle"><%= g.travellers %> traveller<%= g.travellers === 1 ? '' : 's' %></div><% } %></td>
+          <td><a class="row-link" href="<%= W %>/orders/<%= o.id %>"><%= o.number || `#${o.id}` %></a></td>
+          <td><%= o.customerName || '—' %><div class="subtle"><%= wcContact(o.customerPhone || o.customerEmail || '') %></div></td>
+          <td><span class="wc-status wc-status-<%= o.status %>"><%= ORDER_STATUSES[o.status] || o.status %></span></td>
+          <td style="text-align:right" class="nowrap <%= bal > 0 ? 'hl-due' : '' %>"><%= bal > 0 ? m(bal) : 'Paid' %></td>
+        </tr>
+      <% }) }) %></tbody>
+    </table></div>
+    <% } %>
+  </section>
+
+  <section class="card" id="follow-ups">
+    <div class="card-head"><div><h3>Payment follow-ups</h3><div class="sub">Overdue, or an installment due within 7 days</div></div><span class="subtle"><%= fd.followUpCount %></span></div>
+    <% if (!fd.followUps.length) { %><div class="card-body"><p class="subtle">Nothing to chase.</p></div><% } else { %>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Order</th><th>Customer</th><th>Travel</th><th style="text-align:right">Overdue</th><th style="text-align:right">Due ≤ 7 days</th><th>Next due</th></tr></thead>
+      <tbody><% fd.followUps.forEach((f) => { const o = f.order; %>
+        <tr>
+          <td><a class="row-link" href="<%= W %>/orders/<%= o.id %>"><%= o.number || `#${o.id}` %></a><div><span class="wc-status wc-status-<%= o.status %>"><%= ORDER_STATUSES[o.status] || o.status %></span></div></td>
+          <td><%= o.customerName || '—' %><div class="subtle"><%= wcContact(o.customerPhone || o.customerEmail || '') %></div></td>
+          <td class="nowrap subtle"><%= o.travelDate ? `${wd(o.travelDate)} ${dd(o.travelDate)}` : '—' %></td>
+          <td style="text-align:right" class="nowrap <%= f.overdue ? 'hl-due' : 'subtle' %>"><%= f.overdue ? m(f.overdue) : '—' %></td>
+          <td style="text-align:right" class="nowrap"><%= f.soon ? m(f.soon) : '—' %></td>
+          <td class="nowrap subtle"><%= f.next ? `${f.next.label || 'Installment'} · ${dd(f.next.dueDate)}` : '—' %></td>
+        </tr>
+      <% }) %></tbody>
+    </table></div>
+    <% } %>
+  </section>
+
+  <section class="card" id="waiting">
+    <div class="card-head"><h3>Waiting for the team</h3><span class="subtle"><%= fd.waiting.length %></span></div>
+    <% if (!fd.waiting.length) { %><div class="card-body"><p class="subtle">No pending or on-hold orders.</p></div><% } else { %>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Order</th><th>Customer</th><th>Status</th><th>Travel</th><th style="text-align:right">Total</th></tr></thead>
+      <tbody><% fd.waiting.forEach((o) => { %>
+        <tr>
+          <td><a class="row-link" href="<%= W %>/orders/<%= o.id %>"><%= o.number || `#${o.id}` %></a><div class="subtle"><%= formatDate(o.createdAt) %></div></td>
+          <td><%= o.customerName || '—' %><div class="subtle"><%= wcContact(o.customerPhone || o.customerEmail || '') %></div></td>
+          <td><span class="wc-status wc-status-<%= o.status %>"><%= ORDER_STATUSES[o.status] || o.status %></span></td>
+          <td class="nowrap subtle"><%= o.travelDate ? `${wd(o.travelDate)} ${dd(o.travelDate)}` : '—' %></td>
+          <td style="text-align:right" class="nowrap"><%= m(toMinor(o.total)) %></td>
+        </tr>
+      <% }) %></tbody>
+    </table></div>
+    <% } %>
+  </section>
+</div>
+<%- include('../../partials/layout-end') %>

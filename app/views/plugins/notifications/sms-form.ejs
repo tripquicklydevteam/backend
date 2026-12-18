@@ -1,0 +1,32 @@
+<% const NB = '/admin/plugins/notifications'; locals.crumbs = [{ label: 'Email & SMS', url: NB }, { label: 'SMS templates', url: `${NB}/sms` }, { label: t ? t.name : 'New' }]; const f = form || {}; const e = errors || {}; const err = (k) => e[k] ? `<span class="field-error">${e[k]}</span>` : ''; const ck = (v) => (v === true || v === 'on' ? 'checked' : ''); const vars = (f.variables && f.variables.length ? f.variables : []).concat([{ name: '', value: '' }, { name: '', value: '' }]); %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">SMS template (MSG91)</div><h1><%= t ? t.name : 'New SMS template' %></h1><p><%= usedBy.length ? `Used by: ${usedBy.map((r) => r.name).join(', ')}` : 'Not used by a rule yet.' %></p></div></div>
+<div class="grid-2" style="gap:var(--s4);align-items:start;grid-template-columns:minmax(0,3fr) minmax(0,2fr)">
+  <div class="stack" style="gap:var(--s4)">
+    <form method="post" action="<%= t ? `${NB}/sms/${t.id}` : `${NB}/sms` %>" class="card"><%- include('../../partials/csrf') %><input type="hidden" name="previewEvent" value="<%= event %>">
+      <div class="card-body stack" style="gap:10px">
+        <% if (Object.keys(e).length) { %><div class="alert alert-error"><%= Object.values(e)[0] %></div><% } %>
+        <div class="alert">In India every SMS must use a DLT-approved template. Create it in MSG91 (with its sender ID and variables), then copy the <strong>template ID</strong> and the approved text here.</div>
+        <div class="grid-2"><label class="field"><span class="label">Name</span><input class="input" name="name" required maxlength="150" value="<%= f.name || '' %>"><%- err('name') %></label>
+          <label class="field"><span class="label">Key</span><input class="input mono" name="key" maxlength="80" value="<%= f.key || '' %>"><%- err('key') %></label>
+          <label class="field"><span class="label">MSG91 template ID</span><input class="input mono" name="templateId" maxlength="64" value="<%= f.templateId || '' %>" placeholder="64f1c2…"><%- err('templateId') %></label>
+          <label class="field"><span class="label">Sender ID (optional)</span><input class="input mono" name="senderId" maxlength="6" value="<%= f.senderId || '' %>" placeholder="default: <%= ns.msg91.senderId || 'not set' %>"><%- err('senderId') %></label></div>
+        <label class="field"><span class="label">Approved text (for preview and the log; mark variables as ##var1##)</span><textarea class="input" name="body" rows="3" maxlength="2000"><%= f.body || '' %></textarea></label>
+        <div class="field"><span class="label">Variables sent to MSG91 (each up to 30 characters)</span><%- err('variables') %>
+          <table class="table table-compact"><thead><tr><th style="width:30%">MSG91 name</th><th>Value</th></tr></thead><tbody>
+            <% vars.forEach((v, i) => { %><tr><td><input class="input mono" name="variables[<%= i %>][name]" maxlength="31" value="<%= v.name || '' %>" placeholder="var<%= i + 1 %>"><%- err(`variables.${i}.name`) %></td><td><input class="input mono" name="variables[<%= i %>][value]" maxlength="300" value="<%= v.value || '' %>" placeholder="{{order.number}}"></td></tr><% }) %>
+          </tbody></table></div>
+        <label class="switch"><input type="checkbox" name="enabled" <%= ck(f.enabled) %>><span class="track"></span> Template on</label>
+        <% if (np.update) { %><div><button class="btn btn-primary" type="submit">Save template</button></div><% } %>
+      </div>
+    </form>
+    <% if (t) { %>
+    <section class="card"><div class="card-head"><div><h3>Preview</h3><div class="sub">With example data for “<%= EVENTS[event]?.label %>”<% if (preview.missing.length) { %> · <span class="hl-due">empty: <%= preview.missing.join(', ') %></span><% } %></div></div></div>
+      <div class="card-body"><div class="nt-sms"><%= preview.text || '(add the approved text to see the message)' %></div>
+        <table class="table table-compact" style="margin-top:10px"><tbody><% Object.entries(preview.vars).forEach(([k, v]) => { %><tr><td class="mono"><%= k %></td><td><%= v %></td><td class="subtle"><%= String(v).length %>/30</td></tr><% }) %></tbody></table></div>
+      <% if (np.update) { %><form method="post" action="<%= NB %>/sms/<%= t.id %>/test" class="card-body row" style="gap:8px;border-top:1px solid var(--border)"><%- include('../../partials/csrf') %><input type="hidden" name="event" value="<%= event %>"><input class="input" name="to" required placeholder="98765 43210" style="max-width:220px"><button class="btn" type="submit">Send test SMS</button><span class="subtle"><%= ns.smsMode === 'live' ? 'Sends a real SMS.' : 'Test mode: logged only.' %></span></form><% } %>
+    </section><% } %>
+  </div>
+  <%- include('_vars') %>
+</div>
+<%- include('../../partials/layout-end') %>

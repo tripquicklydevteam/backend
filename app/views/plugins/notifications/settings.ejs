@@ -1,0 +1,36 @@
+<% const NB = '/admin/plugins/notifications'; locals.crumbs = [{ label: 'Email & SMS', url: NB }, { label: 'Settings & shield' }]; const e = errors || {}; const err = (k) => e[k] ? `<span class="field-error">${e[k]}</span>` : ''; const ck = (v) => (v === true || v === 'on' ? 'checked' : ''); const dis = np.super ? '' : 'disabled'; const lines = (a) => [].concat(a || []).join('\n'); %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head"><div class="titles"><div class="eyebrow">Notifications</div><h1>Settings &amp; shield</h1><p><%= np.super ? 'Only Super Admins can change these.' : 'Only Super Admins can change these — you can view them.' %> Environment: <strong><%= envLabel %></strong><%= isProd ? '' : ' — real SMS go only to the test numbers' %>.</p></div></div>
+<%- include('_tabs', { tab: 'settings' }) %>
+<form method="post" action="<%= NB %>/settings" class="stack" style="gap:var(--s4)" autocomplete="off"><%- include('../../partials/csrf') %>
+  <% if (Object.keys(e).length) { %><div class="alert alert-error"><%= Object.values(e)[0] %></div><% } %>
+  <section class="card"><div class="card-head"><div><h2>Switches</h2><div class="sub">Master switch first; then each channel. Rules are switched on in the Rules list.</div></div></div><div class="card-body grid-3">
+    <label class="switch"><input type="checkbox" name="enabled" <%= ck(s.enabled) %> <%= dis %>><span class="track"></span> <strong>Notifications on</strong></label>
+    <label class="switch"><input type="checkbox" name="email" <%= ck(s.email) %> <%= dis %>><span class="track"></span> Email<%= mailReady ? '' : ' (SMTP not set — printed in the server log)' %></label>
+    <label class="switch"><input type="checkbox" name="sms" <%= ck(s.sms) %> <%= dis %>><span class="track"></span> SMS (MSG91)</label>
+    <label class="field"><span class="label">SMS sending</span><select class="select" name="smsMode" <%= dis %>><option value="test" <%= s.smsMode !== 'live' ? 'selected' : '' %>>Test — write to the log only</option><option value="live" <%= s.smsMode === 'live' ? 'selected' : '' %>>Live — send through MSG91</option></select></label>
+  </div></section>
+  <section class="card"><div class="card-head"><div><h2>MSG91</h2><div class="sub">From MSG91 → API → Auth key. The key is stored encrypted and never shown again.</div></div></div><div class="card-body grid-3">
+    <label class="field"><span class="label">Auth key</span><input class="input mono" type="password" name="msg91[authKey]" maxlength="64" placeholder="<%= s.msg91.hasKey ? 'saved — leave empty to keep' : 'paste the key' %>" <%= dis %> autocomplete="new-password"><%- err('msg91.authKey') %><% if (s.msg91.hasKey && np.super) { %><label class="check" style="margin-top:6px"><input type="checkbox" name="removeKey"> Remove the saved key</label><% } %></label>
+    <label class="field"><span class="label">Default sender ID (DLT, 6 letters)</span><input class="input mono" name="msg91[senderId]" maxlength="6" value="<%= s.msg91.senderId || '' %>" placeholder="TRIPQK" <%= dis %>><%- err('msg91.senderId') %></label>
+    <label class="field"><span class="label">Country code</span><input class="input mono" name="msg91[country]" maxlength="4" value="<%= s.msg91.country || '91' %>" <%= dis %>></label>
+  </div></section>
+  <section class="card"><div class="card-head"><div><h2>Shield</h2><div class="sub">Stops wrong, repeated or too many messages. Stopped messages are kept in the log with the reason.</div></div></div><div class="card-body grid-3">
+    <label class="field"><span class="label">SMS per day (all)</span><input class="input" type="number" min="0" name="limits[smsPerDay]" value="<%= s.limits.smsPerDay %>" <%= dis %>><span class="hint">Protects your MSG91 balance. 0 = no SMS.</span><%- err('limits.smsPerDay') %></label>
+    <label class="field"><span class="label">SMS per number per day</span><input class="input" type="number" min="1" name="limits[smsPerRecipientDay]" value="<%= s.limits.smsPerRecipientDay %>" <%= dis %>><%- err('limits.smsPerRecipientDay') %></label>
+    <label class="field"><span class="label">Emails per address per hour</span><input class="input" type="number" min="1" name="limits[emailPerRecipientHour]" value="<%= s.limits.emailPerRecipientHour %>" <%= dis %>><%- err('limits.emailPerRecipientHour') %></label>
+    <label class="field"><span class="label">Same message to the same person — not again within (minutes)</span><input class="input" type="number" min="0" name="limits[dedupeMinutes]" value="<%= s.limits.dedupeMinutes %>" <%= dis %>><%- err('limits.dedupeMinutes') %></label>
+    <div class="field"><label class="switch"><input type="checkbox" name="quiet[enabled]" <%= ck(s.quiet.enabled) %> <%= dis %>><span class="track"></span> Quiet hours for SMS (they wait until the end)</label>
+      <span class="row" style="gap:6px"><input class="input" type="time" name="quiet[from]" value="<%= s.quiet.from %>" <%= dis %>> to <input class="input" type="time" name="quiet[to]" value="<%= s.quiet.to %>" <%= dis %>></span><%- err('quiet.from') %><%- err('quiet.to') %></div>
+    <label class="switch"><input type="checkbox" name="allowInternational" <%= ck(s.allowInternational) %> <%= dis %>><span class="track"></span> Allow SMS to numbers outside the country code</label>
+    <label class="field"><span class="label">Test numbers (one per line)</span><textarea class="input mono" name="testNumbers" rows="3" <%= dis %>><%= lines(s.testNumbers) %></textarea><span class="hint">Outside Production only these get real SMS; others are logged as test.</span><%- err('testNumbers') %></label>
+  </div></section>
+  <section class="card"><div class="card-head"><div><h2>Team contacts &amp; email look</h2></div></div><div class="card-body grid-3">
+    <label class="field"><span class="label">Team emails (one per line)</span><textarea class="input" name="teamEmails" rows="3" <%= dis %>><%= lines(s.teamEmails) %></textarea><%- err('teamEmails') %></label>
+    <label class="field"><span class="label">Team mobile numbers</span><textarea class="input mono" name="teamPhones" rows="3" <%= dis %>><%= lines(s.teamPhones) %></textarea><%- err('teamPhones') %></label>
+    <div class="stack" style="gap:8px"><label class="field"><span class="label">Email header colour</span><input class="input" type="color" name="layout[color]" value="<%= s.layout.color %>" <%= dis %>><%- err('layout.color') %></label>
+      <label class="field"><span class="label">Email footer</span><textarea class="input" name="layout[footer]" rows="2" maxlength="500" <%= dis %>><%= s.layout.footer %></textarea></label></div>
+  </div></section>
+  <% if (np.super) { %><div><button class="btn btn-primary" type="submit">Save settings</button></div><% } %>
+</form>
+<%- include('../../partials/layout-end') %>

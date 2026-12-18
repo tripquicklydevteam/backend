@@ -1,0 +1,127 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Customers', url: `/admin/plugins/woocommerce/customers${locals.bookFirst ? `?for=${{ package: 'packages', hotel: 'hotels', homestay: 'homestays' }[bookFirst]}` : ''}` }, { label: customer.email || customer.phone }];
+   const b = customer.billing || {}; const name = [customer.firstName, customer.lastName].filter(Boolean).join(' '); %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Customer</div><h1><%= name || customer.email || customer.phone %></h1><p><%= [customer.phone, customer.email].filter(Boolean).join(' · ') %> · since <%= formatDate(customer.createdAt) %></p></div>
+  <div class="actions">
+    <% if (!customer.deletedAt) { %>
+      <% if ((locals.pkgChoices || []).length) { %><a class="btn btn-primary" href="/admin/plugins/woocommerce/orders/new?customer=<%= customer.id %>"><%- include('../../partials/icon', { name: 'plus' }) %> New order</a><% } %>
+      <% if (perms.customers.update) { %><a class="btn" href="/admin/plugins/woocommerce/customers/<%= customer.id %>/edit"><%- include('../../partials/icon', { name: 'edit' }) %> Edit</a><% } %>
+      <% if (perms.customers.delete) { %><form method="post" action="/admin/plugins/woocommerce/customers/<%= customer.id %>/trash" class="inline-form" data-confirm="Move this customer to the Trash? Their orders are kept."><%- include('../../partials/csrf') %><button class="btn btn-danger-ghost" type="submit"><%- include('../../partials/icon', { name: 'trash' }) %> Move to Trash</button></form><% } %>
+    <% } %>
+  </div>
+</div>
+<% if (customer.deletedAt) { %>
+<div class="alert alert-warning" style="display:flex;align-items:center;gap:12px;justify-content:space-between">
+  <span>This customer is in the <strong>Trash</strong> (since <%= formatDate(customer.deletedAt) %>).</span>
+  <% if (perms.customers.delete) { %><form method="post" action="/admin/plugins/woocommerce/customers/<%= customer.id %>/restore" class="inline-form"><%- include('../../partials/csrf') %><button class="btn btn-sm" type="submit">Restore customer</button></form><% } %>
+</div>
+<% } %>
+<div class="layout-split">
+  <div class="editor-main">
+    <% if ((locals.pkgChoices || []).length || (locals.bookables || []).length) { %>
+    <section class="card wc-book" data-wc-book>
+      <div class="card-head"><div><h3>Book for this customer</h3><div class="sub">Names show the Regular price (packages per person, hotels per night). The booking charges the running sale, else the regular price, plus <%= locals.taxLabel || 'tax' %>.</div></div></div>
+      <div class="card-body">
+        <% const bookKeys = [...(pkgChoices.length ? ['package'] : []), ...bookables.map((x) => x.key)]; const bookOn = bookKeys.includes(locals.bookFirst) ? bookFirst : bookKeys[0]; %>
+        <div class="wc-tabs" role="tablist">
+          <% if (pkgChoices.length) { %><button type="button" class="wc-tab <%= bookOn === 'package' ? 'is-active' : '' %>" data-book-tab="package">Package</button><% } %>
+          <% bookables.forEach((bk) => { %><button type="button" class="wc-tab <%= bookOn === bk.key ? 'is-active' : '' %>" data-book-tab="<%= bk.key %>"><%= bk.title %></button><% }) %>
+        </div>
+        <% if (pkgChoices.length) { %>
+        <form method="get" action="/admin/plugins/woocommerce/orders/new" class="wc-book-form" data-book-pane="package" <%= bookOn !== 'package' ? 'hidden' : '' %>>
+          <input type="hidden" name="customer" value="<%= customer.id %>">
+          <script type="application/json" data-book-choices><%- JSON.stringify(pkgChoices.map((c) => ({ key: `${c.uid}:${c.id}`, fixed: c.fixed, dates: c.dates, minPersons: c.minPersons, maxPersons: c.maxPersons }))).replace(/</g, '\\u003c') %></script>
+          <label class="field"><span class="label">Package</span>
+            <select class="select" name="package" required data-book-pkg><option value="">Choose a package…</option>
+              <% [...new Set(pkgChoices.map((c) => c.type))].forEach((g) => { %><optgroup label="<%= g %>"><% pkgChoices.filter((c) => c.type === g).forEach((c) => { %><option value="<%= c.uid %>:<%= c.id %>"><%= c.label %><%= c.status && c.status !== 'published' ? ` — ${c.status}` : '' %></option><% }) %></optgroup><% }) %>
+            </select></label>
+          <label class="field" data-book-date-box hidden><span class="label">Travel date</span><select class="select" name="date" data-book-date></select></label>
+          <label class="field"><span class="label">Persons</span><input class="input" type="number" min="1" name="persons" value="1" data-book-persons style="max-width:110px"></label>
+          <button class="btn btn-primary" type="submit">Continue to order</button>
+        </form>
+        <% } %>
+        <% bookables.forEach((bk, i) => { %>
+        <form method="get" action="<%= bk.action %>" class="wc-book-form" data-book-pane="<%= bk.key %>" <%= bookOn !== bk.key ? 'hidden' : '' %>>
+          <% Object.entries(bk.hidden || {}).forEach(([k, v]) => { %><input type="hidden" name="<%= k %>" value="<%= v %>"><% }) %>
+          <label class="field"><span class="label"><%= bk.title %></span>
+            <select class="select" name="<%= bk.param %>" required><option value="">Choose…</option><% bk.options.forEach((o) => { %><option value="<%= o.value %>"><%= o.label %></option><% }) %></select></label>
+          <button class="btn btn-primary" type="submit"><%= bk.button || 'Continue' %></button>
+          <% if (bk.hint) { %><p class="subtle wc-hint" style="flex-basis:100%"><%= bk.hint %></p><% } %>
+        </form>
+        <% }) %>
+      </div>
+    </section>
+    <script src="/js/wc-customer.js" defer></script>
+    <% } %>
+    <section class="card">
+      <div class="card-head"><h3>Orders</h3><span class="subtle"><%= stats.orders %> order<%= stats.orders === 1 ? '' : 's' %> · <%= wcMoney(stats.spent) %> spent</span></div>
+      <% if (!orders.length) { %><div class="card-body muted">No orders yet.</div><% } else { %>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Order</th><th>Date</th><th>Status</th><th>Payment</th><th style="text-align:right">Total</th></tr></thead>
+        <tbody><% orders.forEach((o) => { %>
+          <tr>
+            <td><% if (perms.orders.read) { %><a class="row-link" href="/admin/plugins/woocommerce/orders/<%= o.id %>"><strong>#<%= o.number %></strong></a><% } else { %>#<%= o.number %><% } %><% if (o.createdVia === 'admin') { %> <span class="badge badge-draft">manual</span><% } %></td>
+            <td class="subtle nowrap"><%= formatDate(o.createdAt) %></td>
+            <td><span class="wc-status wc-status-<%= o.status %>"><%= ORDER_STATUSES[o.status] %></span></td>
+            <td class="subtle"><%= o.paymentMethodTitle || '—' %></td>
+            <td style="text-align:right" class="nowrap"><%= wcMoney(toMinor(o.total), o.currency) %></td>
+          </tr>
+        <% }) %></tbody>
+      </table></div>
+      <% } %>
+    </section>
+    <% if (locals.wallet) { const W = wallet; %>
+    <section class="card" id="wallet">
+      <div class="card-head"><div><h3><%= locals.walletName || 'TripQuickly Wallet' %></h3><div class="sub">Cancellation refunds and team credits; used for package and hotel bookings<%= walletCfg.expiryDays ? `; credits expire after ${walletCfg.expiryDays} days` : '' %>.</div></div>
+        <div style="text-align:right"><div class="wc-wallet-balance"><%= moneyHidden ? '••••' : wcMoney(W.balance, W.currency) %></div><% if (W.status === 'frozen') { %><span class="badge badge-warning">on hold</span><% } %></div></div>
+      <% if (W.expiring.length && !moneyHidden) { %><div class="card-body subtle" style="padding-bottom:0">Expiring: <%= W.expiring.slice(0, 3).map((e) => `${wcMoney(e.amount, W.currency)} on ${formatDate(e.expiresAt)}`).join(' · ') %></div><% } %>
+      <% if (W.txns.length) { %>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Date</th><th>What</th><th style="text-align:right">Amount</th><th style="text-align:right">Balance</th></tr></thead>
+        <tbody><% W.txns.forEach((t) => { %>
+          <tr><td style="white-space:nowrap"><%= formatDate(t.createdAt) %></td><td><%= WALLET_KINDS[t.kind] || t.kind %><% if (t.reason) { %><div class="subtle"><%= t.reason %></div><% } %><% if (t.orderId) { %> <a href="/admin/plugins/woocommerce/orders/<%= t.orderId %>">order</a><% } %><% if (t.bookingId) { %> <a href="/admin/plugins/hotel/bookings/<%= t.bookingId %>">booking</a><% } %></td>
+            <td style="text-align:right;white-space:nowrap" class="<%= t.type === 'credit' ? 'wc-plus' : 'wc-minus' %>"><%= moneyHidden ? '••••' : `${t.type === 'credit' ? '+' : '−'}${wcMoney(Math.round(Number(t.amount) * 100), W.currency)}` %></td>
+            <td style="text-align:right;white-space:nowrap"><%= moneyHidden ? '••••' : wcMoney(Math.round(Number(t.balanceAfter) * 100), W.currency) %></td></tr>
+        <% }) %></tbody>
+      </table></div>
+      <div class="card-body row" style="gap:12px"><a class="btn btn-sm" href="/admin/plugins/woocommerce/wallets/balance-sheet/<%= customer.id %>">Balance sheet</a><% if (W.total > W.txns.length) { %><a href="/admin/plugins/woocommerce/wallets/balance-sheet/<%= customer.id %>?period=all">All <%= W.total %> entries…</a><% } %></div>
+      <% } else { %><div class="card-body subtle">No <%= locals.walletName || 'TripQuickly Wallet' %> entries yet.</div><% } %>
+      <% if (W.withdrawals.length) { %><div class="card-body"><strong>Withdrawals:</strong> <%= W.withdrawals.slice(0, 5).map((x) => `#${x.id} ${moneyHidden ? '••••' : wcMoney(Math.round(Number(x.amount) * 100), W.currency)} — ${WITHDRAWAL_STATUSES[x.status]}`).join(' · ') %></div><% } %>
+      <% if (perms.wallet?.update && !moneyHidden && !customer.deletedAt) { %>
+      <div class="card-body" style="border-top:1px solid var(--border)">
+        <form method="post" action="/admin/plugins/woocommerce/customers/<%= customer.id %>/wallet" class="form-grid" data-confirm="Change this customer's wallet? It is recorded in their statement.">
+          <%- include('../../partials/csrf') %>
+          <label class="field"><span class="label">Add or deduct</span><select class="select" name="type"><option value="credit">Add money (credit)</option><option value="debit">Deduct money (debit)</option></select></label>
+          <label class="field"><span class="label">Amount (<%= W.currency %>)</span><input class="input" type="number" name="amount" min="0.01" step="0.01" required></label>
+          <label class="field"><span class="label">Reason (customer sees it)</span><input class="input" name="reason" minlength="3" maxlength="300" required placeholder="e.g. Goodwill for the delayed bus"></label>
+          <label class="field"><span class="label">Credit expires after (days)</span><input class="input" type="number" name="expiresInDays" min="0" max="3650" placeholder="<%= walletCfg.expiryDays || 'never' %>"><span class="hint">Empty = the wallet setting; 0 = never.</span></label>
+          <div class="form-actions" style="grid-column:1/-1"><button class="btn btn-primary" type="submit">Save</button></div>
+        </form>
+        <form method="post" action="/admin/plugins/woocommerce/customers/<%= customer.id %>/wallet" class="inline-form" style="margin-top:8px"><%- include('../../partials/csrf') %><input type="hidden" name="status" value="<%= W.status === 'frozen' ? 'active' : 'frozen' %>"><button class="btn btn-sm btn-ghost" type="submit"><%= W.status === 'frozen' ? 'Release the hold' : 'Put the wallet on hold' %></button><span class="hint"> On hold: the customer cannot use or withdraw the balance.</span></form>
+      </div>
+      <% } %>
+    </section>
+    <% } %>
+    <% (locals.panels || []).forEach((p) => { %><%- include(`../../${p.partial}`, p.data || {}) %><% }) %>
+  </div>
+  <aside>
+    <section class="card">
+      <div class="card-head"><h3>Details</h3></div>
+      <div class="card-body">
+        <dl class="kv">
+          <dt>Name</dt><dd><%= name || '—' %></dd>
+          <dt>Phone</dt><dd><% if (customer.phone) { %><a href="tel:<%= (customer.phoneE164 || customer.phone).replace(/\s/g, '') %>"><%= customer.phone %></a><% } else { %>—<% } %></dd>
+          <dt>WhatsApp</dt><dd><% const wa = customer.whatsappSame === false ? customer.whatsapp : customer.phone; %><% if (wa) { %><a href="https://wa.me/<%= wa.replace(/\D/g, '') %>" target="_blank" rel="noopener"><%= wa %></a><%= customer.whatsappSame === false ? '' : ' (same number)' %><% } else { %><span class="subtle">not on WhatsApp</span><% } %></dd>
+          <dt>Email</dt><dd><% if (customer.email) { %><a href="mailto:<%= customer.email %>"><%= customer.email %></a><% } else { %><span class="subtle">not given</span><% } %></dd>
+          <dt>Company</dt><dd><%= customer.company || '—' %></dd>
+          <dt>Address</dt><dd><%= [b.address1, b.address2, b.city, b.state, b.postcode, b.country].filter(Boolean).join(', ') || '—' %></dd>
+          <dt>Source</dt><dd><%= { manual: 'Added by your team', checkout: 'Online checkout', import: 'Created from past orders' }[customer.source] || customer.source %></dd>
+          <dt>First order</dt><dd><%= stats.firstOrder ? formatDate(stats.firstOrder) : '—' %></dd>
+        </dl>
+      </div>
+    </section>
+    <% if (customer.notes) { %><section class="card"><div class="card-head"><h3>Notes</h3></div><div class="card-body"><p class="wc-note"><%= customer.notes %></p></div></section><% } %>
+  </aside>
+</div>
+<%- include('../../partials/layout-end') %>

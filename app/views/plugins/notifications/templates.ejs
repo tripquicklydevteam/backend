@@ -1,0 +1,20 @@
+<% const NB = '/admin/plugins/notifications'; locals.crumbs = [{ label: 'Email & SMS', url: NB }, { label: title }]; const used = (t) => rules.filter((r) => (kind === 'email' ? r.emailTemplateId : r.smsTemplateId) === t.id); %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Notifications</div><h1><%= title %></h1><p><%= kind === 'email' ? 'The emails rules send. Use {{placeholders}} for booking / customer details; the branded layout is added around them.' : 'The SMS rules send through MSG91. Each needs its DLT-approved MSG91 template ID; variables (##var1##…) are filled from {{placeholders}}.' %></p></div>
+  <% if (np.update) { %><div class="actions"><a class="btn btn-primary" href="<%= NB %>/<%= kind %>/new"><%- include('../../partials/icon', { name: 'plus' }) %> New template</a></div><% } %>
+</div>
+<%- include('_tabs', { tab: kind }) %>
+<section class="card">
+  <% if (!list.length) { %><div class="empty"><h3>No templates yet</h3></div><% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Template</th><th><%= kind === 'email' ? 'Subject' : 'MSG91 template ID' %></th><th>Used by</th><th>State</th></tr></thead>
+    <tbody><% list.forEach((t) => { const u = used(t); %><tr>
+      <td><a class="row-link" href="<%= NB %>/<%= kind %>/<%= t.id %>"><strong><%= t.name %></strong></a><div class="subtle mono"><%= t.key %></div></td>
+      <td><%= kind === 'email' ? t.subject : (t.templateId || '') %><% if (kind === 'sms' && !t.templateId) { %><span class="hl-due">Not set — add it from MSG91</span><% } %></td>
+      <td class="subtle"><%= u.length ? u.map((r) => r.name).join(', ') : 'No rule' %></td>
+      <td><%= t.enabled ? 'On' : 'Off' %></td>
+    </tr><% }) %></tbody>
+  </table></div><% } %>
+</section>
+<%- include('../../partials/layout-end') %>

@@ -1,0 +1,11 @@
+<section class="faq-section">
+<h2><%- h.br(b.heading) %></h2>
+<div class="faq-container">
+<% (b.items || []).forEach((q, i) => { const id = h.id(`faq-${i + 1}`); %><div class="faq-item">
+<h3><button type="button" class="faq-question<%= i ? '' : ' active' %>" aria-expanded="<%= !i %>" aria-controls="<%= id %>"><%= q.question %></button></h3>
+<div class="faq-answer" id="<%= id %>"<% if (i) { %> hidden<% } %>>
+<%- q.answer %>
+</div>
+</div>
+<% }) %></div>
+</section>

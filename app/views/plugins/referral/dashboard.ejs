@@ -1,0 +1,47 @@
+<% locals.crumbs = [{ label: 'WooCommerce' }, { label: 'Referrals' }]; const RB = '/admin/plugins/referral'; const T = data.totals; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Refer a friend</div><h1>Referrals</h1>
+    <p>Sender gets <strong><%= rewardText(s.referrer) %></strong>, receiver gets <strong><%= rewardText(s.referee) %></strong> in their <%= walletName %> · <%= TRIGGERS[s.trigger] %>. <% if (!s.active) { %><span class="wc-status wc-status-cancelled">Programme paused</span><% } %></p></div>
+  <div class="actions">
+    <% if (rp.settings) { %><a class="btn btn-ghost" href="<%= RB %>/settings"><%- include('../../partials/icon', { name: 'settings' }) %> Settings</a><% } %>
+    <a class="btn btn-primary" href="<%= RB %>/referrals"><%- include('../../partials/icon', { name: 'users' }) %> All referrals</a>
+  </div>
+</div>
+<%- include('_tabs', { tab: 'dashboard' }) %>
+
+<div class="viz-stats">
+  <%- viz.stat({ label: 'Referrals', value: String(T.referrals), sub: `${T.conversion}% became a booking`, href: `${RB}/referrals`, spark: data.weekly.map((w) => w.started) }) %>
+  <%- viz.stat({ label: 'Rewarded', value: String(T.rewarded), sub: `${T.reversed} reversed`, href: `${RB}/referrals?status=rewarded`, spark: data.weekly.map((w) => w.rewarded) }) %>
+  <%- viz.stat({ label: 'Waiting for first booking', value: String(T.pending), href: `${RB}/referrals?status=pending` }) %>
+  <%- viz.stat({ label: 'Waiting for approval', value: String(T.qualified), href: `${RB}/referrals?status=qualified`, state: T.qualified ? 'warn' : '' }) %>
+  <%- viz.stat({ label: `Credited to ${walletName}`, value: rMoney(T.credited), sub: `senders ${rMoney(T.toReferrers)} · receivers ${rMoney(T.toReferees)}` }) %>
+  <%- viz.stat({ label: 'Bookings from referrals', value: rMoney(T.bookings), sub: T.shortfall ? `${rMoney(T.shortfall)} of reversed rewards already spent` : `${T.activeCodes} active codes` }) %>
+</div>
+
+<div class="fd-grid">
+  <section class="card fd-two-thirds"><div class="card-body">
+    <%- viz.columns({ title: 'Referrals per week · last 12 weeks', sub: 'Codes used by new customers, and referrals rewarded that week', categoryName: 'Week of',
+      categories: data.weekly.map((w) => w.label), fmt: (v) => String(v), tick: (v) => String(v), integer: true,
+      series: [{ name: 'Codes used', slot: 1, values: data.weekly.map((w) => w.started) }, { name: 'Rewarded', slot: 3, values: data.weekly.map((w) => w.rewarded) }],
+      tipTitle: (i) => `Week of ${data.weekly[i].label}`, extra: moneyHidden ? null : (i) => `Credited ${rMoney(data.weekly[i].credited)}` }) %>
+  </div></section>
+  <section class="card fd-third"><div class="card-body">
+    <%- viz.donut({ title: 'Referrals by status', valueName: 'Referrals', centerLabel: 'referrals', parts: [
+      { label: REFERRAL_STATUSES.rewarded, value: data.byStatus.rewarded, status: 'good', href: `${RB}/referrals?status=rewarded` },
+      { label: REFERRAL_STATUSES.pending, value: data.byStatus.pending, slot: 1, href: `${RB}/referrals?status=pending` },
+      { label: REFERRAL_STATUSES.qualified, value: data.byStatus.qualified, status: 'warn', href: `${RB}/referrals?status=qualified` },
+      { label: REFERRAL_STATUSES.reversed, value: data.byStatus.reversed, status: 'bad', href: `${RB}/referrals?status=reversed` },
+      { label: 'Rejected / expired', value: data.byStatus.rejected + data.byStatus.expired, neutral: true },
+    ] }) %>
+  </div></section>
+
+  <section class="card"><div class="card-body">
+    <%- viz.hbars({ title: 'From code to booking', sub: 'How far referrals get', valueName: 'Count', rows: data.funnel.map((f) => ({ label: f.label, value: f.value })) }) %>
+  </div></section>
+  <section class="card"><div class="card-body">
+    <%- viz.hbars({ title: 'Top senders', sub: 'Friends rewarded (codes used)', valueName: 'Rewarded', slot: 3,
+      rows: data.top.map((t) => ({ label: rfName(t.customer), sub: `${t.code} · ${t.uses} used${moneyHidden ? '' : ` · earned ${rMoney(t.earned)}`}`, value: t.rewarded, href: `/admin/plugins/woocommerce/customers/${t.customerId}#referral` })) }) %>
+  </div></section>
+</div>
+<%- include('../../partials/layout-end') %>

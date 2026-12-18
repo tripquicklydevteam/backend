@@ -1,0 +1,73 @@
+<% locals.crumbs = [{ label: 'Enquiries' }, { label: 'Contact messages', url: '/admin/plugins/contact-form' }, { label: m.reference || `#${m.id}` }];
+   const P = '/admin/plugins/contact-form';
+   const badge = { new: 'badge-scheduled', read: '', replied: 'badge-published', spam: 'badge-danger' };
+   const subject = encodeURIComponent(`Re: your enquiry ${m.reference || ''}`.trim()); %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Contact message · <span class="mono"><%= m.reference %></span></div><h1><%= m.name %></h1>
+    <p>Received <%= formatDate(m.createdAt) %> · <span class="badge <%= badge[m.status] || '' %>"><%= STATUSES[m.status] || m.status %></span><% if (m.repliedAt) { %> · replied <%= formatDate(m.repliedAt) %><% } %></p></div>
+  <div class="actions">
+    <% if (m.email) { %><a class="btn btn-primary" href="mailto:<%= m.email %>?subject=<%= subject %>"><%- include('../../partials/icon', { name: 'mail' }) %> Reply by email</a><% } %>
+    <% if (m.phone) { %><a class="btn" href="tel:<%= m.phone %>"><%- include('../../partials/icon', { name: 'phone' }) %> Call</a><% } %>
+    <% if (whatsapp && (m.phoneType === 'mobile' || m.phoneType === 'international')) { %><a class="btn" href="<%= whatsapp %>" target="_blank" rel="noopener noreferrer">WhatsApp</a><% } %>
+  </div>
+</div>
+<% if (m.deletedAt) { %><div class="alert alert-warning">This message is in the Trash.<% if (cfPerms.delete) { %> <form method="post" action="<%= P %>/<%= m.id %>/restore" class="inline-form"><%- include('../../partials/csrf') %><button class="btn btn-sm" type="submit">Restore</button></form><% } %></div><% } %>
+<% if (m.status === 'spam' && m.spamReason) { %><div class="alert alert-warning">Marked as spam: <%= m.spamReason %>.</div><% } %>
+<div class="cf-grid">
+  <section class="card">
+    <div class="card-head"><h2>Message</h2></div>
+    <div class="card-body"><div class="cf-message"><%= m.message || '(no message)' %></div></div>
+  </section>
+  <aside class="stack" style="gap:var(--s4)">
+    <section class="card">
+      <div class="card-head"><h2>Contact</h2></div>
+      <div class="card-body"><dl class="cf-dl">
+        <dt>Name</dt><dd><%= m.name %></dd>
+        <dt>Email</dt><dd><%= m.email ? m.email : '—' %></dd>
+        <dt>Phone</dt><dd><% if (m.phone) { %><span class="nowrap"><%= m.phoneDisplay || m.phone %></span><div class="subtle"><%= m.phoneType === 'international' ? (COUNTRY_NAMES[m.phoneCountry] || `Country code ${m.phoneCountry}`) : `India · ${m.phoneType}` %></div><% } else { %>—<% } %></dd>
+        <dt>Place</dt><dd><%= m.place || '—' %></dd>
+      </dl></div>
+    </section>
+    <% if (cfPerms.update && !m.deletedAt) { %>
+    <section class="card">
+      <div class="card-head"><h2>Status</h2></div>
+      <div class="card-body cf-status">
+        <% Object.entries(STATUSES).filter(([s]) => s !== m.status && s !== 'new').forEach(([s, label]) => { %>
+          <form method="post" action="<%= P %>/<%= m.id %>/status" class="inline-form"><%- include('../../partials/csrf') %><input type="hidden" name="status" value="<%= s %>"><button class="btn btn-sm <%= s === 'replied' ? 'btn-primary' : s === 'spam' ? 'btn-danger-ghost' : '' %>" type="submit"><%= s === 'read' && m.status === 'spam' ? 'Not spam' : `Mark as ${label.toLowerCase()}` %></button></form>
+        <% }) %>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Internal note</h2></div>
+      <div class="card-body">
+        <form method="post" action="<%= P %>/<%= m.id %>/note" class="stack" style="gap:8px"><%- include('../../partials/csrf') %>
+          <textarea class="input" name="note" rows="4" maxlength="5000" placeholder="Only your team sees this — e.g. “Sent Kerala itinerary, follow up Friday”."><%= m.note || '' %></textarea>
+          <div><button class="btn btn-sm" type="submit">Save note</button></div>
+        </form>
+      </div>
+    </section>
+    <% } else if (m.note) { %>
+    <section class="card"><div class="card-head"><h2>Internal note</h2></div><div class="card-body"><div class="cf-message"><%= m.note %></div></div></section>
+    <% } %>
+    <section class="card">
+      <div class="card-head"><h2>Details</h2></div>
+      <div class="card-body"><dl class="cf-dl subtle">
+        <dt>Sent from</dt><dd><%= m.source || '—' %></dd>
+        <dt>Device</dt><dd><%= m.device || '—' %></dd>
+        <dt>IP address</dt><dd class="mono"><%= m.ip || '—' %></dd>
+      </dl>
+      <% if (cfPerms.delete && !m.deletedAt) { %><form method="post" action="<%= P %>/<%= m.id %>/trash" data-confirm="Move this message to the Trash? You can restore it later." style="margin-top:var(--s3)"><%- include('../../partials/csrf') %><button class="btn btn-sm btn-danger-ghost" type="submit"><%- include('../../partials/icon', { name: 'trash' }) %> Move to Trash</button></form><% } %>
+      </div>
+    </section>
+  </aside>
+</div>
+<% if (others.length) { %>
+<section class="card" style="margin-top:var(--s5)">
+  <div class="card-head"><h2>Other messages from this person</h2></div>
+  <div class="table-wrap"><table class="table"><tbody><% others.forEach((o) => { %>
+    <tr><td><a href="<%= P %>/<%= o.id %>"><%= o.reference %></a></td><td class="cf-snippet"><%= (o.message || '').slice(0, 120) %></td><td class="subtle nowrap"><%= formatDate(o.createdAt) %></td><td><span class="badge <%= badge[o.status] || '' %>"><%= STATUSES[o.status] %></span></td></tr>
+  <% }) %></tbody></table></div>
+</section>
+<% } %>
+<%- include('../../partials/layout-end') %>

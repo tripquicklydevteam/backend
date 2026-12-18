@@ -1,0 +1,4 @@
+<%# Picture tiles with a name below. tiles, cls %>
+<ul class="<%= cls %>">
+<% for (const t of tiles || []) { %><li><a href="<%= h.url(t.url) %>"><img src="<%= h.src(t.image) %>" alt=""><span><%= t.title %></span></a></li>
+<% } %></ul>

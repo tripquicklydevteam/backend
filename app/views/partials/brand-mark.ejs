@@ -1,0 +1,4 @@
+<%#
+  Brand tile: Site Settings favicon image when set, otherwise BRAND_MARK text (.env).
+  Params: style (optional inline style)
+%><% const _b = locals.brand || { mark: 'TQ' }; %><span class="brand-mark <%= _b.favicon ? 'has-img' : '' %>"<% if (locals.style) { %> style="<%= style %>"<% } %>><% if (_b.favicon) { %><img src="<%= _b.favicon.url %>" alt="<%= _b.name || '' %>"><% } else { %><%= _b.mark %><% } %></span>

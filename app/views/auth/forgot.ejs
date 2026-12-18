@@ -1,0 +1,18 @@
+<%- include('../partials/auth-start') %>
+<h1>Reset your password</h1>
+<% if (sent) { %>
+  <div class="alert alert-success" role="status">Check your inbox.</div>
+  <p class="lead">If <strong><%= email %></strong> belongs to an account, we’ve sent a link to choose a new password. It works once and expires in <%= validFor %>. Check your spam folder if it hasn’t arrived in a few minutes.</p>
+  <a class="btn btn-block" href="/admin/auth/login">Back to sign in</a>
+  <div class="auth-links"><span class="muted">Didn’t get it?</span><a href="/admin/auth/forgot-password?email=<%= encodeURIComponent(email) %>">Send again</a></div>
+<% } else { %>
+  <p class="lead">Enter your account email and we’ll send you a secure link to choose a new password.</p>
+  <form method="post" action="/admin/auth/forgot-password">
+    <%- include('../partials/csrf') %>
+    <div class="field"><label for="email">Email</label><input class="input" id="email" name="email" type="email" autocomplete="username" required autofocus value="<%= email %>"></div>
+    <button class="btn btn-primary btn-block" type="submit">Send reset link</button>
+  </form>
+  <p class="hint" style="margin-top:12px">The link is valid for <%= validFor %>. Forgotten which email you use? Ask your administrator.</p>
+  <div class="auth-links"><a href="/admin/auth/login">← Back to sign in</a></div>
+<% } %>
+<%- include('../partials/auth-end') %>

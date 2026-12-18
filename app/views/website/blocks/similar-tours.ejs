@@ -1,0 +1,8 @@
+<section class="similar-tour">
+<div class="similar-tour-inner">
+<h2><%- h.br(b.heading) %></h2>
+<ul class="similar-slider">
+<% for (const t of b.tours || []) { %><%- include('../partials/tour-card', { t }) %>
+<% } %></ul>
+</div>
+</section>

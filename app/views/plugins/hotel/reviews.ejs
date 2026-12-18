@@ -1,0 +1,47 @@
+<% locals.crumbs = [{ label: locals.areaLabel || 'WooCommerce' }, { label: 'Reviews' }]; const P = '/admin/plugins/hotel'; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Hotel</div><h1>Reviews</h1><p>Guests can review a hotel after their stay (verified). Approved reviews appear on the hotel page.</p></div>
+  <div class="actions"><%- include('../../partials/data-transfer', { dataset: 'hotel-reviews', label: 'Hotel reviews', canExport: true, canImport: false }) %></div>
+</div>
+<nav class="status-tabs"><% [['pending', 'Waiting'], ['approved', 'Approved'], ['rejected', 'Rejected']].forEach(([s, l]) => { %><a class="<%= status === s ? 'active' : '' %>" href="?status=<%= s %><%= hotelId ? `&hotel=${hotelId}` : '' %>"><%= l %> <span class="count"><%= counts[s] %></span></a><% }) %></nav>
+<% if (hp.reviews.create) { %>
+<details class="card" style="margin-bottom:var(--s4)"><summary class="card-head" style="cursor:pointer"><h3>Add a review</h3><span class="subtle">e.g. feedback received by phone or email</span></summary>
+  <form method="post" action="/admin/plugins/hotel/reviews" class="card-body stack" style="gap:var(--s3)"><%- include('../../partials/csrf') %>
+    <div class="hl-plan-grid">
+      <label class="field"><span class="label">Hotel *</span><select class="select" name="hotelId" required><% hotels.forEach((h) => { %><option value="<%= h.id %>" <%= hotelId === h.id ? 'selected' : '' %>><%= h.name %></option><% }) %></select></label>
+      <label class="field"><span class="label">Guest name *</span><input class="input" name="name" required maxlength="100"></label>
+      <label class="field"><span class="label">Rating *</span><select class="select" name="rating"><% [5, 4, 3, 2, 1].forEach((n) => { %><option value="<%= n %>"><%= '★'.repeat(n) %> <%= n %></option><% }) %></select></label>
+      <label class="field"><span class="label">Booking no. (optional)</span><input class="input" name="bookingNumber" placeholder="HB-1001" maxlength="40"></label>
+      <label class="field"><span class="label">Trip type</span><select class="select" name="tripType"><option value="">—</option><% ['family', 'couple', 'solo', 'business', 'friends'].forEach((t) => { %><option value="<%= t %>"><%= t %></option><% }) %></select></label>
+      <label class="field"><span class="label">Status</span><select class="select" name="status"><option value="approved">Approved (show now)</option><option value="pending">Waiting</option></select></label>
+    </div>
+    <input class="input" name="title" placeholder="Title" maxlength="150">
+    <textarea class="input" name="body" rows="3" maxlength="3000" placeholder="Review"></textarea>
+    <div><button class="btn btn-primary btn-sm" type="submit">Add review</button> <span class="subtle">Reviews linked to a booking are marked “verified stay”.</span></div>
+  </form>
+</details>
+<% } %>
+<section class="card">
+  <form class="toolbar" method="get"><input type="hidden" name="status" value="<%= status %>"><select class="select" name="hotel" data-autosubmit><option value=""><%= locals.hotelKind === 'homestay-villa' ? 'All homestays &amp; villas' : 'All hotels' %></option><% hotels.forEach((h) => { %><option value="<%= h.id %>" <%= hotelId === h.id ? 'selected' : '' %>><%= h.name %></option><% }) %></select></form>
+  <% if (!reviews.length) { %><div class="empty"><div class="empty-icon">⭐</div><h3>No reviews here</h3></div><% } else { %>
+  <div class="hl-reviews"><% reviews.forEach((r) => { %>
+    <article class="hl-review">
+      <header><span class="hl-stars"><%= '★'.repeat(r.rating) %><span class="subtle"><%= '★'.repeat(5 - r.rating) %></span></span><strong><%= r.title || '' %></strong><span class="subtle"><%= r.name %><%= r.tripType ? ` · ${r.tripType}` : '' %> · <%= hotelNames.get(r.hotelId) || '' %> · <%= formatDate(r.createdAt) %><%= r.verified ? ' · verified stay' : '' %></span></header>
+      <% if (r.body) { %><p><%= r.body %></p><% } %>
+      <% if (hp.reviews.update) { %>
+      <form method="post" action="<%= P %>/reviews/<%= r.id %>" class="stack" style="gap:8px"><%- include('../../partials/csrf') %><input type="hidden" name="back" value="<%= status %>">
+        <textarea class="input" name="reply" rows="2" maxlength="2000" placeholder="Public reply from the hotel (optional)"><%= r.reply || '' %></textarea>
+        <div class="hl-plan-foot">
+          <% if (r.status !== 'approved') { %><button class="btn btn-sm btn-primary" name="status" value="approved" type="submit">Approve</button><% } %>
+          <% if (r.status !== 'rejected') { %><button class="btn btn-sm" name="status" value="rejected" type="submit">Reject</button><% } %>
+          <button class="btn btn-sm btn-ghost" type="submit">Save reply</button>
+          <% if (hp.reviews.delete) { %><button class="btn btn-sm btn-danger-ghost" type="submit" formaction="<%= P %>/reviews/<%= r.id %>/trash" data-confirm="Remove this review?">Remove</button><% } %>
+        </div>
+      </form>
+      <% } else if (r.reply) { %><p class="subtle">Reply: <%= r.reply %></p><% } %>
+    </article>
+  <% }) %></div>
+  <% } %>
+</section>
+<%- include('../../partials/layout-end') %>

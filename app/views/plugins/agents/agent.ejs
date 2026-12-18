@@ -1,0 +1,93 @@
+<% const AB = '/admin/plugins/agents'; locals.crumbs = [{ label: 'WooCommerce' }, { label: 'Agents', url: `${AB}/agents` }, { label: a.name }]; const T = stats.totals; const p = payable; %>
+<%- include('../../partials/layout-start') %>
+<div class="page-head">
+  <div class="titles"><div class="eyebrow">Agent · <span class="mono"><%= a.code %></span></div><h1><%= a.name %></h1>
+    <p><%- include('_cstatus', { st: a.status, kind: 'agent' }) %> <%= [a.company, a.city, a.state].filter(Boolean).join(' · ') %> · tier <strong><%= tier.tier.name %></strong><%= tier.fixed ? ' (fixed)' : '' %> · <%= a.packagesRate ?? tier.tier.packagesRate %>% packages / <%= a.hotelsRate ?? tier.tier.hotelsRate %>% hotels</p></div>
+  <div class="actions">
+    <% if (ap.update) { %>
+      <% if (a.status === 'pending') { %>
+        <form method="post" action="<%= AB %>/agents/<%= a.id %>/status" class="inline-form" data-confirm="Approve <%= a.name %>? They get a login and a coupon."><%- include('../../partials/csrf') %><input type="hidden" name="action" value="approve"><button class="btn btn-primary" type="submit">Approve</button></form>
+        <details class="dropdown-details"><summary class="btn btn-danger-ghost">Reject…</summary><form method="post" action="<%= AB %>/agents/<%= a.id %>/status" class="card card-body stack" style="gap:6px;position:absolute;right:0;z-index:20;width:300px;margin-top:6px"><%- include('../../partials/csrf') %><input type="hidden" name="action" value="reject"><input class="input" name="reason" maxlength="300" placeholder="Reason"><button class="btn btn-danger-ghost" type="submit">Reject application</button></form></details>
+      <% } else if (a.status === 'active') { %>
+        <form method="post" action="<%= AB %>/agents/<%= a.id %>/invite" class="inline-form"><%- include('../../partials/csrf') %><button class="btn btn-ghost" type="submit" title="Email a new link to set the password">Send sign-in email</button></form>
+        <details class="dropdown-details"><summary class="btn btn-danger-ghost">Suspend…</summary><form method="post" action="<%= AB %>/agents/<%= a.id %>/status" class="card card-body stack" style="gap:6px;position:absolute;right:0;z-index:20;width:300px;margin-top:6px" data-confirm="Suspend this agent? They cannot sign in and their coupons stop working."><%- include('../../partials/csrf') %><input type="hidden" name="action" value="suspend"><input class="input" name="reason" maxlength="300" placeholder="Reason"><button class="btn btn-danger-ghost" type="submit">Suspend</button></form></details>
+      <% } else if (a.status === 'suspended') { %>
+        <form method="post" action="<%= AB %>/agents/<%= a.id %>/status" class="inline-form"><%- include('../../partials/csrf') %><input type="hidden" name="action" value="reactivate"><button class="btn btn-primary" type="submit">Reactivate</button></form>
+      <% } %>
+      <a class="btn btn-ghost" href="<%= AB %>/agents/<%= a.id %>/edit"><%- include('../../partials/icon', { name: 'edit' }) %> Edit</a>
+    <% } %>
+  </div>
+</div>
+<% if (a.statusReason) { %><div class="alert"><%= AGENT_STATUSES[a.status] %>: <%= a.statusReason %></div><% } %>
+
+<div class="viz-stats">
+  <%- viz.stat({ label: 'Bookings', value: String(T.bookings), sub: `${T.travellers} travellers · ${T.packages} packages / ${T.hotels} hotels`, spark: stats.byMonth.map((m) => m.bookings) }) %>
+  <%- viz.stat({ label: 'Sales (all time)', value: money(T.sales), sub: `last 12 months ${money(tier.sales)}` }) %>
+  <%- viz.stat({ label: 'Commission pending', value: money(T.pending) }) %>
+  <%- viz.stat({ label: 'To pay now', value: money(p.net), sub: `${money(p.gross)} earned − ${money(p.deductions)} reversed − TDS ${p.tdsPercent}%`, state: p.canPay ? 'warn' : '' }) %>
+  <%- viz.stat({ label: 'Paid so far', value: money(T.paid) }) %>
+  <%- viz.stat({ label: tier.next ? `To ${tier.next.name}` : 'Top tier', value: tier.next ? money(tier.toNext) : tier.tier.name, sub: tier.next ? `more sales in 12 months (${tier.next.packagesRate}% / ${tier.next.hotelsRate}%)` : 'highest commission rates' }) %>
+</div>
+
+<div class="fd-grid">
+  <section class="card fd-two-thirds"><div class="card-body">
+    <%- viz.columns({ title: 'Sales by month', sub: 'Last 12 months', categoryName: 'Month', stacked: true, categories: stats.byMonth.map((m) => m.label), fmt: (v) => money(v), tick: (v) => moneyHidden ? '' : viz.compact(v / 100, { currency: '₹' }),
+      series: [{ name: 'Packages', slot: 1, values: stats.byMonth.map((m) => m.packages) }, { name: 'Hotels', slot: 2, values: stats.byMonth.map((m) => m.hotels) }], extra: (i) => `Commission ${money(stats.byMonth[i].commission)}` }) %>
+  </div></section>
+  <section class="card fd-third"><div class="card-head"><h3>Contact &amp; login</h3></div><div class="card-body stack" style="gap:8px">
+    <div><div class="subtle">Email / login</div><%= a.email %><div class="subtle"><%= user ? (user.isActive ? `Can sign in · last ${user.lastLoginAt ? formatDate(user.lastLoginAt) : 'never'}` : 'Login switched off') : 'No login yet' %><%= a.invitedAt ? ` · invited ${formatDate(a.invitedAt)}` : '' %></div></div>
+    <div><div class="subtle">Mobile</div><%= a.phone || '—' %></div>
+    <div><div class="subtle">PAN · GSTIN</div><span class="mono"><%= a.pan || '—' %> · <%= a.gstin || '—' %></span></div>
+    <div><div class="subtle">Payout to</div><%= payoutTo ? payoutTo.label : 'Not set' %><% if (payoutTo?.accountName) { %><div class="subtle"><%= payoutTo.accountName %></div><% } %></div>
+    <div><div class="subtle">Source</div><%= a.source === 'application' ? 'Applied online' : 'Added by the team' %><% if (a.approvedAt) { %> · approved <%= formatDate(a.approvedAt) %><% } %></div>
+    <% if (a.notes) { %><div><div class="subtle">Notes</div><%= a.notes %></div><% } %>
+  </div></section>
+</div>
+
+<section class="card" id="coupons" style="margin-bottom:var(--s4)">
+  <div class="card-head"><div><h3>Coupons</h3><div class="sub">Customers who book with these coupons are credited to <%= a.name %>.</div></div></div>
+  <% if (coupons.length) { %><div class="table-wrap"><table class="table">
+    <thead><tr><th>Code</th><th>Discount</th><th>For</th><th>Valid until</th><th style="text-align:right">Used</th><th style="text-align:right">Sales</th><th>State</th><% if (ap.update) { %><th></th><% } %></tr></thead>
+    <tbody><% coupons.forEach(({ ac, coupon: c, bookings, sales, state }) => { %>
+      <tr><td><strong class="mono"><%= ac.code %></strong><%= ac.byAgent ? ' · made by agent' : '' %></td>
+        <td><%= c ? (c.discountType === 'percent' ? `${Number(c.amount)}%` : money(Math.round(Number(c.amount) * 100))) : '—' %></td>
+        <td><%= c ? { all: 'Everywhere', packages: 'Packages', hotels: 'Hotels', homestays: 'Homestays & Villas' }[c.appliesTo] : '—' %></td>
+        <td class="nowrap"><%= c?.expiresAt || 'No end date' %></td>
+        <td style="text-align:right"><%= c ? `${c.usageCount}${c.usageLimit ? ` / ${c.usageLimit}` : ''}` : bookings %></td>
+        <td style="text-align:right" class="nowrap"><%= money(sales) %></td>
+        <td><%= state %></td>
+        <% if (ap.update) { %><td class="actions"><% if (c && !c.deletedAt) { %><form method="post" action="<%= AB %>/agents/<%= a.id %>/coupons/<%= ac.couponId %>" class="inline-form"><%- include('../../partials/csrf') %><input type="hidden" name="enabled" value="<%= c.enabled ? '0' : '1' %>"><button class="btn btn-sm btn-ghost" type="submit"><%= c.enabled ? 'Switch off' : 'Switch on' %></button></form> <a class="btn btn-sm btn-ghost" href="/admin/plugins/woocommerce/coupons/<%= c.id %>">More rules</a><% } %></td><% } %>
+      </tr>
+    <% }) %></tbody></table></div><% } else { %><div class="card-body"><p class="subtle">No coupons yet.</p></div><% } %>
+  <% if (ap.update && a.status === 'active') { %>
+  <form method="post" action="<%= AB %>/agents/<%= a.id %>/coupons" class="card-body grid-3" style="border-top:1px solid var(--border);align-items:end">
+    <%- include('../../partials/csrf') %>
+    <label class="field"><span class="label">New coupon code</span><input class="input mono" name="code" maxlength="64" placeholder="<%= a.code.toLowerCase() %>-summer"></label>
+    <label class="field"><span class="label">Discount</span><span class="row" style="gap:6px"><input class="input" type="number" name="amount" min="0.01" step="0.01" value="<%= s.coupon.amount %>" style="max-width:110px"><select class="select" name="discountType"><option value="percent">%</option><option value="fixed_cart">₹ off</option></select></span></label>
+    <label class="field"><span class="label">For</span><select class="select" name="appliesTo"><option value="all">Everywhere</option><option value="packages">Packages only</option><option value="hotels">Hotels only</option><option value="homestays">Homestays &amp; Villas only</option></select></label>
+    <label class="field"><span class="label">Valid until</span><input class="input" type="date" name="expiresAt"></label>
+    <label class="field"><span class="label">Uses (empty = no limit)</span><input class="input" type="number" name="usageLimit" min="1"></label>
+    <div><button class="btn btn-primary" type="submit">Create coupon</button></div>
+  </form><% } %>
+</section>
+
+<section class="card" id="bookings" style="margin-bottom:var(--s4)">
+  <div class="card-head"><div><h3>Bookings &amp; commission</h3><div class="sub">Latest 15 · <a href="<%= AB %>/bookings?q=<%= encodeURIComponent(a.code.toLowerCase()) %>">see all</a></div></div></div>
+  <%- include('_bookings-table', { rows: bookings.rows, agents: null, backUrl: `${AB}/agents/${a.id}#bookings` }) %>
+  <% if (ap.commission && a.status === 'active') { %>
+  <form method="post" action="<%= AB %>/agents/<%= a.id %>/assign" class="card-body row" style="border-top:1px solid var(--border);gap:8px;align-items:end;flex-wrap:wrap">
+    <%- include('../../partials/csrf') %>
+    <label class="field" style="margin:0"><span class="label">Credit an existing booking to this agent</span><span class="row" style="gap:6px"><select class="select" name="type"><option value="package">Package order</option><option value="hotel">Hotel booking</option></select><input class="input mono" name="number" required maxlength="40" placeholder="TQ-1042 / HB-1007"></span></label>
+    <button class="btn" type="submit">Credit booking</button>
+  </form><% } %>
+</section>
+
+<section class="card" id="payouts">
+  <div class="card-head"><div><h3>Payouts</h3><div class="sub">Minimum payout <%= money(Math.round(s.minPayout * 100)) %> · TDS <%= p.tdsPercent %>%<%= a.pan ? '' : ' (no PAN on file)' %></div></div>
+    <% if (ap.payout && (p.earned.length || p.recover.length)) { %><form method="post" action="<%= AB %>/agents/<%= a.id %>/payouts" class="inline-form" data-confirm="Create a payout of <%= money(p.net) %> for <%= p.earned.length %> booking(s)?"><%- include('../../partials/csrf') %><button class="btn btn-primary btn-sm" type="submit" <%= p.canPay ? '' : 'disabled title="Below the minimum payout or no payout details"' %>>Create payout · <%= money(p.net) %></button></form><% } %></div>
+  <% if (!payouts.rows.length) { %><div class="card-body"><p class="subtle">No payouts yet.</p></div><% } else { %>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Payout</th><th>Created</th><th style="text-align:right">Commission</th><th style="text-align:right">TDS</th><th style="text-align:right">Paid</th><th>Status</th></tr></thead><tbody>
+    <% payouts.rows.forEach((x) => { %><tr><td><a class="row-link" href="<%= AB %>/payouts/<%= x.id %>"><%= x.number %></a></td><td class="subtle nowrap"><%= formatDate(x.createdAt) %></td><td style="text-align:right"><%= money(Math.round((Number(x.gross) - Number(x.deductions)) * 100)) %></td><td style="text-align:right"><%= money(Math.round(Number(x.tds) * 100)) %></td><td style="text-align:right"><strong><%= money(Math.round(Number(x.net) * 100)) %></strong></td><td><%- include('_cstatus', { st: x.status === 'pending' ? 'To pay' : x.status, labelsOverride: { 'To pay': 'To pay', paid: 'Paid', cancelled: 'Cancelled' } }) %></td></tr><% }) %>
+  </tbody></table></div><% } %>
+</section>
+<%- include('../../partials/layout-end') %>

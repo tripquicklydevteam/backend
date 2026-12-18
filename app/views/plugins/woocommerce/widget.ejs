@@ -1,0 +1,8 @@
+<section class="card">
+  <div class="card-head"><h3>🛒 Store</h3><a class="btn btn-sm btn-ghost" href="/admin/plugins/woocommerce/orders">Orders</a></div>
+  <div class="card-body wc-widget">
+    <div><span class="subtle">Today</span><strong><%= wcMoney(wcToday.gross) %></strong><span class="subtle"><%= wcToday.orders %> order<%= wcToday.orders === 1 ? '' : 's' %></span></div>
+    <div><span class="subtle">Last 30 days</span><strong><%= wcMoney(wc30.net) %></strong><span class="subtle"><%= wc30.orders %> orders · <%= wc30.travellers %> travellers</span></div>
+    <div><span class="subtle">To process</span><strong><%= wcWaiting %></strong><a class="subtle" href="/admin/plugins/woocommerce/orders?status=processing">processing / on hold</a></div>
+  </div>
+</section>

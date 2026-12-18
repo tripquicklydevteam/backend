@@ -13,4 +13,4 @@ Thumbs.db
 backups/
 dev.bat
 
-# Local env overrides of any name (e.g. .env.uat.local) are covered by .env.*; templates stay tracked.
+## Local env overrides of any name (e.g. .env.uat.local) are covered by .env.*; templates stay tracked.

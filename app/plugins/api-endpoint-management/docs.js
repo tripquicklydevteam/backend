@@ -611,7 +611,7 @@ export function markdown(m) {
     ['`taxIncluded`', 'The GST that was inside the prices (0 when GST is added on top).'],
     ['`subtotalInclTax`, `discountInclTax`', 'Subtotal and discount as the customer saw them on the price (GST included) — for display next to the prices.'],
     ['`rooms`, `extras`', 'Hotels: the subtotal split into rooms and stay packages (same rule).'],
-    ['`priceSplit`, `regularPriceSplit`, `unitPriceSplit`, `perNightSplit`, `totalSplit`, `fixedDates[].priceSplit`, `variants[].priceSplit`, `availableStayPackages[].priceSplit`, `rooms[].nightly[].totalSplit`', 'Every price also split for display as **Price ₹x + GST ₹y**: `{ price (before GST), tax (GST), total (price + tax), taxRate }`. Show `Price {price} + GST {tax}`; `total` is what is charged.'],
+    ['`priceSplit`, `regularPriceSplit`, `salesPriceSplit`, `unitPriceSplit`, `perNightSplit`, `totalSplit`, `fixedDates[].priceSplit`, `variants[].priceSplit`, `availableStayPackages[].priceSplit`, `rooms[].nightly[].totalSplit`', 'Every price also split for display as **Price ₹x + GST ₹y**: `{ price (before GST), tax (GST), total (price + tax), taxRate }`. Show `Price {price} + GST {tax}`; `total` is what is charged.'],
     ['`items[].beforeTax`, `rooms[].beforeTax`', 'Taxable value of a line (after its discount, before GST): `beforeTax + tax (+ tcs) = total`. `unitPrice` and the line `subtotal` / `discount` stay the customer prices.'],
   ]));
   L.push('Example — Sri Lanka, 1 person at ₹43,999 with 5% GST included: `priceSplit: { price: 41903.81, tax: 2095.19, total: 43999, taxRate: 5 }` → show *Price ₹41,903.81 + GST ₹2,095.19*; totals `subtotal 41903.81 + tax 2095.19 = total 43999`, `subtotalInclTax 43999`, `taxIncluded 2095.19`. Nothing is charged differently: only how prices and totals are shown changed.', '');
@@ -624,6 +624,16 @@ export function markdown(m) {
     ['5 · WooCommerce', '`totals` of the cart, checkout and order', 'Cart, Checkout, Order', 'Coupons, wallet and TCS (international packages) are applied here; the order keeps the prices of the moment it was placed.'],
     ['6 · Customer', 'The totals of the customer\'s own bookings, `paid`, `balance`', 'My package bookings, My hotel & homestay bookings, Payments', 'The same numbers as the order / booking.'],
   ]));
+  L.push('### On sale', '', 'Group and personal packages, hotels and homestays / villas carry the same sale fields — in the lists, on one entry, and in `pricing` of their content entries:', '');
+  L.push(table(['Field', 'On sale', 'Not on sale'], [
+    ['`onSale`', '`true`', '`false`'],
+    ['`activeSale`', 'The running sale: `{ price, startDate, endDate }` (price as entered). Group packages add `travelDate` and `bookableOnline`; hotels / homestays add `offer`, `badge`, `endsAt`, `minNights`, `roomType`, `ratePlan`, `regularPrice`', '`null`'],
+    ['`sales[]`', 'Every configured sale once: `{ price, startDate, endDate, status }` (running / upcoming / ended); group packages add `travelDates[]`; a time offer adds `offer`', 'Upcoming / ended sales, or `[]`'],
+    ['`percentageOfSales`', 'Number, at most 2 decimals: (original price − sale price) ÷ original price × 100', '`null`'],
+    ['`salesPriceSplit`', '`{ price, tax, total, taxRate }` of the sale price — per person, or per room-night; GST rate from the settings', '`null`'],
+  ]));
+  L.push('**Group Package:** every upcoming travel date in `fixedDates[]` is checked each time against today. If today is inside a sale range (`startDate` – `endDate`) of a date, the package is on sale. Dates that can be booked online come first, then dates whose online booking has closed (`activeSale.bookableOnline: false` — the team can still book them); sold-out dates do not count; the lowest sale price wins. '
+    + '`price` stays the price of the cheapest date that can be booked online, so it can be higher than `salePrice` when `bookableOnline` is false: show the sale with its `travelDate`. **Hotels, homestays & villas:** without dates `fromPrice` is the regular rate; with dates it already includes the offer. A live offer on top of a sale lowers `salesPriceSplit` further than `activeSale.price`. A festival price alone is not a sale.', '');
   L.push('Every `…Split` object is `{ price, tax, total, taxRate }` with **price + tax = total** — show it as *Price ₹price + GST ₹tax*. Package, hotel and homestay content entries (`/group-packages`, `/personal-packages`, `/hotel-properties`, `/homestays-villas`) carry the same price in `pricing` and their lists take `minPrice`, `maxPrice` and `sort: "price:asc"` / `"price:desc"`, like List packages and Search.', '');
 
   const cs = m.customer || {};

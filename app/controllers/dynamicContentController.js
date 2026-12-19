@@ -182,12 +182,15 @@ export const dynamicContentController = {
     const pg = result.meta.pagination;
     if (pg.pageCount && pg.page > pg.pageCount) return res.redirect(`/admin/content/${schema.uid}?${toQueryString(listQuery(pg.pageCount))}`);
     const creatorIds = [...new Set(result.data.map((e) => e.createdById).filter(Boolean))];
+    // Packages, hotels and homestays: Regular price and Sale price columns (from their plugin). The list works without them.
+    const [listPrices = null] = result.data.length ? await hooks.collect('entry.listPrices', { uid: schema.uid, ids: result.data.map((e) => e.id), user: req.user }).catch((err) => { console.error('[content] prices of the list failed:', err.message); return []; }) : [];
     const creators = new Map((await User.findAll({ where: { id: creatorIds } })).map((u) => [u.id, u.fullName]));
     res.render('content/list', {
       title: schema.displayName,
       schema,
       columns: listColumns(schema),
       entries: result.data,
+      listPrices,
       pagination: result.meta.pagination,
       creators,
       q: req.query.q || '',

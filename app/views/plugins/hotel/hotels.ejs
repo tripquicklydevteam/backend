@@ -31,7 +31,8 @@
         <span class="hl-stars" aria-label="<%= h.starRating || 0 %> stars"><%= h.starRating ? '★'.repeat(h.starRating) : 'Unrated' %></span>
         <span class="subtle"><%= locs.get(h.locationId)?.fullPath || [h.city, h.state].filter(Boolean).join(', ') || 'No location' %></span>
         <span class="hl-tags"><% (h.categoryIds || []).slice(0, 4).forEach((id) => { if (cats.get(id)) { %><span class="badge"><%= cats.get(id).name %></span><% } }) %></span>
-        <span class="subtle"><%= st.roomTypes || 0 %> room type<%= st.roomTypes === 1 ? '' : 's' %> · <%= st.rooms || 0 %> rooms<%= st.from ? ` · from ${hMoney(toMinor(st.from))}` : '' %><%= h.ratingCount ? ` · ${Number(h.ratingAvg).toFixed(1)}★ (${h.ratingCount})` : '' %></span>
+        <span class="subtle"><%= st.roomTypes || 0 %> room type<%= st.roomTypes === 1 ? '' : 's' %> · <%= st.rooms || 0 %> rooms<%= h.ratingCount ? ` · ${Number(h.ratingAvg).toFixed(1)}★ (${h.ratingCount})` : '' %></span>
+        <% const s = prices.get(h.id); if (s && s.regularPrice !== null) { %><span>Regular <%= hMoney(toMinor(s.regularPrice)) %><% if (s.onSale) { %> · <strong>Sale <%= hMoney(toMinor(s.salePrice)) %></strong> <span class="badge badge-success">−<%= s.percentageOfSales %>%</span><% } %> <span class="subtle">/ night</span></span><% } %>
       </div>
     </a>
     <% }) %>

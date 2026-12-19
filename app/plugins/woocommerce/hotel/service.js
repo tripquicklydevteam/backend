@@ -17,7 +17,7 @@ import { openSecret, toMinor, fromMinor, todayStr, COUPON_TYPES } from '../servi
 import { DEFAULT_HOTEL_SLABS, chargePercent, slabText, readSlabs } from '../cancellation.js';
 import { parsePhone, checkEmail } from '../../contact-form/validate.js';
 import { contactInput } from '../contact.js';
-import { presentTotals, splitJson } from '../totals.js';
+import { presentTotals, splitJson, saleFields, uniqueSales } from '../totals.js';
 import taxonomyTree from '../../../services/taxonomyTree.js';
 import registry from '../../../models/registry.js';
 import { createPricing, ruleStatus } from './pricing.js';
@@ -1972,6 +1972,7 @@ export function createHotelService(ctx, models) {
   }
   const amenityList = (keys, catalog) => (keys || []).map((k) => ({ key: k, label: catalog[k] || String(k).replace(/[-_]+/g, ' ') }));
 
+  const priceOnly = (from) => { if (!from) return null; const { sale, ...rest } = from; return rest; }; // eslint-disable-line no-unused-vars
   async function publicHotel(h, { images, categoriesById, locationsById, from = null } = {}) {
     const loc = h.locationId ? locationsById?.get(h.locationId) : null;
     return {
@@ -1984,7 +1985,8 @@ export function createHotelService(ctx, models) {
       rating: h.ratingCount ? { average: Number(h.ratingAvg), count: h.ratingCount } : null,
       amenities: amenityList(h.amenities, HOTEL_AMENITIES),
       checkInTime: h.checkInTime, checkOutTime: h.checkOutTime,
-      fromPrice: from,
+      fromPrice: priceOnly(from),
+      ...(from?.sale || noSale()), // onSale, activeSale, sales, percentageOfSales, salesPriceSplit
       // Extras the guest can add when booking: send { extras: [{ key, qty }] } to /quote and /bookings.
       stayPackages: (h.stayPackages || []).filter((p) => p.active !== false).map((p) => ({ key: p.key, name: p.name, description: p.description, price: p.price, charge: p.charge, chargeLabel: CHARGE_TYPES[p.charge] || p.charge, maxQuantity: p.maxQty || 1, gstPercent: p.taxRate ?? 18, image: images?.get(p.imageId) || null })),
     };
@@ -2085,19 +2087,106 @@ export function createHotelService(ctx, models) {
     return { data, meta: { pagination: { page, pageSize, total: out.length, pageCount: Math.max(1, Math.ceil(out.length / pageSize)) }, dates: hasDates ? { checkIn: query.checkIn, checkOut: query.checkOut, nights: nightsBetween(query.checkIn, query.checkOut) } : null } };
   }
 
-  /** Lowest offer for a hotel: per night price (+ total when dates are given). */
+  // ── Sale of a property (same fields as packages) ──
+  const noSale = () => ({ onSale: false, activeSale: null, sales: [], ...saleFields(false) });
+  const offerDays = (rule, price) => ({ price: fromMinor(price), startDate: rule.saleFrom, endDate: rule.saleTo });
+  /** The running sale, with the room and rate it is for. regular / sale: paise per room-night as entered. */
+  const activeOf = (offer, room, plan, regular, sale) => ({ ...offerDays(offer.rule, sale), offer: offer.rule.name, badge: offer.rule.badge || null, endsAt: offer.endsAt, minNights: offer.rule.minNights || 1, roomType: room?.name || null, ratePlan: plan?.name || null, regularPrice: fromMinor(regular) });
+  /**
+   * Time offers of a property on its base rates, lowest sale price first:
+   *   live  — live right now [{ offer, room, plan, regular, sale }]; not when the stay dates are over, the sale rooms are taken, or the price is not lower
+   *   sales — every offer once: { price, startDate, endDate, status, offer }
+   */
+  async function salesOfHotel(h, rooms, plans, at = new Date()) {
+    const rules = plans.length ? (await pricing.loadRules(h.id)).filter((r) => r.kind === 'offer') : [];
+    if (!rules.length) return { live: [], sales: [] };
+    const rated = plans.map((plan) => ({ plan, room: rooms.find((r) => r.id === plan.roomTypeId), regular: toMinor(plan.baseRate) })).filter((x) => x.room && x.regular > 0);
+    const sold = await pricing.soldByOffer(rules.flatMap((r) => (r.slots || []).map((x, i) => (x.maxRooms ? `${r.id}:${i}` : null)).filter(Boolean)));
+    const live = [];
+    for (const x of rated) {
+      const offer = pricing.liveOffer(rules, x.room, x.plan, at);
+      if (!offer || (offer.rule.stayTo && offer.rule.stayTo < today())) continue;
+      if (offer.slot.maxRooms && (sold.get(offer.key) || 0) >= offer.slot.maxRooms) continue;
+      const sale = pricing.applyOffer(offer.slot, x.regular);
+      if (sale > 0 && sale < x.regular) live.push({ ...x, offer, sale });
+    }
+    live.sort((a, b) => a.sale - b.sale);
+    const sales = [];
+    for (const r of rules) {
+      const now = live.find((x) => x.offer.rule.id === r.id);
+      const prices = now ? [now.sale] : rated.filter((x) => pricing.inScope(r, x.room, x.plan)).flatMap((x) => (r.slots || []).map((sl) => pricing.applyOffer(sl, x.regular)).filter((v) => v > 0 && v < x.regular));
+      if (!prices.length) continue;
+      const st = pricing.ruleStatus(r, at).key;
+      const status = now ? 'running' : st === 'upcoming' || st === 'today' || (st === 'done-today' && r.saleTo > today()) ? 'upcoming' : 'ended';
+      sales.push({ ...offerDays(r, Math.min(...prices)), status, offer: r.name });
+    }
+    return { live, sales: uniqueSales(sales) };
+  }
+  /** Sale fields without dates: price per night of the cheapest rate with a live offer. */
+  function saleNow({ live, sales }, uid) {
+    const x = live[0];
+    if (!x) return { ...noSale(), sales };
+    const t = nightTax(x.sale, uid);
+    const split = { price: fromMinor(t.gross - t.tax), tax: fromMinor(t.tax), total: fromMinor(t.gross), taxRate: t.rate };
+    return { onSale: true, activeSale: activeOf(x.offer, x.room, x.plan, x.regular, x.sale), sales, ...saleFields(true, split, { regular: x.regular, sale: x.sale }) };
+  }
+  /** Sale fields of a priced stay (quote): per room-night, with the GST that was really worked out for it. */
+  function saleOfStay(q, sales, roomsCount) {
+    const line = q?.valid.find((l) => l.offer);
+    if (!line || !(q.savings > 0)) return { ...noSale(), sales };
+    const n = q.nights * roomsCount;
+    const total = Math.round(q.totals.total / n);
+    const tax = Math.round(q.totals.tax / n);
+    const net = q.totals.total - q.totals.tax;
+    const rates = [...new Set(q.valid.flatMap((l) => l.nightly.map((x) => x.taxRate)))];
+    const split = { price: fromMinor(total - tax), tax: fromMinor(tax), total: fromMinor(total), taxRate: rates.length === 1 ? rates[0] : net > 0 ? Math.round((q.totals.tax / net) * 10000) / 100 : 0 };
+    const sale = q.valid.reduce((t, l) => t + l.nightly.reduce((u, x) => u + x.rate, 0), 0);
+    return { onSale: true, activeSale: activeOf(line.offer, line.roomType, line.plan, Math.round((sale + q.savings) / n), Math.round(sale / n)), sales, ...saleFields(true, split, { regular: sale + q.savings, sale }) };
+  }
+
+  /**
+   * Regular price and sale price now for the admin tables (drafts and closed properties too), per night as entered:
+   *   hotels Map(hotelId → px) · rooms Map(roomTypeId → px, its cheapest rate) · plans Map(planId → px)
+   *   px = { regularPrice, salePrice, onSale, percentageOfSales, activeSale, sales }
+   */
+  async function tablePrices(hotelList) {
+    const out = { hotels: new Map(), rooms: new Map(), plans: new Map() };
+    if (!hotelList.length) return out;
+    const allRooms = await RoomType.findAll({ where: { hotelId: hotelList.map((h) => h.id) } });
+    const allPlans = allRooms.length ? await RatePlan.findAll({ where: { roomTypeId: allRooms.map((r) => r.id) } }) : [];
+    for (const h of hotelList) {
+      const rooms = allRooms.filter((r) => r.hotelId === h.id);
+      const onSell = new Set(rooms.filter((r) => r.active).map((r) => r.id));
+      const plans = allPlans.filter((p) => rooms.some((r) => r.id === p.roomTypeId));
+      const { live, sales } = await salesOfHotel(h, rooms.filter((r) => r.active), plans.filter((p) => p.active && onSell.has(p.roomTypeId)));
+      const px = (list, hits, saleList = []) => {
+        const x = hits[0];
+        const regular = list.map((p) => toMinor(p.baseRate)).filter((v) => v > 0);
+        if (!x) return { regularPrice: regular.length ? fromMinor(Math.min(...regular)) : null, salePrice: null, onSale: false, percentageOfSales: null, activeSale: null, sales: saleList };
+        return { regularPrice: fromMinor(x.regular), salePrice: fromMinor(x.sale), onSale: true, percentageOfSales: saleFields(true, {}, { regular: x.regular, sale: x.sale }).percentageOfSales, activeSale: activeOf(x.offer, x.room, x.plan, x.regular, x.sale), sales: saleList };
+      };
+      out.hotels.set(h.id, px(plans.filter((p) => p.active && onSell.has(p.roomTypeId)), live, sales));
+      for (const r of rooms) out.rooms.set(r.id, px(plans.filter((p) => p.roomTypeId === r.id && p.active), live.filter((x) => x.room.id === r.id)));
+      for (const p of plans) out.plans.set(p.id, px([p], live.filter((x) => x.plan.id === p.id)));
+    }
+    return out;
+  }
+
+  /** Lowest offer for a hotel: per night price (+ total when dates are given); `sale` = its sale fields. */
   async function bestOffer(h, stay) {
     const rooms = await RoomType.findAll({ where: { hotelId: h.id, active: true } });
     const plans = rooms.length ? await RatePlan.findAll({ where: { roomTypeId: rooms.map((r) => r.id), active: true } }) : [];
+    const offers = await salesOfHotel(h, rooms, plans);
     if (!stay) {
       const prices = plans.map((p) => toMinor(p.baseRate)).filter((p) => p > 0);
       if (!prices.length) return null;
       const low = Math.min(...prices);
       const t = nightTax(low, h.entryUid);
       // perNightSplit: { price (before GST), tax (GST), total, taxRate } — "Price ₹x + GST ₹y".
-      return { perNight: fromMinor(low), perNightSplit: { price: fromMinor(t.gross - t.tax), tax: fromMinor(t.tax), total: fromMinor(t.gross), taxRate: t.rate }, currency: currency(), taxesIncluded: Boolean(taxCfg(h.entryUid).inclusive) };
+      return { sale: saleNow(offers, h.entryUid), perNight: fromMinor(low), perNightSplit: { price: fromMinor(t.gross - t.tax), tax: fromMinor(t.tax), total: fromMinor(t.gross), taxRate: t.rate }, currency: currency(), taxesIncluded: Boolean(taxCfg(h.entryUid).inclusive) };
     }
     let best = null;
+    let onSale = null; // the cheapest stay with a live offer (may be another room than the cheapest one)
     for (const r of rooms) {
       if (stay.adults > r.maxAdults * stay.rooms || stay.adults + stay.children > r.maxOccupancy * stay.rooms) continue;
       for (const p of plans.filter((x) => x.roomTypeId === r.id)) {
@@ -2105,11 +2194,12 @@ export function createHotelService(ctx, models) {
         const kids = Math.ceil(stay.children / stay.rooms);
         const q = await quote({ hotelId: h.id, checkIn: stay.checkIn, checkOut: stay.checkOut, rooms: Array.from({ length: stay.rooms }, () => ({ roomTypeId: r.id, ratePlanId: p.id, adults: Math.min(per, r.maxAdults), children: Math.min(kids, r.maxChildren) })) });
         if (!q.ok) continue;
+        if (q.valid.some((l) => l.offer) && (!onSale || q.totals.total < onSale.totals.total)) onSale = q;
         if (!best || q.totals.total < best.total) best = { total: q.totals.total, tax: q.totals.tax, roomType: r.name, ratePlan: p.name, nights: q.nights };
       }
     }
     const per = (v) => Math.round(v / best.nights / stay.rooms);
-    return best ? { perNight: fromMinor(per(best.total)), perNightSplit: { price: fromMinor(per(best.total) - per(best.tax)), tax: fromMinor(per(best.tax)), total: fromMinor(per(best.total)) }, total: fromMinor(best.total), totalSplit: { price: fromMinor(best.total - best.tax), tax: fromMinor(best.tax), total: fromMinor(best.total) }, roomType: best.roomType, ratePlan: best.ratePlan, currency: currency(), taxesIncluded: true } : null;
+    return best ? { sale: saleOfStay(onSale, offers.sales, stay.rooms), perNight: fromMinor(per(best.total)), perNightSplit: { price: fromMinor(per(best.total) - per(best.tax)), tax: fromMinor(per(best.tax)), total: fromMinor(per(best.total)) }, total: fromMinor(best.total), totalSplit: { price: fromMinor(best.total - best.tax), tax: fromMinor(best.tax), total: fromMinor(best.total) }, roomType: best.roomType, ratePlan: best.ratePlan, currency: currency(), taxesIncluded: true } : null;
   }
 
   async function hotelBySlug(slug) {
@@ -2203,7 +2293,7 @@ export function createHotelService(ctx, models) {
     allottedMap, allotmentNightsUsed, sellableOn, overbookOn, bookedMap, dayMap,
     roomOptions, loadRoomOptions, addRoomOptions, saveRoomOptions, roomOptionUsage, datePricesInput, datePriceFor,
     cfg, money, audit, bookingSnap, today, currency, wc, wcEnabled,
-    cfgFor, KIND_SETTINGS, seedCategories, categories, categoryParents, taxonomySlugs, bestOffer, categorySubtree, saveCategory, locationTree, saveLocation, deleteLocation, descendantIds,
+    cfgFor, KIND_SETTINGS, seedCategories, categories, categoryParents, taxonomySlugs, bestOffer, tablePrices, categorySubtree, saveCategory, locationTree, saveLocation, deleteLocation, descendantIds,
     hotelInput, saveHotel, getHotel, trashHotel, restoreHotel,
     saveRoomType, trashRoomType, saveRatePlan, deleteRatePlan, roomTypeInput, ratePlanInput, peakBooked,
     PAY_MODE_LABELS, payModesFor, CHANGE_MODES, taxCfg, nightTax, pricesToday, regularFrom, hotelLabel, pricing, ruleStatus, nightPrice, calendar, bulkUpdate, resetCalendar, addReview, bookedMap, nightRate, quote, quoteJson, taxSlabs, paymentMethods,

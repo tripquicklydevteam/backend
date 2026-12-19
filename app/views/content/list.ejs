@@ -147,6 +147,7 @@
           <% if (canDelete) { %><th class="check-col"><input type="checkbox" data-select-all aria-label="Select all"></th><% } %>
           <th style="width:64px"><% if (isTrash) { %>ID<% } else { %><a href="<%= sortLink('id') %>">ID</a><% } %></th>
           <% columns.forEach((c) => { %><th><% if (isTrash) { %><%= c.replace(/_/g, ' ') %><% } else { %><a href="<%= sortLink(c) %>"><%= c.replace(/_/g, ' ') %><%= sortField === c ? (sortDir === 'asc' ? ' ↑' : ' ↓') : '' %></a><% } %></th><% }) %>
+          <% if (locals.listPrices) { %><th title="<%= listPrices.unit %>">Regular price</th><th title="<%= listPrices.unit %>">Sale price</th><% } %>
           <% if (schema.draftAndPublish) { %><th>Status</th><% } %>
           <% if (!isSingle) { %><th class="featured-col"><% if (isTrash) { %>Featured<% } else { %><a href="<%= sortLink('isFeatured') %>" title="Sort by featured">Featured<%= sortField === 'isFeatured' ? (sortDir === 'asc' ? ' ↑' : ' ↓') : '' %></a><% } %></th><% } %>
           <% if (isTrash) { %>
@@ -166,6 +167,7 @@
           <% columns.forEach((c, i) => { %>
             <td class="truncate"><% if (i === 0 && !isTrash) { %><a class="row-link" href="<%= base %>/<%= e.id %>"><%= fmt(schema.attributes[c], e[c]) %></a><% } else if (i === 0) { %><strong><%= fmt(schema.attributes[c], e[c]) %></strong><% } else { %><%= fmt(schema.attributes[c], e[c]) %><% } %></td>
           <% }) %>
+          <% if (locals.listPrices) { %><%- include('../partials/price-cells', { px: listPrices.prices.get(e.id), pxMoney: listPrices.money }) %><% } %>
           <% if (schema.draftAndPublish) { %><td><span class="badge badge-<%= e.status %>"><%= e.status %></span><% if (e.status === 'scheduled' && e.scheduledAt) { %><div class="subtle schedule-when" title="Publishes automatically"><%= formatDate(e.scheduledAt) %></div><% } %></td><% } %>
           <% if (!isSingle) { %>
           <td class="featured-col">

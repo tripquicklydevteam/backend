@@ -19,6 +19,7 @@ import { forbidden, notFound, HttpError, ValidationError } from '../../services/
 import { defineModels } from './models.js';
 import { User, Role } from '../../models/index.js';
 import { FESTIVAL_MODES, PACKAGE_OFFER_MODES } from './packagePricing.js';
+import { packageStatus } from './packageStatus.js';
 import { createInventory, SEAT_STATUSES } from './inventory.js';
 import { registerWcDatasets, orderWhere } from './dataTransfer.js';
 import hotelModule from './hotel/index.js';
@@ -366,6 +367,14 @@ export default {
       if (['permissionsMigrated', 'customersImported', 'taxesPermMigrated', 'packagePermsMigrated', 'reviewPermsMigrated', 'actionRightsMigrated', 'walletPermsMigrated'].some((k) => next[k] !== c[k])) await ctx.setConfig(next);
     };
     await upgrade().catch((err) => console.error('[woocommerce] upgrade failed:', err.message));
+
+    // Content Manager lists of packages: Regular price and Sale price columns.
+    hooks.register('entry.listPrices', async ({ uid, ids, user }) => {
+      if (!ctx.enabled() || !wc.isPackageType(uid) || !(await permissionService.can(user, 'read', 'wc-packages'))) return null;
+      const scope = await ctx.access.scopeFor(user);
+      await ctx.access.markVisibility(user);
+      return { unit: 'per person', money: wc.viewMoney, prices: await wc.tablePrices(uid, ids.filter((id) => ctx.access.packageAllowed(scope, uid, id))) };
+    }, { plugin: 'woocommerce' });
 
     // "Package data" box in the entry editor (WooCommerce "Product data").
     hooks.register('entry.editorPanels', async ({ uid, id, user }) => {
@@ -717,11 +726,14 @@ export default {
         const schema = registry.getSchema(type);
         const result = await ctx.entryService.findMany(type, { page: req.query.page, pageSize: 20, q: req.query.q, sort: 'updatedAt:desc' }, { includePrivate: true });
         const metas = await wc.metasFor(type, result.data.map((e) => e.id));
+        const prices = await wc.tablePrices(type, result.data.map((e) => e.id));
         for (const e of result.data) {
           if (!ctx.access.packageAllowed(scopeOf(res), type, e.id)) continue; // not one of this user's packages
           const meta = metas.get(e.id) || wc.metaDefaults(type, e.id);
           const raw = await ctx.entryService.getRaw(type, e.id);
-          rows.push({ entry: e, meta, info: wc.packageInfo(type, schema, { ...(raw?.data || {}), id: e.id }, meta) });
+          if (wc.bookingStyle(type) === 'fixed-dates') meta.seatsTaken = await wc.seatsTaken(type, e.id); // sold-out dates
+          const info = wc.packageInfo(type, schema, { ...(raw?.data || {}), id: e.id }, meta);
+          rows.push({ entry: e, meta, px: prices.get(e.id), info, status: packageStatus({ info, meta, entryStatus: e.status || null }) });
         }
         pagination = result.meta.pagination;
       }
@@ -1139,6 +1151,14 @@ export default {
       const query = invQuery(req.query);
       const r = await inv().list({ ...query, scope: scopeOf(res) });
       const choices = await wc.packageChoices();
+      // Regular and sale price per person (GST included, like "Price today"); Group Packages per travel date.
+      const prices = new Map();
+      for (const uid of wc.packageTypes()) {
+        const ids = [...new Set([...r.rows, ...r.personal].map((x) => x.key.split(':')).filter(([t]) => t === uid).map(([, id]) => Number(id)))];
+        for (const [id, p] of await wc.tablePrices(uid, ids, { gross: true })) prices.set(`${uid}:${id}`, p);
+      }
+      for (const x of r.personal) x.px = prices.get(x.key);
+      for (const x of r.rows) x.px = x.fixed ? prices.get(x.key)?.dates.get(x.date) : prices.get(x.key);
       res.render(ctx.view('inventory'), {
         title: 'Package inventory', ...common(), ...r, query: { ...query, from: r.from, to: r.to }, types: wc.packageTypes().map((uid) => ({ uid, name: registry.getSchema(uid)?.displayName || uid })),
         packages: choices.filter((c) => ctx.access.packageAllowed(scopeOf(res), c.uid, c.id)).map((c) => ({ key: `${c.uid}:${c.id}`, name: c.name, type: c.type, fixed: c.fixed, dates: c.dates.map((d) => d.date) })), SEAT_STATUSES, perms: res.locals.wcPerms, errors: {}, form: {},
@@ -1788,7 +1808,7 @@ export default {
       res.json(result);
     });
     /** Filter lists for one package type: Package Categories + Destinations (trees, with package counts). */
-    router.get('/packages/meta', async (req, res) => res.json({ data: await wc.packageFilters({ type: req.query.type }) }));
+    router.get('/packages/meta', async (req, res) => res.json({ data: await wc.packageFilters({ type: req.query.type, level: req.query.level }) }));
     /** Package festival prices & time offers (current and upcoming) — for banners and countdowns. */
     router.get('/offers', async (req, res) => {
       const t = todayStr();

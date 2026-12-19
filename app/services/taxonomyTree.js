@@ -5,8 +5,13 @@
  *
  *   await taxonomyTree.rows('package-category')            → published entries [{ id, name, slug, parentId, level, path, … }]
  *   await taxonomyTree.resolve('destination', 'kerala,12')  → [Set(ids of Kerala and below), Set(12 and below)] (unknown → empty set)
+ *
+ * Level: 1 = top (main category / country), 2 = one below … Destinations store names instead: Country 1 › Zone 2 › State 3 › Place 4.
+ *   taxonomyTree.parseLevels('1,2') → Set(1, 2) · '' → null (no filter) · 'Country' → Set(1) · anything else → 400
  */
 import registry from '../models/registry.js';
+import { HttpError } from './errors.js';
+import { LEVELS } from './destinationService.js';
 
 const MAX_ROWS = 20_000;
 
@@ -68,5 +73,27 @@ function ordered(list) {
   return out;
 }
 
-export const taxonomyTree = { rows, resolve, descendants, ordered, values };
+/** The level of an entry as a number (1 = top), whether the type stores numbers or names (destination). */
+const levelOf = (v) => { const i = LEVELS.indexOf(v); return i >= 0 ? i + 1 : Number(v) || null; };
+
+/** ?level=1 | 1,2 | [1, 2] | Country → Set of numbers; empty → null (no filter). */
+function parseLevels(input) {
+  const raw = values(input && typeof input === 'object' && !Array.isArray(input) ? Object.values(input) : input);
+  if (!raw.length) return null;
+  return new Set(raw.map((v) => {
+    const named = LEVELS.findIndex((l) => l.toLowerCase() === v.toLowerCase());
+    if (named >= 0) return named + 1;
+    if (/^[1-9]\d{0,2}$/.test(v)) return Number(v);
+    throw new HttpError(400, `level must be a number from 1 (1 = top level), or ${LEVELS.join(' / ')} — comma-separated for several.`);
+  }));
+}
+
+/** Content API filter for the levels: { level: { $in: [...] } } in the values the type stores. */
+function levelFilter(schema, levels) {
+  const named = schema.attributes.level?.type === 'enumeration';
+  const list = [...levels].map((n) => (named ? LEVELS[n - 1] : n)).filter((x) => x !== undefined);
+  return list.length ? { level: { $in: list } } : { id: { $in: [0] } }; // e.g. level 9 of destinations: nothing
+}
+
+export const taxonomyTree = { rows, resolve, descendants, ordered, values, levelOf, parseLevels, levelFilter };
 export default taxonomyTree;

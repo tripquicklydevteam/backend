@@ -25,6 +25,8 @@ import { ensureStayPackagesField } from './stayPackages.js';
 import { createContentSync, HOTEL_UID } from './contentSync.js';
 import { FESTIVAL_MODES, OFFER_MODES } from './pricing.js';
 import chartSvg from '../../../services/chartSvg.js';
+import taxonomyTree from '../../../services/taxonomyTree.js';
+import { saleFields } from '../totals.js';
 import { walletDisplayName } from '../wallet.js';
 import {
   BOOKING_STATUSES, PAYMENT_STATUSES, HOTEL_STATUSES, MEAL_PLANS, AC_TYPES, PAYMENT_RULES, BED_TYPES, ROOM_CATEGORIES, SOURCES,
@@ -199,6 +201,7 @@ export default {
           const best = h.status === 'published' ? await svc.bestOffer(h, null) : null;
           out.set(h.entryId, {
             per: 'night', bookable: Boolean(best) && h.status === 'published', price: best ? best.perNight : null, priceSplit: best?.perNightSplit || null,
+            ...(best?.sale || { onSale: false, activeSale: null, sales: [], ...saleFields(false) }),
             currency: best?.currency || svc.currency(), pricesIncludeTax: best ? best.taxesIncluded : Boolean(svc.taxCfg(uid).inclusive),
             starRating: h.starRating || null, rating: h.ratingCount ? { average: Number(h.ratingAvg), count: h.ratingCount } : null, propertyId: h.id, slug: h.slug,
           });
@@ -206,6 +209,16 @@ export default {
         return out;
       },
     } : null), { plugin: 'hotel' });
+    // Content Manager lists of hotels / homestays: Regular price and Sale price columns.
+    hooks.register('entry.listPrices', async ({ uid, ids, user }) => {
+      if (!ctx.enabled() || !PROPERTY_UIDS.includes(uid) || !(await permissionService.can(user, 'read', 'hotel-properties'))) return null;
+      const acc = svc.wc()?.access;
+      const scope = acc ? await acc.scopeFor(user) : null;
+      if (acc) await acc.markVisibility(user);
+      const list = (await models.Hotel.findAll({ where: { entryUid: uid, entryId: { [Op.in]: ids.length ? ids : [0] } } })).filter((h) => !acc || acc.hotelAllowed(scope, h.id));
+      const { hotels } = await svc.tablePrices(list);
+      return { unit: 'per night', money: acc ? acc.viewMoney(svc.money) : svc.money, prices: new Map(list.map((h) => [h.entryId, hotels.get(h.id)])) };
+    }, { plugin: 'hotel' });
     // Every payment and refund of the section's bookings (the user's own properties) — WooCommerce → Invoices → Payments.
     hooks.register('wc.paymentTransactions', async ({ area, user } = {}) => {
       if (!ctx.enabled() || !AREA_UID[area] || !(await permissionService.can(user, 'read', 'hotel-bookings'))) return null;
@@ -734,7 +747,7 @@ export default {
         const days = [7, 14, 30, 60].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
         const ov = await overview(req, hotelId ? hotels.filter((h) => h.id === hotelId) : hotels, from, days);
         const wcfg = ctx.manager.getConfig?.('woocommerce') || {};
-        return res.render(ctx.view('inventory-overview'), { title: 'Hotel inventory', hotels, hotelId, ov, alertEmail: wcfg.stockAlertEmail || '', offerHours: wcfg.waitlistOfferHours || 24 });
+        return res.render(ctx.view('inventory-overview'), { title: 'Hotel inventory', roomPrices: (await svc.tablePrices([...new Map(ov.rows.filter((x) => x.hotel).map((x) => [x.hotel.id, x.hotel])).values()])).rooms, hotels, hotelId, ov, alertEmail: wcfg.stockAlertEmail || '', offerHours: wcfg.waitlistOfferHours || 24 });
       }
       const hotels = await hotelOptions(req);
       const hotelId = Number(req.query.hotel) || hotels[0]?.id || null;
@@ -868,7 +881,8 @@ export default {
       const locs = new Map((await models.HotelLocation.findAll()).map((l) => [l.id, l]));
       const trashCount = await models.Hotel.count({ where: { deletedAt: { [Op.ne]: null } }, paranoid: false });
       const images = await svc.imageMap(hotels.map((h) => h.coverImageId));
-      res.render(ctx.view('hotels'), { title: 'Hotels', PROPERTY_KINDS, kindOf, hotels, stats, cats, locs, images, trash, trashCount, q, query: req.query });
+      const prices = (await svc.tablePrices(hotels)).hotels;
+      res.render(ctx.view('hotels'), { title: 'Hotels', prices, PROPERTY_KINDS, kindOf, hotels, stats, cats, locs, images, trash, trashCount, q, query: req.query });
     });
     const contentUrl = (h) => (h?.entryId ? `/admin/content/${kindOf(h).uid}/${h.entryId}` : `/admin/content/${kindOf(h).uid}/new`);
     /** Hotel overview: details come from the Hotel content type; rooms, rates and booking status from here. */
@@ -882,7 +896,7 @@ export default {
       const loc = hotel.locationId ? await models.HotelLocation.findByPk(hotel.locationId) : null;
       const upcoming = await models.HotelBooking.count({ where: { hotelId: hotel.id, status: { [Op.in]: ['pending', 'confirmed', 'checked_in'] }, checkOut: { [Op.gte]: svc.today() } } });
       res.render(ctx.view('hotel-form'), {
-        title: hotel.name, hotel, rooms, plans, images, cats, loc, upcoming, contentUrl: contentUrl(hotel),
+        title: hotel.name, hotel, rooms, plans, planPrices: (await svc.tablePrices([hotel])).plans, images, cats, loc, upcoming, contentUrl: contentUrl(hotel),
         canEditDetails: await permissionService.can(req.user, 'update', kindOf(hotel).uid), canCreateEntry: await permissionService.can(req.user, 'create', kindOf(hotel).uid), canReadEntry: await permissionService.can(req.user, 'read', kindOf(hotel).uid),
       });
     });
@@ -1123,19 +1137,22 @@ export default {
       const typeOf = (row) => PROPERTY_KINDS[kindOfTaxonomy(row.entryUid) || 'hotel-property'].key;
       const want = req.query.propertyType ? String(req.query.propertyType).split(',').map(uidForKind).filter(Boolean).map((u) => PROPERTY_KINDS[u].key) : null;
       const keep = (row) => !want || want.includes(typeOf(row));
+      const levels = taxonomyTree.parseLevels(req.query.level); // ?level=1 → main categories and countries only
+      const onLevel = (n) => !levels || levels.has(n);
       const allCats = await svc.categories();
-      const cats = allCats.filter(keep);
       const parents = await svc.categoryParents(allCats); // nested categories: parentId → the category one level up
+      const catLevel = (id) => { let n = 1; let p = parents.get(id); while (p && n < 50) { n += 1; p = parents.get(p); } return n; };
+      const cats = allCats.filter((c) => keep(c) && onLevel(catLevel(c.id)));
       // The slug of the content entry (what editors see); the engine may have added "-1" to keep hotel and homestay slugs apart. Search accepts both.
       const slugs = await svc.taxonomySlugs(Object.values(PROPERTY_KINDS).flatMap((k) => [k.categoryUid, k.locationUid]));
       const slugOf = (row, fallbackUid) => (row.entryId && slugs.get(`${row.entryUid || fallbackUid}:${row.entryId}`)) || row.slug;
-      const tree = (await svc.locationTree()).filter(({ row }) => keep(row));
+      const tree = (await svc.locationTree()).filter(({ row, depth }) => keep(row) && onLevel(depth + 1));
       res.json({
         data: {
           currency: svc.currency(), pricesIncludeTax: Boolean(svc.taxCfg().inclusive), childFreeAge: ctx.config().childFreeAge, maxNights: ctx.config().maxNights, maxRooms: ctx.config().maxRoomsPerBooking,
           propertyTypes: Object.values(PROPERTY_KINDS).map((k) => ({ key: k.key, label: k.label, plural: k.plural })),
-          categories: cats.map((c) => ({ id: c.id, name: c.name, slug: slugOf(c, 'hotel-category'), kind: c.kind, parentId: parents.get(c.id) ?? null, propertyType: typeOf(c) })),
-          locations: tree.map(({ row, depth }) => ({ id: row.id, name: row.name, slug: slugOf(row, 'hotel-location'), kind: row.kind, parentId: row.parentId, depth, path: row.fullPath, propertyType: typeOf(row) })),
+          categories: cats.map((c) => ({ id: c.id, name: c.name, slug: slugOf(c, 'hotel-category'), kind: c.kind, parentId: parents.get(c.id) ?? null, level: catLevel(c.id), propertyType: typeOf(c) })),
+          locations: tree.map(({ row, depth }) => ({ id: row.id, name: row.name, slug: slugOf(row, 'hotel-location'), kind: row.kind, parentId: row.parentId, level: depth + 1, depth, path: row.fullPath, propertyType: typeOf(row) })),
           amenities: { hotel: HOTEL_AMENITIES, room: ROOM_AMENITIES }, mealPlans: MEAL_PLANS, roomCategories: ROOM_CATEGORIES, bedTypes: BED_TYPES, roomViews: ROOM_VIEWS, starRatings: [1, 2, 3, 4, 5],
           // Coupons: send { coupon: 'CODE' } with POST /quote and /bookings — errors.coupon explains why a code does not apply.
           coupons: { enabled: Boolean(svc.wc()), types: COUPON_TYPES },

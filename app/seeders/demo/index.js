@@ -35,6 +35,7 @@ import contentTypeService from '../../services/contentTypeService.js';
 import passwordService from '../../services/passwordService.js';
 import settingsService from '../../services/settingsService.js';
 import hooks from '../../services/hooks.js';
+import packageCategoryService from '../../services/packageCategoryService.js';
 import { phonesOf, rememberPhones } from '../../services/demoContacts.js';
 import { HttpError } from '../../services/errors.js';
 
@@ -348,6 +349,7 @@ export async function importDemo({ password = null, allowProduction = false, use
     if (live.has('customer_accounts')) await sequelize.query(`UPDATE ${quote(physicalTable('customer_accounts'))} SET password_hash = ?, failed_login_attempts = 0, locked_until = NULL`, { replacements: [hash], transaction });
   });
   await resetSequences(Object.keys(counts));
+  await packageCategoryService.repair().catch((err) => warnings.push(`Category / location levels: ${err.message}`));
 
   // Images
   let copied = 0;

@@ -46,6 +46,7 @@ function packageGroup(type) {
     folders: [
       { title: 'Filters & list', items: [
         { id: 'store.packages.meta', name: `${t.title} filters: categories & destinations`, preset: p, note: 'Category and destination trees with package counts (including everything below each one).' },
+        { id: 'store.packages.meta', name: `${t.title} filters: main categories & countries only (level 1)`, preset: { ...p, level: 1 }, example: 'store.packages.meta#level-1', note: '`level: 1` = main categories and countries; 2 = the level below (sub-categories, zones); `"1,2"` = both. Load the next level when the visitor opens one, or send the chosen id / slug to the list: it includes everything below.' },
         { id: 'store.packages', name: `List ${t.noun}s (category + destination filter)`, preset: { ...p, category: `{{${t.cat}}}`, destination: `{{${t.dest}}}` }, rename,
           note: '`category`: every listed category must match (each including its sub-categories). `destination`: any listed destination (each including the places below it). Leave a filter out to list all.' },
         { id: 'store.packages', name: `${t.title}s: price, duration, hotel rating, tickets (all filters)`, rename,
@@ -68,7 +69,9 @@ function packageGroup(type) {
         { id: 'content.find', name: `${t.title} entries, cheapest first (price filter)`, preset: { plural: t.plural, sort: 'price:asc', minPrice: 0, maxPrice: 100000 } },
         { id: 'content.findOne', name: `One ${t.noun} entry`, preset: { plural: t.plural, idOrSlug: `{{${t.var}}}` } },
         { id: 'content.find', name: 'Package Category entries', preset: { plural: 'package-categories' }, note: 'Each has parent (the category one level up), level and full_path.' },
+        { id: 'content.find', name: 'Package Category entries: main categories only (level 1)', preset: { plural: 'package-categories', level: 1 } },
         { id: 'content.find', name: 'Destination entries', preset: { plural: 'destinations' }, note: 'Country › Zone › State › Place: parent, level, region (National / International) and full_path.' },
+        { id: 'content.find', name: 'Destination entries: countries only (level 1)', preset: { plural: 'destinations', level: 1 }, example: 'content.find#destinations-level-1', note: '1 Country · 2 Zone · 3 State · 4 Place (the names work too).' },
       ] },
     ],
   };
@@ -87,6 +90,7 @@ function propertyGroup(kind) {
     folders: [
       { title: 'Filters & search', items: [
         { id: 'hotels.meta', name: `${t.title} filters: categories, locations, amenities`, preset: p, rename: r, note: `${t.catLabel} and ${t.locLabel} trees (parentId), amenities, meal plans, star ratings.` },
+        { id: 'hotels.meta', name: `${t.title} filters: main categories & countries only (level 1)`, preset: { ...p, level: 1 }, rename: r, example: `hotels.meta#${kind}-level-1`, note: '`level: 1` = main categories and countries; 2 = the level below (sub-categories, states); `"1,2"` = both.' },
         { id: 'hotels.search', name: `Search ${t.title} (category + location filter)`, preset: { ...p, category: `{{${r.hotel_category || 'hotel_category'}}}`, location: `{{${r.hotel_location || 'hotel_location'}}}` }, rename: r,
           note: '`category`: every listed category must match (each including its sub-categories). `location`: that location and everything below it. Add checkIn / checkOut for live prices.' },
         { id: 'hotels.search', name: `Search ${t.title} by destination, dates, stars, rating & price`, rename: r,
@@ -117,7 +121,9 @@ function propertyGroup(kind) {
         { id: 'content.find', name: `${t.title} entries, cheapest first (price filter)`, preset: { plural: t.plural, sort: 'price:asc', minPrice: 0, maxPrice: 50000 } },
         { id: 'content.findOne', name: `One ${t.noun} entry`, preset: { plural: t.plural, idOrSlug: `{{${r.hotel_id || 'hotel_id'}}}` } },
         { id: 'content.find', name: `${t.catLabel} entries`, preset: { plural: t.cats }, note: 'parent = the category one level up.' },
+        { id: 'content.find', name: `${t.catLabel} entries: main categories only (level 1)`, preset: { plural: t.cats, level: 1 } },
         { id: 'content.find', name: `${t.locLabel} entries`, preset: { plural: t.locs }, note: 'parent, level and full_path (Country › State › City › Area).' },
+        { id: 'content.find', name: `${t.locLabel} entries: countries only (level 1)`, preset: { plural: t.locs, level: 1 }, example: `content.find#${t.locs}-level-1` },
       ] },
     ],
   };

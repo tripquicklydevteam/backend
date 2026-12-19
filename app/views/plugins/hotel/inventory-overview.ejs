@@ -43,7 +43,7 @@
       <tbody>
         <% ov.rows.forEach((row) => { %>
         <tr>
-          <td class="ov-name"><strong><%= row.rt.name %></strong><div class="subtle"><%= row.hotel?.name %> · <%= row.rt.totalRooms %> rooms<%= row.rt.overbookLimit ? ` · overbook ${row.rt.overbookLimit}` : '' %></div></td>
+          <td class="ov-name"><strong><%= row.rt.name %></strong><div class="subtle"><%= row.hotel?.name %> · <%= row.rt.totalRooms %> rooms<%= row.rt.overbookLimit ? ` · overbook ${row.rt.overbookLimit}` : '' %></div><% const s = roomPrices.get(row.rt.id); if (s && s.regularPrice !== null) { %><div class="subtle">Regular <%= hMoney(toMinor(s.regularPrice)) %><% if (s.onSale) { %> · <strong>Sale <%= hMoney(toMinor(s.salePrice)) %></strong> (−<%= s.percentageOfSales %>%)<% } %></div><% } %></td>
           <% row.cells.forEach((c) => { %><td class="ov-cell ov-<%= c.st %>" title="<%= dd(c.date) %>: <%= c.sold %> sold<%= c.held ? ` (${c.held} on hold)` : '' %> of <%= c.sell %><%= c.allotted ? ` · ${c.allotted} allotted` : '' %><%= c.ooo ? ` · ${c.ooo} out of order` : '' %><%= c.waiting ? ` · ${c.waiting} waiting` : '' %>"><b><%= c.st === 'overbooked' ? `−${c.over}` : c.st === 'closed' ? '✕' : c.avail %></b><small><%= c.occ %>%</small></td><% }) %>
         </tr>
         <% }) %>

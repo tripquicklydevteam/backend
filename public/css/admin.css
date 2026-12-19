@@ -1952,3 +1952,12 @@ a.viz-stat:hover { border-color: var(--border-strong); }
 .aem-docs-title { font-size: 1.1rem; margin: var(--s5, 24px) 0 4px; }
 .aem-docs-lead { margin: 0 0 var(--s3, 12px); max-width: 980px; }
 .aem-docs-card-fe { border-top: 3px solid var(--primary, #2563eb); }
+
+/* Regular price / Sale price columns (partials/price-cells) */
+.price-regular.is-cut { color: var(--text-3); text-decoration: line-through; }
+.price-sale { font-variant-numeric: tabular-nums; }
+.price-line + .price-line { margin-top: 4px; }
+
+/* WooCommerce → Packages: booking status with its reason */
+.pkg-status { min-width: 220px; max-width: 340px; }
+.pkg-status .subtle, .pkg-status .pkg-fix { font-size: 12px; line-height: 1.4; margin-top: 4px; }

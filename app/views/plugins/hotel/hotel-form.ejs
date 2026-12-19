@@ -24,13 +24,14 @@
     <div class="card-head"><div><h3>Room types & rates</h3><div class="sub">Deluxe, Super Deluxe, Suite… each with its own rooms, occupancy and rate plans.</div></div><% if (hp.properties.create && !hotel.deletedAt) { %><a class="btn btn-sm btn-primary" href="<%= newRoomUrl %>"><%- include('../../partials/icon', { name: 'plus' }) %> Add room type</a><% } %></div>
     <% if (!rooms.length) { %><div class="card-body"><p class="subtle">No room types yet. Add one with its price, then open the hotel for booking.</p></div><% } else { %>
     <div class="table-wrap"><table class="table">
-      <thead><tr><th>Room type</th><th>Rooms</th><th>Guests</th><th>Rate plans</th><th></th></tr></thead>
+      <thead><tr><th>Room type</th><th>Rooms</th><th>Guests</th><th>Rate plan · Regular price / night</th><th>Sale price / night</th><th></th></tr></thead>
       <tbody><% rooms.forEach((r) => { const ps = plans.filter((p) => p.roomTypeId === r.id); %>
         <tr class="<%= r.active ? '' : 'hl-off' %>">
           <td><a class="row-link" href="<%= roomUrl(r) %>"><%= r.name %></a><div class="subtle"><%= ROOM_CATEGORIES[r.category] || r.category %> · <%= BED_TYPES[r.bedType] %><%= r.sizeSqft ? ` · ${r.sizeSqft} sq ft` : '' %><%= r.active ? '' : ' · inactive' %></div></td>
           <td><%= r.totalRooms %></td>
           <td class="subtle"><%= r.maxAdults %> adults · <%= r.maxChildren %> children</td>
-          <td class="subtle"><%= ps.length ? ps.map((p) => `${p.name} ${hMoney(toMinor(p.baseRate))}${p.active ? '' : ' (off)'}`).join(' · ') : 'No rates' %></td>
+          <td class="nowrap"><% if (!ps.length) { %><span class="subtle">No rates</span><% } %><% ps.forEach((p) => { %><div class="price-line"><%= p.name %> <strong><%= hMoney(toMinor(p.baseRate)) %></strong><%= p.active ? '' : ' (off)' %></div><% }) %></td>
+          <td class="nowrap"><% ps.forEach((p) => { const s = planPrices.get(p.id); %><div class="price-line"><% if (s?.onSale) { %><strong><%= hMoney(toMinor(s.salePrice)) %></strong> <span class="badge badge-success">−<%= s.percentageOfSales %>%</span> <span class="subtle"><%= s.activeSale.offer %></span><% } else { %><span class="subtle">—</span><% } %></div><% }) %></td>
           <td class="actions"><a class="btn btn-sm btn-ghost" href="<%= roomUrl(r) %>"><%= hp.properties.update ? 'Edit' : 'View' %></a></td>
         </tr>
       <% }) %></tbody>

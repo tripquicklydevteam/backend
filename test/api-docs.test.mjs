@@ -45,3 +45,39 @@ for (const audience of ['full', 'frontend']) {
     for (const r of all) if (r.request.body?.raw) assert.doesNotThrow(() => JSON.parse(r.request.body.raw), r.name);
   });
 }
+
+test('level filter: values, names and errors; destinations store names, the other trees numbers', async () => {
+  const { taxonomyTree: T } = await import('../app/services/taxonomyTree.js');
+  assert.equal(T.parseLevels(undefined), null);
+  assert.equal(T.parseLevels(''), null);
+  assert.deepEqual([...T.parseLevels(1)], [1]);
+  assert.deepEqual([...T.parseLevels('1, 2')], [1, 2]);
+  assert.deepEqual([...T.parseLevels(['2', 3])], [2, 3]);
+  assert.deepEqual([...T.parseLevels('country')], [1]);
+  for (const bad of ['0', '-1', '1.5', 'abc']) assert.throws(() => T.parseLevels(bad), { status: 400 });
+  assert.deepEqual(['Country', 'Place', 2, '3'].map(T.levelOf), [1, 4, 2, 3]);
+  const named = { attributes: { level: { type: 'enumeration' } } };
+  assert.deepEqual(T.levelFilter(named, new Set([1, 3])), { level: { $in: ['Country', 'State'] } });
+  assert.deepEqual(T.levelFilter(named, new Set([9])), { id: { $in: [0] } });
+  assert.deepEqual(T.levelFilter({ attributes: { level: { type: 'integer' } } }, new Set([1])), { level: { $in: [1] } });
+});
+
+test('groups 1 – 4 have the level 1 requests, with examples of level 1 only', async () => {
+  const m = await model('frontend');
+  for (const key of ['group-package', 'personal-package', 'hotel', 'homestay-villa']) {
+    const items = m.groups.find((g) => g.key === key).endpoints.filter((e) => e.preset?.level === 1);
+    assert.equal(items.length, 3, key);
+    for (const e of items) {
+      const d = e.response.data;
+      const rows = Array.isArray(d) ? d : [...d.categories, ...(d.destinations || d.locations)];
+      assert.ok(rows.length && rows.every((r) => r.level === 1 || r.level === 'Country'), `${key}: ${e.title}`);
+    }
+  }
+});
+
+test('Postman: only the level 1 requests send a level; the normal filter lists stay complete', async () => {
+  const all = requests(docs.postmanCollection(await model('frontend')).item).filter((r) => r.request.body?.raw);
+  const withLevel = all.filter((r) => Object.hasOwn(JSON.parse(r.request.body.raw), 'level'));
+  assert.equal(withLevel.length, 12);
+  for (const r of withLevel) assert.match(r.name, /level 1/);
+});

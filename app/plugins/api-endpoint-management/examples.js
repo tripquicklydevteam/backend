@@ -472,8 +472,32 @@ export const EXAMPLES = {
         "pricesIncludeTax": true,
         "taxRate": 5,
         "onSale": true,
-        "activeSale": null,
-        "sales": [],
+        "activeSale": {
+          "price": 16650,
+          "startDate": "2026-12-12",
+          "endDate": "2026-12-18",
+          "travelDate": "2027-02-20",
+          "bookableOnline": true
+        },
+        "sales": [
+          {
+            "price": 16650,
+            "startDate": "2026-12-12",
+            "endDate": "2026-12-18",
+            "status": "running",
+            "offer": "Weekend flash sale (demo)",
+            "travelDates": [
+              "2027-02-20"
+            ]
+          }
+        ],
+        "percentageOfSales": 10,
+        "salesPriceSplit": {
+          "price": 15857.14,
+          "tax": 792.86,
+          "total": 16650,
+          "taxRate": 5
+        },
         "fixedDates": [
           {
             "date": "2027-01-09",
@@ -501,6 +525,13 @@ export const EXAMPLES = {
                 "status": "running"
               }
             ],
+            "percentageOfSales": 17.78,
+            "salesPriceSplit": {
+              "price": 14485.71,
+              "tax": 724.29,
+              "total": 15210,
+              "taxRate": 5
+            },
             "persons": {
               "min": 1,
               "max": 12
@@ -941,8 +972,32 @@ export const EXAMPLES = {
       "pricesIncludeTax": true,
       "taxRate": 5,
       "onSale": true,
-      "activeSale": null,
-      "sales": [],
+      "activeSale": {
+        "price": 16650,
+        "startDate": "2026-12-12",
+        "endDate": "2026-12-18",
+        "travelDate": "2027-02-20",
+        "bookableOnline": true
+      },
+      "sales": [
+        {
+          "price": 16650,
+          "startDate": "2026-12-12",
+          "endDate": "2026-12-18",
+          "status": "running",
+          "offer": "Weekend flash sale (demo)",
+          "travelDates": [
+            "2027-02-20"
+          ]
+        }
+      ],
+      "percentageOfSales": 10,
+      "salesPriceSplit": {
+        "price": 15857.14,
+        "tax": 792.86,
+        "total": 16650,
+        "taxRate": 5
+      },
       "fixedDates": [
         {
           "date": "2027-01-09",
@@ -970,6 +1025,13 @@ export const EXAMPLES = {
               "status": "running"
             }
           ],
+          "percentageOfSales": 17.78,
+          "salesPriceSplit": {
+            "price": 14485.71,
+            "tax": 724.29,
+            "total": 15210,
+            "taxRate": 5
+          },
           "persons": {
             "min": 1,
             "max": 12
@@ -1393,8 +1455,32 @@ export const EXAMPLES = {
       "pricesIncludeTax": true,
       "taxRate": 5,
       "onSale": true,
-      "activeSale": null,
-      "sales": [],
+      "activeSale": {
+        "price": 16650,
+        "startDate": "2026-12-12",
+        "endDate": "2026-12-18",
+        "travelDate": "2027-02-20",
+        "bookableOnline": true
+      },
+      "sales": [
+        {
+          "price": 16650,
+          "startDate": "2026-12-12",
+          "endDate": "2026-12-18",
+          "status": "running",
+          "offer": "Weekend flash sale (demo)",
+          "travelDates": [
+            "2027-02-20"
+          ]
+        }
+      ],
+      "percentageOfSales": 10,
+      "salesPriceSplit": {
+        "price": 15857.14,
+        "tax": 792.86,
+        "total": 16650,
+        "taxRate": 5
+      },
       "fixedDates": [
         {
           "date": "2027-01-09",
@@ -1422,6 +1508,13 @@ export const EXAMPLES = {
               "status": "running"
             }
           ],
+          "percentageOfSales": 17.78,
+          "salesPriceSplit": {
+            "price": 14485.71,
+            "tax": 724.29,
+            "total": 15210,
+            "taxRate": 5
+          },
           "persons": {
             "min": 1,
             "max": 12
@@ -3886,6 +3979,7 @@ export const EXAMPLES = {
           "slug": "budget",
           "kind": "class",
           "parentId": null,
+          "level": 1,
           "propertyType": "hotel"
         }
       ],
@@ -3896,6 +3990,7 @@ export const EXAMPLES = {
           "slug": "himachal-pradesh",
           "kind": "state",
           "parentId": 1,
+          "level": 2,
           "depth": 1,
           "path": "India › Himachal Pradesh",
           "propertyType": "hotel"
@@ -4137,6 +4232,35 @@ export const EXAMPLES = {
           "currency": "INR",
           "taxesIncluded": true
         },
+        "onSale": true,
+        "activeSale": {
+          "price": 6300,
+          "startDate": "2026-12-19",
+          "endDate": "2026-12-20",
+          "offer": "Weekend flash sale",
+          "badge": "Flash sale",
+          "endsAt": "2026-12-19T23:59",
+          "minNights": 1,
+          "roomType": "Pool View Room",
+          "ratePlan": "With breakfast",
+          "regularPrice": 7000
+        },
+        "sales": [
+          {
+            "price": 6300,
+            "startDate": "2026-12-19",
+            "endDate": "2026-12-20",
+            "status": "running",
+            "offer": "Weekend flash sale"
+          }
+        ],
+        "percentageOfSales": 10,
+        "salesPriceSplit": {
+          "price": 6300,
+          "tax": 315,
+          "total": 6615,
+          "taxRate": 5
+        },
         "stayPackages": [
           {
             "key": "…",
@@ -4323,6 +4447,11 @@ export const EXAMPLES = {
         "currency": "INR",
         "taxesIncluded": false
       },
+      "onSale": false,
+      "activeSale": null,
+      "sales": [],
+      "percentageOfSales": null,
+      "salesPriceSplit": null,
       "stayPackages": [
         {
           "key": "…",
@@ -4413,7 +4542,7 @@ export const EXAMPLES = {
           "name": "Munnar",
           "slug": "munnar",
           "kind": "City",
-          "level": 1,
+          "level": 3,
           "full_path": "India › Kerala › Munnar",
           "sort_order": 0,
           "short_description": "Hotels in Munnar.",
@@ -6955,8 +7084,22 @@ export const EXAMPLES = {
             "startDate": "2026-12-08",
             "endDate": "2027-01-06",
             "status": "running"
+          },
+          {
+            "price": 19710,
+            "startDate": "2026-12-12",
+            "endDate": "2026-12-18",
+            "status": "running",
+            "offer": "Weekend flash sale (demo)"
           }
         ],
+        "percentageOfSales": 17.88,
+        "salesPriceSplit": {
+          "price": 18771.43,
+          "tax": 938.57,
+          "total": 19710,
+          "taxRate": 5
+        },
         "fixedDates": null,
         "persons": {
           "min": 2,
@@ -7387,8 +7530,22 @@ export const EXAMPLES = {
           "startDate": "2026-12-10",
           "endDate": "2027-01-02",
           "status": "running"
+        },
+        {
+          "price": 28710,
+          "startDate": "2026-12-12",
+          "endDate": "2026-12-18",
+          "status": "running",
+          "offer": "Weekend flash sale (demo)"
         }
       ],
+      "percentageOfSales": 16.78,
+      "salesPriceSplit": {
+        "price": 27342.86,
+        "tax": 1367.14,
+        "total": 28710,
+        "taxRate": 5
+      },
       "fixedDates": null,
       "persons": {
         "min": 2,
@@ -7764,6 +7921,7 @@ export const EXAMPLES = {
           "slug": "budget",
           "kind": "class",
           "parentId": null,
+          "level": 1,
           "propertyType": "homestay-villa"
         }
       ],
@@ -7774,6 +7932,7 @@ export const EXAMPLES = {
           "slug": "himachal-pradesh",
           "kind": "state",
           "parentId": 25,
+          "level": 2,
           "depth": 1,
           "path": "India › Himachal Pradesh",
           "propertyType": "homestay-villa"
@@ -8015,6 +8174,35 @@ export const EXAMPLES = {
           "currency": "INR",
           "taxesIncluded": true
         },
+        "onSale": true,
+        "activeSale": {
+          "price": 2400,
+          "startDate": "2026-12-19",
+          "endDate": "2026-12-20",
+          "offer": "Weekend flash sale",
+          "badge": "Flash sale",
+          "endsAt": "2026-12-19T23:59",
+          "minNights": 1,
+          "roomType": "Orchard Room",
+          "ratePlan": "Room only",
+          "regularPrice": 3000
+        },
+        "sales": [
+          {
+            "price": 2400,
+            "startDate": "2026-12-19",
+            "endDate": "2026-12-20",
+            "status": "running",
+            "offer": "Weekend flash sale"
+          }
+        ],
+        "percentageOfSales": 20,
+        "salesPriceSplit": {
+          "price": 2400,
+          "tax": 120,
+          "total": 2520,
+          "taxRate": 5
+        },
         "stayPackages": []
       }
     ],
@@ -8144,6 +8332,11 @@ export const EXAMPLES = {
         "currency": "INR",
         "taxesIncluded": false
       },
+      "onSale": false,
+      "activeSale": null,
+      "sales": [],
+      "percentageOfSales": null,
+      "salesPriceSplit": null,
       "stayPackages": [],
       "entryId": 1,
       "details": {
@@ -10274,6 +10467,32 @@ export const EXAMPLES = {
           "regularPrice": 29500,
           "salePrice": 26550,
           "onSale": true,
+          "activeSale": {
+            "price": 26550,
+            "startDate": "2026-12-12",
+            "endDate": "2026-12-18",
+            "travelDate": "2027-02-27",
+            "bookableOnline": true
+          },
+          "sales": [
+            {
+              "price": 26550,
+              "startDate": "2026-12-12",
+              "endDate": "2026-12-18",
+              "status": "running",
+              "offer": "Weekend flash sale (demo)",
+              "travelDates": [
+                "2027-02-27"
+              ]
+            }
+          ],
+          "percentageOfSales": 10,
+          "salesPriceSplit": {
+            "price": 25285.71,
+            "tax": 1264.29,
+            "total": 26550,
+            "taxRate": 5
+          },
           "priceSplit": {
             "price": 25285.71,
             "tax": 1264.29,
@@ -10289,7 +10508,6 @@ export const EXAMPLES = {
           "pricesIncludeTax": true,
           "taxRate": 5,
           "currency": "INR",
-          "activeSale": null,
           "festival": null,
           "offer": {
             "id": 2,
@@ -10635,6 +10853,32 @@ export const EXAMPLES = {
         "regularPrice": 29500,
         "salePrice": 26550,
         "onSale": true,
+        "activeSale": {
+          "price": 26550,
+          "startDate": "2026-12-12",
+          "endDate": "2026-12-18",
+          "travelDate": "2027-02-27",
+          "bookableOnline": true
+        },
+        "sales": [
+          {
+            "price": 26550,
+            "startDate": "2026-12-12",
+            "endDate": "2026-12-18",
+            "status": "running",
+            "offer": "Weekend flash sale (demo)",
+            "travelDates": [
+              "2027-02-27"
+            ]
+          }
+        ],
+        "percentageOfSales": 10,
+        "salesPriceSplit": {
+          "price": 25285.71,
+          "tax": 1264.29,
+          "total": 26550,
+          "taxRate": 5
+        },
         "priceSplit": {
           "price": 25285.71,
           "tax": 1264.29,
@@ -10650,7 +10894,6 @@ export const EXAMPLES = {
         "pricesIncludeTax": true,
         "taxRate": 5,
         "currency": "INR",
-        "activeSale": null,
         "festival": null,
         "offer": {
           "id": 2,
@@ -10990,6 +11233,27 @@ export const EXAMPLES = {
           "regularPrice": 34500,
           "salePrice": 28710,
           "onSale": true,
+          "activeSale": {
+            "price": 31900,
+            "startDate": "2026-12-10",
+            "endDate": "2027-01-02"
+          },
+          "sales": [
+            {
+              "price": 28710,
+              "startDate": "2026-12-12",
+              "endDate": "2026-12-18",
+              "status": "running",
+              "offer": "Weekend flash sale (demo)"
+            }
+          ],
+          "percentageOfSales": 16.78,
+          "salesPriceSplit": {
+            "price": 27342.86,
+            "tax": 1367.14,
+            "total": 28710,
+            "taxRate": 5
+          },
           "priceSplit": {
             "price": 27342.86,
             "tax": 1367.14,
@@ -11005,11 +11269,6 @@ export const EXAMPLES = {
           "pricesIncludeTax": true,
           "taxRate": 5,
           "currency": "INR",
-          "activeSale": {
-            "price": 31900,
-            "startDate": "2026-12-10",
-            "endDate": "2027-01-02"
-          },
           "festival": null,
           "offer": {
             "id": 2,
@@ -11352,6 +11611,27 @@ export const EXAMPLES = {
         "regularPrice": 34500,
         "salePrice": 28710,
         "onSale": true,
+        "activeSale": {
+          "price": 31900,
+          "startDate": "2026-12-10",
+          "endDate": "2027-01-02"
+        },
+        "sales": [
+          {
+            "price": 28710,
+            "startDate": "2026-12-12",
+            "endDate": "2026-12-18",
+            "status": "running",
+            "offer": "Weekend flash sale (demo)"
+          }
+        ],
+        "percentageOfSales": 16.78,
+        "salesPriceSplit": {
+          "price": 27342.86,
+          "tax": 1367.14,
+          "total": 28710,
+          "taxRate": 5
+        },
         "priceSplit": {
           "price": 27342.86,
           "tax": 1367.14,
@@ -11367,11 +11647,6 @@ export const EXAMPLES = {
         "pricesIncludeTax": true,
         "taxRate": 5,
         "currency": "INR",
-        "activeSale": {
-          "price": 31900,
-          "startDate": "2026-12-10",
-          "endDate": "2027-01-02"
-        },
         "festival": null,
         "offer": {
           "id": 2,
@@ -11861,6 +12136,11 @@ export const EXAMPLES = {
             "total": 7770,
             "taxRate": 5
           },
+          "onSale": false,
+          "activeSale": null,
+          "sales": [],
+          "percentageOfSales": null,
+          "salesPriceSplit": null,
           "currency": "INR",
           "pricesIncludeTax": false,
           "starRating": 4,
@@ -12337,6 +12617,11 @@ export const EXAMPLES = {
           "total": 7770,
           "taxRate": 5
         },
+        "onSale": false,
+        "activeSale": null,
+        "sales": [],
+        "percentageOfSales": null,
+        "salesPriceSplit": null,
         "currency": "INR",
         "pricesIncludeTax": false,
         "starRating": 4,
@@ -12733,6 +13018,11 @@ export const EXAMPLES = {
             "total": 2730,
             "taxRate": 5
           },
+          "onSale": false,
+          "activeSale": null,
+          "sales": [],
+          "percentageOfSales": null,
+          "salesPriceSplit": null,
           "currency": "INR",
           "pricesIncludeTax": false,
           "starRating": 3,
@@ -13136,6 +13426,11 @@ export const EXAMPLES = {
           "total": 2730,
           "taxRate": 5
         },
+        "onSale": false,
+        "activeSale": null,
+        "sales": [],
+        "percentageOfSales": null,
+        "salesPriceSplit": null,
         "currency": "INR",
         "pricesIncludeTax": false,
         "starRating": 3,
@@ -13935,7 +14230,7 @@ export const EXAMPLES = {
         "parent": {
           "id": 23
         },
-        "level": 1,
+        "level": 3,
         "full_path": "India › Andaman & Nicobar › Havelock Island",
         "destination": {
           "id": 33
@@ -13971,7 +14266,7 @@ export const EXAMPLES = {
       "parent": {
         "id": 23
       },
-      "level": 1,
+      "level": 3,
       "full_path": "India › Andaman & Nicobar › Havelock Island",
       "destination": {
         "id": 33
@@ -14782,6 +15077,725 @@ export const EXAMPLES = {
       "updatedAt": "2026-12-17T02:54:31.000Z"
     },
     "meta": {}
+  },
+  "store.packages.meta#level-1": {
+    "data": {
+      "type": "group-package",
+      "types": [
+        "group-package",
+        "personal-package"
+      ],
+      "categories": [
+        {
+          "id": 1,
+          "name": "Adventure",
+          "slug": "adventure",
+          "parentId": null,
+          "level": 1,
+          "path": "Adventure",
+          "sortOrder": 0,
+          "depth": 0,
+          "packages": 1
+        },
+        {
+          "id": 10,
+          "name": "Pilgrimage",
+          "slug": "pilgrimage",
+          "parentId": null,
+          "level": 1,
+          "path": "Pilgrimage",
+          "sortOrder": 1,
+          "depth": 0,
+          "packages": 1
+        }
+      ],
+      "destinations": [
+        {
+          "id": 1,
+          "name": "India",
+          "slug": "india",
+          "parentId": null,
+          "level": "Country",
+          "path": "India",
+          "region": "National",
+          "code": "IN",
+          "depth": 0,
+          "packages": 5
+        },
+        {
+          "id": 57,
+          "name": "Indonesia",
+          "slug": "indonesia",
+          "parentId": null,
+          "level": "Country",
+          "path": "Indonesia",
+          "region": "International",
+          "code": "ID",
+          "depth": 0,
+          "packages": 0
+        }
+      ],
+      "filters": {
+        "price": {
+          "min": 18500,
+          "max": 45000
+        },
+        "days": {
+          "min": 6,
+          "max": 10
+        },
+        "nights": {
+          "min": 5,
+          "max": 9
+        },
+        "hotelRating": [
+          "1 Star",
+          "2 Star",
+          "3 Star",
+          "4 Star",
+          "5 Star"
+        ],
+        "trainIncluded": [
+          true,
+          false
+        ],
+        "flightIncluded": [
+          true,
+          false
+        ],
+        "onSale": 0,
+        "sort": [
+          "featured",
+          "price:asc",
+          "price:desc",
+          "duration:asc",
+          "duration:desc",
+          "rating:desc",
+          "newest",
+          "name:asc"
+        ]
+      }
+    }
+  },
+  "hotels.meta#hotel-level-1": {
+    "data": {
+      "currency": "INR",
+      "pricesIncludeTax": false,
+      "childFreeAge": 5,
+      "maxNights": 30,
+      "maxRooms": 10,
+      "propertyTypes": [
+        {
+          "key": "hotel",
+          "label": "Hotel",
+          "plural": "Hotels"
+        },
+        {
+          "key": "homestay-villa",
+          "label": "Homestay & Villa",
+          "plural": "Homestays & Villas"
+        }
+      ],
+      "categories": [
+        {
+          "id": 3,
+          "name": "Budget",
+          "slug": "budget",
+          "kind": "class",
+          "parentId": null,
+          "level": 1,
+          "propertyType": "hotel"
+        },
+        {
+          "id": 18,
+          "name": "Standard",
+          "slug": "standard",
+          "kind": "class",
+          "parentId": null,
+          "level": 1,
+          "propertyType": "hotel"
+        }
+      ],
+      "locations": [
+        {
+          "id": 1,
+          "name": "India",
+          "slug": "india",
+          "kind": "country",
+          "parentId": null,
+          "level": 1,
+          "depth": 0,
+          "path": "India",
+          "propertyType": "hotel"
+        }
+      ],
+      "amenities": {
+        "hotel": {
+          "wifi": "Free Wi-Fi",
+          "parking": "Free parking",
+          "pool": "Swimming pool",
+          "restaurant": "Restaurant",
+          "bar": "Bar",
+          "room_service": "24-hour room service",
+          "front_desk_24h": "24-hour front desk",
+          "power_backup": "Power backup",
+          "lift": "Lift",
+          "ac": "Air conditioning",
+          "spa": "Spa",
+          "gym": "Fitness centre",
+          "airport_shuttle": "Airport transfer",
+          "laundry": "Laundry",
+          "doctor_on_call": "Doctor on call",
+          "travel_desk": "Travel desk",
+          "kids_play": "Kids play area",
+          "banquet": "Banquet hall",
+          "conference": "Conference room",
+          "garden": "Garden",
+          "bonfire": "Bonfire",
+          "beach_access": "Beach access",
+          "pet_friendly": "Pets allowed",
+          "wheelchair": "Wheelchair accessible",
+          "ev_charging": "EV charging",
+          "cctv": "CCTV",
+          "breakfast": "Breakfast available",
+          "veg_only": "Pure veg kitchen"
+        },
+        "room": {
+          "ac": "Air conditioning",
+          "tv": "TV",
+          "wifi": "Wi-Fi",
+          "kettle": "Tea / coffee maker",
+          "minibar": "Minibar",
+          "safe": "In-room safe",
+          "heater": "Room heater",
+          "geyser": "Hot water",
+          "bathtub": "Bathtub",
+          "balcony": "Balcony",
+          "work_desk": "Work desk",
+          "wardrobe": "Wardrobe",
+          "toiletries": "Toiletries",
+          "hair_dryer": "Hair dryer",
+          "iron": "Iron",
+          "fridge": "Fridge",
+          "sofa": "Sofa",
+          "kitchenette": "Kitchenette",
+          "private_pool": "Private pool",
+          "jacuzzi": "Jacuzzi",
+          "sound_proof": "Soundproof"
+        }
+      },
+      "mealPlans": {
+        "EP": "Room only (EP)",
+        "CP": "Breakfast included (CP)",
+        "MAP": "Breakfast + lunch or dinner (MAP)",
+        "AP": "All meals (AP)",
+        "AI": "All inclusive"
+      },
+      "roomCategories": {
+        "standard": "Standard",
+        "deluxe": "Deluxe",
+        "super-deluxe": "Super Deluxe",
+        "premium": "Premium",
+        "executive": "Executive",
+        "club": "Club",
+        "suite": "Suite",
+        "family-room": "Family Room",
+        "cottage": "Cottage",
+        "villa": "Villa",
+        "tent": "Luxury Tent",
+        "dormitory": "Dormitory"
+      },
+      "bedTypes": {
+        "king": "King bed",
+        "queen": "Queen bed",
+        "double": "Double bed",
+        "twin": "Twin beds",
+        "single": "Single bed",
+        "bunk": "Bunk beds",
+        "sofa": "Sofa bed"
+      },
+      "roomViews": {
+        "valley": "Valley view",
+        "mountain": "Mountain view",
+        "sea": "Sea view",
+        "lake": "Lake view",
+        "river": "River view",
+        "garden": "Garden view",
+        "pool": "Pool view",
+        "city": "City view",
+        "forest": "Forest view",
+        "courtyard": "Courtyard view",
+        "none": "No view"
+      },
+      "starRatings": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "coupons": {
+        "enabled": true,
+        "types": {
+          "percent": "Percentage discount",
+          "fixed_cart": "Fixed cart discount",
+          "fixed_package": "Fixed discount per traveller / guest",
+          "fixed_night": "Fixed discount per room-night (hotels)"
+        }
+      }
+    }
+  },
+  "hotels.meta#homestay-villa-level-1": {
+    "data": {
+      "currency": "INR",
+      "pricesIncludeTax": false,
+      "childFreeAge": 5,
+      "maxNights": 30,
+      "maxRooms": 10,
+      "propertyTypes": [
+        {
+          "key": "hotel",
+          "label": "Hotel",
+          "plural": "Hotels"
+        },
+        {
+          "key": "homestay-villa",
+          "label": "Homestay & Villa",
+          "plural": "Homestays & Villas"
+        }
+      ],
+      "categories": [
+        {
+          "id": 22,
+          "name": "Budget",
+          "slug": "budget",
+          "kind": "class",
+          "parentId": null,
+          "level": 1,
+          "propertyType": "homestay-villa"
+        },
+        {
+          "id": 23,
+          "name": "Premium",
+          "slug": "premium",
+          "kind": "class",
+          "parentId": null,
+          "level": 1,
+          "propertyType": "homestay-villa"
+        }
+      ],
+      "locations": [
+        {
+          "id": 25,
+          "name": "India",
+          "slug": "india",
+          "kind": "country",
+          "parentId": null,
+          "level": 1,
+          "depth": 0,
+          "path": "India",
+          "propertyType": "homestay-villa"
+        }
+      ],
+      "amenities": {
+        "hotel": {
+          "wifi": "Free Wi-Fi",
+          "parking": "Free parking",
+          "pool": "Swimming pool",
+          "restaurant": "Restaurant",
+          "bar": "Bar",
+          "room_service": "24-hour room service",
+          "front_desk_24h": "24-hour front desk",
+          "power_backup": "Power backup",
+          "lift": "Lift",
+          "ac": "Air conditioning",
+          "spa": "Spa",
+          "gym": "Fitness centre",
+          "airport_shuttle": "Airport transfer",
+          "laundry": "Laundry",
+          "doctor_on_call": "Doctor on call",
+          "travel_desk": "Travel desk",
+          "kids_play": "Kids play area",
+          "banquet": "Banquet hall",
+          "conference": "Conference room",
+          "garden": "Garden",
+          "bonfire": "Bonfire",
+          "beach_access": "Beach access",
+          "pet_friendly": "Pets allowed",
+          "wheelchair": "Wheelchair accessible",
+          "ev_charging": "EV charging",
+          "cctv": "CCTV",
+          "breakfast": "Breakfast available",
+          "veg_only": "Pure veg kitchen"
+        },
+        "room": {
+          "ac": "Air conditioning",
+          "tv": "TV",
+          "wifi": "Wi-Fi",
+          "kettle": "Tea / coffee maker",
+          "minibar": "Minibar",
+          "safe": "In-room safe",
+          "heater": "Room heater",
+          "geyser": "Hot water",
+          "bathtub": "Bathtub",
+          "balcony": "Balcony",
+          "work_desk": "Work desk",
+          "wardrobe": "Wardrobe",
+          "toiletries": "Toiletries",
+          "hair_dryer": "Hair dryer",
+          "iron": "Iron",
+          "fridge": "Fridge",
+          "sofa": "Sofa",
+          "kitchenette": "Kitchenette",
+          "private_pool": "Private pool",
+          "jacuzzi": "Jacuzzi",
+          "sound_proof": "Soundproof"
+        }
+      },
+      "mealPlans": {
+        "EP": "Room only (EP)",
+        "CP": "Breakfast included (CP)",
+        "MAP": "Breakfast + lunch or dinner (MAP)",
+        "AP": "All meals (AP)",
+        "AI": "All inclusive"
+      },
+      "roomCategories": {
+        "standard": "Standard",
+        "deluxe": "Deluxe",
+        "super-deluxe": "Super Deluxe",
+        "premium": "Premium",
+        "executive": "Executive",
+        "club": "Club",
+        "suite": "Suite",
+        "family-room": "Family Room",
+        "cottage": "Cottage",
+        "villa": "Villa",
+        "tent": "Luxury Tent",
+        "dormitory": "Dormitory"
+      },
+      "bedTypes": {
+        "king": "King bed",
+        "queen": "Queen bed",
+        "double": "Double bed",
+        "twin": "Twin beds",
+        "single": "Single bed",
+        "bunk": "Bunk beds",
+        "sofa": "Sofa bed"
+      },
+      "roomViews": {
+        "valley": "Valley view",
+        "mountain": "Mountain view",
+        "sea": "Sea view",
+        "lake": "Lake view",
+        "river": "River view",
+        "garden": "Garden view",
+        "pool": "Pool view",
+        "city": "City view",
+        "forest": "Forest view",
+        "courtyard": "Courtyard view",
+        "none": "No view"
+      },
+      "starRatings": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "coupons": {
+        "enabled": true,
+        "types": {
+          "percent": "Percentage discount",
+          "fixed_cart": "Fixed cart discount",
+          "fixed_package": "Fixed discount per traveller / guest",
+          "fixed_night": "Fixed discount per room-night (hotels)"
+        }
+      }
+    }
+  },
+  "content.find#destinations-level-1": {
+    "data": [
+      {
+        "id": 1,
+        "name": "India",
+        "slug": "india",
+        "level": "Country",
+        "parent": null,
+        "code": "IN",
+        "region": "National",
+        "full_path": "India",
+        "short_description": "Mountains, beaches, deserts and backwaters — one country, every kind of holiday.",
+        "description": "<p>Mountains, beaches, deserts and backwaters — one country, every kind of holiday.</p>",
+        "image": {
+          "id": 3,
+          "name": "india.jpg",
+          "alternativeText": "Incredible India (demo image)",
+          "caption": null,
+          "width": 1600,
+          "height": 1000,
+          "mime": "image/jpeg",
+          "ext": ".jpg",
+          "size": 28405,
+          "url": "/uploads/dummy/dummy-india-fc847b.jpg",
+          "thumbnailUrl": "/uploads/dummy/formats/thumbnail_dummy-india-fc847b.webp",
+          "folderId": null,
+          "kind": "image",
+          "createdAt": "2026-12-12T13:17:31.000Z",
+          "updatedAt": "2026-12-12T13:17:31.000Z",
+          "absoluteUrl": "https://cms.example.com/uploads/dummy/dummy-india-fc847b.jpg",
+          "absoluteThumbnailUrl": "https://cms.example.com/uploads/dummy/formats/thumbnail_dummy-india-fc847b.webp",
+          "formats": {
+            "thumbnail": {
+              "url": "/uploads/dummy/formats/thumbnail_dummy-india-fc847b.webp",
+              "absoluteUrl": "https://cms.example.com/uploads/dummy/formats/thumbnail_dummy-india-fc847b.webp",
+              "width": 245,
+              "height": 156,
+              "size": 1398,
+              "mime": "image/webp",
+              "label": "Thumbnail"
+            },
+            "small": {
+              "url": "/uploads/dummy/formats/small_dummy-india-fc847b.webp",
+              "absoluteUrl": "https://cms.example.com/uploads/dummy/formats/small_dummy-india-fc847b.webp",
+              "width": 500,
+              "height": 313,
+              "size": 2884,
+              "mime": "image/webp",
+              "label": "Small"
+            },
+            "medium": {
+              "url": "/uploads/dummy/formats/medium_dummy-india-fc847b.webp",
+              "absoluteUrl": "https://cms.example.com/uploads/dummy/formats/medium_dummy-india-fc847b.webp",
+              "width": 750,
+              "height": 469,
+              "size": 4870,
+              "mime": "image/webp",
+              "label": "Medium"
+            },
+            "large": {
+              "url": "/uploads/dummy/formats/large_dummy-india-fc847b.webp",
+              "absoluteUrl": "https://cms.example.com/uploads/dummy/formats/large_dummy-india-fc847b.webp",
+              "width": 1000,
+              "height": 625,
+              "size": 6910,
+              "mime": "image/webp",
+              "label": "Large"
+            }
+          },
+          "srcset": "https://cms.example.com/uploads/dummy/formats/small_dummy-india-fc847b.webp 500w, https://cms.example.com/uploads/dummy/formats/medium_dummy-india-fc847b.webp 750w, https://cms.example.com/uploads/dummy/formats/large_dummy-india-fc847b.webp 1000w, https://cms.example.com/uploads/dummy/dummy-india-fc847b.jpg 1600w",
+          "focalPoint": null
+        },
+        "gallery": [
+          {
+            "id": 3,
+            "name": "india.jpg",
+            "alternativeText": "Incredible India (demo image)",
+            "caption": null,
+            "width": 1600,
+            "height": 1000,
+            "mime": "image/jpeg",
+            "ext": ".jpg",
+            "size": 28405,
+            "url": "/uploads/dummy/dummy-india-fc847b.jpg",
+            "thumbnailUrl": "/uploads/dummy/formats/thumbnail_dummy-india-fc847b.webp",
+            "folderId": null,
+            "kind": "image",
+            "createdAt": "2026-12-12T13:17:31.000Z",
+            "updatedAt": "2026-12-12T13:17:31.000Z",
+            "absoluteUrl": "https://cms.example.com/uploads/dummy/dummy-india-fc847b.jpg",
+            "absoluteThumbnailUrl": "https://cms.example.com/uploads/dummy/formats/thumbnail_dummy-india-fc847b.webp",
+            "formats": {
+              "thumbnail": {
+                "url": "/uploads/dummy/formats/thumbnail_dummy-india-fc847b.webp",
+                "absoluteUrl": "https://cms.example.com/uploads/dummy/formats/thumbnail_dummy-india-fc847b.webp",
+                "width": 245,
+                "height": 156,
+                "size": 1398,
+                "mime": "image/webp",
+                "label": "Thumbnail"
+              },
+              "small": {
+                "url": "/uploads/dummy/formats/small_dummy-india-fc847b.webp",
+                "absoluteUrl": "https://cms.example.com/uploads/dummy/formats/small_dummy-india-fc847b.webp",
+                "width": 500,
+                "height": 313,
+                "size": 2884,
+                "mime": "image/webp",
+                "label": "Small"
+              },
+              "medium": {
+                "url": "/uploads/dummy/formats/medium_dummy-india-fc847b.webp",
+                "absoluteUrl": "https://cms.example.com/uploads/dummy/formats/medium_dummy-india-fc847b.webp",
+                "width": 750,
+                "height": 469,
+                "size": 4870,
+                "mime": "image/webp",
+                "label": "Medium"
+              },
+              "large": {
+                "url": "/uploads/dummy/formats/large_dummy-india-fc847b.webp",
+                "absoluteUrl": "https://cms.example.com/uploads/dummy/formats/large_dummy-india-fc847b.webp",
+                "width": 1000,
+                "height": 625,
+                "size": 6910,
+                "mime": "image/webp",
+                "label": "Large"
+              }
+            },
+            "srcset": "https://cms.example.com/uploads/dummy/formats/small_dummy-india-fc847b.webp 500w, https://cms.example.com/uploads/dummy/formats/medium_dummy-india-fc847b.webp 750w, https://cms.example.com/uploads/dummy/formats/large_dummy-india-fc847b.webp 1000w, https://cms.example.com/uploads/dummy/dummy-india-fc847b.jpg 1600w",
+            "focalPoint": null
+          }
+        ],
+        "seo": {
+          "meta_title": "India | Trip Quickly",
+          "meta_description": "Mountains, beaches, deserts and backwaters — one country, every kind of holiday.",
+          "keywords": null,
+          "canonical_url": null,
+          "og_image": {
+            "id": 3,
+            "name": "india.jpg",
+            "alternativeText": "Incredible India (demo image)",
+            "caption": null,
+            "width": 1600,
+            "height": 1000,
+            "mime": "image/jpeg",
+            "ext": ".jpg",
+            "size": 28405,
+            "url": "/uploads/dummy/dummy-india-fc847b.jpg",
+            "thumbnailUrl": "/uploads/dummy/formats/thumbnail_dummy-india-fc847b.webp",
+            "folderId": null,
+            "kind": "image",
+            "createdAt": "2026-12-12T13:17:31.000Z",
+            "updatedAt": "2026-12-12T13:17:31.000Z",
+            "absoluteUrl": "https://cms.example.com/uploads/dummy/dummy-india-fc847b.jpg",
+            "absoluteThumbnailUrl": "https://cms.example.com/uploads/dummy/formats/thumbnail_dummy-india-fc847b.webp",
+            "formats": {
+              "thumbnail": {
+                "url": "/uploads/dummy/formats/thumbnail_dummy-india-fc847b.webp",
+                "absoluteUrl": "https://cms.example.com/uploads/dummy/formats/thumbnail_dummy-india-fc847b.webp",
+                "width": 245,
+                "height": 156,
+                "size": 1398,
+                "mime": "image/webp",
+                "label": "Thumbnail"
+              },
+              "small": {
+                "url": "/uploads/dummy/formats/small_dummy-india-fc847b.webp",
+                "absoluteUrl": "https://cms.example.com/uploads/dummy/formats/small_dummy-india-fc847b.webp",
+                "width": 500,
+                "height": 313,
+                "size": 2884,
+                "mime": "image/webp",
+                "label": "Small"
+              },
+              "medium": {
+                "url": "/uploads/dummy/formats/medium_dummy-india-fc847b.webp",
+                "absoluteUrl": "https://cms.example.com/uploads/dummy/formats/medium_dummy-india-fc847b.webp",
+                "width": 750,
+                "height": 469,
+                "size": 4870,
+                "mime": "image/webp",
+                "label": "Medium"
+              },
+              "large": {
+                "url": "/uploads/dummy/formats/large_dummy-india-fc847b.webp",
+                "absoluteUrl": "https://cms.example.com/uploads/dummy/formats/large_dummy-india-fc847b.webp",
+                "width": 1000,
+                "height": 625,
+                "size": 6910,
+                "mime": "image/webp",
+                "label": "Large"
+              }
+            },
+            "srcset": "https://cms.example.com/uploads/dummy/formats/small_dummy-india-fc847b.webp 500w, https://cms.example.com/uploads/dummy/formats/medium_dummy-india-fc847b.webp 750w, https://cms.example.com/uploads/dummy/formats/large_dummy-india-fc847b.webp 1000w, https://cms.example.com/uploads/dummy/dummy-india-fc847b.jpg 1600w",
+            "focalPoint": null
+          },
+          "no_index": false
+        },
+        "status": "published",
+        "publishedAt": "2026-12-12T13:17:37.000Z",
+        "scheduledAt": null,
+        "isFeatured": false,
+        "createdAt": "2026-12-12T13:17:37.000Z",
+        "updatedAt": "2026-12-12T13:17:37.000Z"
+      }
+    ],
+    "meta": {
+      "pagination": {
+        "page": 1,
+        "pageSize": 25,
+        "pageCount": 1,
+        "total": 5
+      }
+    }
+  },
+  "content.find#hotel-locations-level-1": {
+    "data": [
+      {
+        "id": 1,
+        "name": "India",
+        "slug": "india",
+        "kind": "Country",
+        "parent": null,
+        "level": 1,
+        "full_path": "India",
+        "destination": {
+          "id": 1
+        },
+        "sort_order": 0,
+        "short_description": "Hotels in India.",
+        "description": null,
+        "image": null,
+        "seo": null,
+        "status": "published",
+        "publishedAt": "2026-12-12T13:17:40.000Z",
+        "scheduledAt": null,
+        "isFeatured": false,
+        "createdAt": "2026-12-12T13:17:40.000Z",
+        "updatedAt": "2026-12-12T13:17:40.000Z"
+      }
+    ],
+    "meta": {
+      "pagination": {
+        "page": 1,
+        "pageSize": 25,
+        "pageCount": 1,
+        "total": 1
+      }
+    }
+  },
+  "content.find#homestay-locations-level-1": {
+    "data": [
+      {
+        "id": 1,
+        "name": "India",
+        "slug": "india",
+        "kind": "Country",
+        "parent": null,
+        "level": 1,
+        "full_path": "India",
+        "destination": null,
+        "sort_order": 0,
+        "short_description": "Homestays & villas in India.",
+        "description": null,
+        "image": null,
+        "seo": null,
+        "status": "published",
+        "publishedAt": "2026-12-12T13:17:43.000Z",
+        "scheduledAt": null,
+        "isFeatured": false,
+        "createdAt": "2026-12-12T13:17:43.000Z",
+        "updatedAt": "2026-12-12T13:17:43.000Z"
+      }
+    ],
+    "meta": {
+      "pagination": {
+        "page": 1,
+        "pageSize": 25,
+        "pageCount": 1,
+        "total": 1
+      }
+    }
   }
 };
 

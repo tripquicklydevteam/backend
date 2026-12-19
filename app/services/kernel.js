@@ -122,6 +122,8 @@ export async function boot({ fresh = false, quiet = false } = {}) {
     const added = await tableSyncService.ensureSystemColumns(schema);
     if (added.length && !quiet) console.log(`[db] ${schema.collectionName}: added ${added.join(', ')}`);
   }
+  const levels = await packageCategoryService.repair().catch((err) => { console.error('[db] category / location levels not checked:', err.message); return 0; });
+  if (levels) console.log(`[db] level and path corrected on ${levels} categories / locations`);
   return { plugins, sequelize };
 }
 

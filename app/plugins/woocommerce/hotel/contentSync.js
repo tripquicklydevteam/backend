@@ -373,7 +373,7 @@ export function createContentSync(ctx, models, svc) {
       return {
         id: 'hotel-rooms-summary', placement: 'main', partial: 'plugins/hotel/editor-summary',
         data: {
-          hsHotel: hotel, hsRooms: rts, hsPlans: plans, hsUpcoming: upcoming, hsHidden: hidden, toMinor, ROOM_CATEGORIES,
+          hsHotel: hotel, hsRooms: rts, hsPlans: plans, hsPrices: hotel ? (await svc.tablePrices([hotel])).plans : new Map(), hsUpcoming: upcoming, hsHidden: hidden, toMinor, ROOM_CATEGORIES,
           hsStayField: Boolean(registry.getSchema(hotel?.entryUid || HOTEL_UID)?.attributes?.[STAY_PACKAGES_FIELD]),
           hsMoney: svc.wc()?.access ? svc.wc().access.viewMoney(svc.money) : svc.money,
           hsCan: { edit: await can('update', 'hotel-properties'), calendar: await can('read', 'hotel-availability'), bookings: await can('read', 'hotel-bookings'), book: await can('create', 'hotel-bookings') },

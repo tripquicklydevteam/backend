@@ -14,6 +14,9 @@ import passwordResetService, { resetSettings, humanDuration } from '../services/
 import settingsService from '../services/settingsService.js';
 import mediaService from '../services/mediaService.js';
 import hooks from '../services/hooks.js';
+import taxonomyTree from '../services/taxonomyTree.js';
+import { isTreeType } from '../services/packageCategoryService.js';
+import { DESTINATION_UID } from '../services/destinationService.js';
 import { HttpError, notFound, forbidden, ValidationError, AuthError } from '../services/errors.js';
 import { clientIp } from '../services/requestContext.js';
 import { RICH_TEXT_FORMATS } from '../services/richTextService.js';
@@ -98,6 +101,13 @@ function onlyFields(req, schema, data) {
   const pick = (e) => (e && typeof e === 'object' ? Object.fromEntries(['id', ...known].filter((k) => Object.hasOwn(e, k)).map((k) => [k, e[k]])) : e);
   return Array.isArray(data) ? data.map(pick) : pick(data);
 }
+/** ?level=1 on categories, locations and destinations (trees): only the entries of that level. Other types: no effect. */
+function levelQuery(schema, query) {
+  if (!(isTreeType(schema.uid) || schema.uid === DESTINATION_UID) || !schema.attributes.level) return query;
+  const levels = taxonomyTree.parseLevels(query.level);
+  if (!levels) return query;
+  return { ...query, filters: { $and: [query.filters || {}, taxonomyTree.levelFilter(schema, levels)] } };
+}
 const withPricing = (data, prices) => (Array.isArray(data) ? data.map((e) => (e && prices.has(e.id) ? { ...e, pricing: prices.get(e.id) } : e)) : data && prices.has(data.id) ? { ...data, pricing: prices.get(data.id) } : data);
 
 // Response fields per API version (API Endpoint Management → Response fields), registered at start-up.
@@ -172,7 +182,7 @@ export const apiController = {
       return res.json({ data: onlyFields(req, schema, await shape(req, schema, data, mode, rt, 'single')), meta: {} });
     }
     const provider = await pricingProvider(schema.uid);
-    const { q, f } = provider ? priceQuery(req.query) : { q: req.query, f: { active: false } };
+    const { q, f } = provider ? priceQuery(req.query) : { q: levelQuery(schema, req.query), f: { active: false } };
     if (provider && f.active) {
       // Price filter / sort: price every matching entry, then page the result.
       const pagination = q.pagination || {};

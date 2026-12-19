@@ -15,16 +15,15 @@
     <div class="empty"><h3>No packages yet</h3><p>Create an entry of this type, then fill in its Package data.</p></div>
   <% } else { %>
   <div class="table-wrap"><table class="table">
-    <thead><tr><th>Package</th><th>Regular</th><th>Sale</th><th>Persons</th><th>Booking</th><th>Status</th><th></th></tr></thead>
+    <thead><tr><th>Package</th><th>Regular price</th><th>Sale price</th><th>Persons</th><th>Booking</th><th>Status</th><th></th></tr></thead>
     <tbody>
-    <% rows.forEach(({ entry: e, meta, info }) => { const open = (info.fixedDates || []).filter((d) => d.bookable).length; %>
+    <% rows.forEach(({ entry: e, meta, info, px, status }) => { %>
       <tr>
         <td><a class="row-link" href="/admin/content/<%= type %>/<%= e.id %>"><strong><%= info.name %></strong></a><div class="subtle">#<%= e.id %><%= e.status ? ` · ${e.status}` : '' %></div></td>
-        <td class="nowrap"><%= info.regularPrice !== null ? wcMoney(toMinor(info.regularPrice)) : '—' %></td>
-        <td class="nowrap"><% const runAt = info.fixedDates ? info.fixedDates.filter((d) => d.activeSale) : []; %><% if (info.fixedDates) { %><% if (runAt.length) { %><%= info.priceHtml %><div class="subtle">sale running for <%= runAt.length %> date<%= runAt.length === 1 ? '' : 's' %></div><% } else { %><span class="subtle">none running</span><% } %><% } else if (info.activeSale) { %><%= wcMoney(toMinor(info.activeSale.price)) %><div class="subtle">running until <%= info.activeSale.endDate %></div><% } else if ((info.sales || []).length) { const next = info.sales.find((x) => x.status === 'upcoming'); %><span class="subtle">none running</span><div class="subtle"><%= info.sales.length %> sale<%= info.sales.length === 1 ? '' : 's' %><%= next ? ` · next ${next.startDate}` : '' %></div><% } else { %><span class="subtle">—</span><% } %></td>
+        <%- include('../../partials/price-cells', { px, pxMoney: wcMoney }) %>
         <td class="nowrap"><%= meta.minPersons || 1 %> – <%= meta.maxPersons || '∞' %></td>
-        <td><% if (info.fixedDates) { const ds = info.travelDate.dates; %><% if (ds.length) { %><%= ds.length %> travel date<%= ds.length === 1 ? '' : 's' %><div class="subtle"><%= ds.slice(0, 3).join(', ') %><%= ds.length > 3 ? ' …' : '' %></div><% } else { %>no upcoming travel date<div class="subtle">add them in Package data</div><% } %><% } else { %>any date<% } %></td>
-        <td><% if (meta.enabled === false) { %><span class="badge badge-draft">not for sale</span><% } else if (!info.purchasable) { %><span class="badge badge-warning"><%= info.price === null ? 'no price' : 'no upcoming travel date' %></span><% } else if (e.status && e.status !== 'published') { %><span class="badge badge-draft">unpublished</span><% } else { %><span class="badge badge-success">on sale · <%= info.priceHtml %></span><% } %></td>
+        <td><% if (info.fixedDates) { const ds = info.fixedDates.map((d) => d.date); %><% if (ds.length) { %><%= ds.length %> travel date<%= ds.length === 1 ? '' : 's' %><div class="subtle"><%= ds.slice(0, 3).join(', ') %><%= ds.length > 3 ? ' …' : '' %></div><% } else { %>—<% } %><% } else { %>any date<% } %></td>
+        <td class="pkg-status"><span class="badge badge-<%= status.tone %>"><%= status.label %></span><div class="subtle"><%= status.why %></div><% if (status.fix) { %><div class="pkg-fix"><%= status.fix %></div><% } %></td>
         <td class="actions"><a class="btn btn-sm btn-ghost" href="/admin/content/<%= type %>/<%= e.id %>#wc-package-box">Edit</a></td>
       </tr>
     <% }) %>

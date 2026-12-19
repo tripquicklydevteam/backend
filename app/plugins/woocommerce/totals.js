@@ -72,6 +72,29 @@ export function splitJson(amount, rate, inclusive) {
   const s = splitPrice(amount, rate, inclusive);
   return { price: s.price / 100, tax: s.tax / 100, total: s.total / 100, taxRate: Number(rate) || 0 };
 }
+/**
+ * The calculated sale fields of packages, hotels and homestays in API answers:
+ *   percentageOfSales  20 (number: saving from the original price to the sale price, at most 2 decimals)
+ *   salesPriceSplit    { price, tax, total, taxRate } of the sale price
+ * Both null when not on sale. Amounts in minor units on the same basis (as entered). before = the price just before an
+ * offer, used when a festival price lifts the sale price above the Regular price.
+ */
+export function saleFields(onSale, split, { regular = null, sale = null, before = null } = {}) {
+  if (!onSale || !split) return { percentageOfSales: null, salesPriceSplit: null };
+  const from = [regular, before].find((v) => v !== null && v !== undefined && sale !== null && v > sale);
+  return { percentageOfSales: from ? Math.round(((from - sale) / from) * 10000) / 100 : null, salesPriceSplit: split };
+}
+/** The same sale (price and days) only once; entries for several travel dates keep the list of those dates. */
+export function uniqueSales(list) {
+  const seen = new Map();
+  for (const x of list) {
+    const k = [x.price, x.startDate, x.endDate, x.offer || ''].join('|');
+    const had = seen.get(k);
+    if (!had) seen.set(k, { ...x });
+    else if (x.travelDates) had.travelDates = [...new Set([...(had.travelDates || []), ...x.travelDates])];
+  }
+  return [...seen.values()];
+}
 /** A line whose amount (after discount) and GST are known (minor units): rate worked out from them. */
 export function rateOf(beforeTax, tax) {
   if (!(beforeTax > 0 && tax > 0)) return 0;

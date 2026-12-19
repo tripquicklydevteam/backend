@@ -41,7 +41,7 @@
   </form>
   <% if (!rows.length) { %><div class="empty"><div class="empty-icon">📦</div><h3>No travel dates in this period</h3><p>Group Package travel dates and booked Personal Package dates appear here. Set seats in each package’s Package data box.</p></div><% } else { %>
   <div class="table-wrap"><table class="table">
-    <thead><tr><th>Travel date</th><th>Package</th><th style="text-align:right">Total vacancy</th><th style="text-align:right">Booked</th><th style="text-align:right">Blocked</th><th style="text-align:right">Allotted</th><th style="text-align:right">Waiting</th><th style="text-align:right">Available</th><th>Used</th><th>Status</th><th style="text-align:right">Price today</th><th></th></tr></thead>
+    <thead><tr><th>Travel date</th><th>Package</th><th style="text-align:right">Total vacancy</th><th style="text-align:right">Booked</th><th style="text-align:right">Blocked</th><th style="text-align:right">Allotted</th><th style="text-align:right">Waiting</th><th style="text-align:right">Available</th><th>Used</th><th>Status</th><th title="per person, GST included">Regular price</th><th title="per person, GST included">Sale price</th><th></th></tr></thead>
     <tbody><% rows.forEach((r) => { %>
       <tr>
         <td class="nowrap"><strong><%= fmtD(r.date) %></strong></td>
@@ -54,7 +54,8 @@
         <td style="text-align:right"><strong><%= r.available === null ? '∞' : num(r.available) %></strong></td>
         <td style="min-width:110px"><% if (r.used !== null) { %><div class="wc-meter"><span style="width:<%= r.used %>%" class="<%= r.status === 'sold-out' ? 'is-bad' : r.status === 'low' ? 'is-warn' : '' %>"></span></div><span class="subtle"><%= r.used %>%</span><% } else { %><span class="subtle">—</span><% } %></td>
         <td><span class="badge <%= badge[r.status] %>"><%= SEAT_STATUSES[r.status] %></span></td>
-        <td style="text-align:right" class="nowrap"><%= r.price === null || r.price === undefined ? '—' : wcMoney(toMinor(r.price)) %></td>
+        <%# The price charged for this date today differs when a festival price applies. %>
+        <%- include('../../partials/price-cells', { px: r.px, pxMoney: wcMoney, pxToday: r.price }) %>
         <td class="actions"><a class="btn btn-sm btn-ghost" href="<%= P %>/inventory/<%= r.uid %>/<%= r.id %>/<%= r.date %>">Open</a></td>
       </tr>
     <% }) %></tbody>
@@ -67,8 +68,8 @@
     <section class="card">
       <div class="card-head"><div><h3>Personal Packages</h3><div class="sub">Customers pick any date — the vacancy applies to each date.</div></div></div>
       <div class="table-wrap"><table class="table">
-        <thead><tr><th>Package</th><th style="text-align:right">Total vacancy per date</th><th style="text-align:right">Dates booked</th><th style="text-align:right">Persons booked</th></tr></thead>
-        <tbody><% personal.forEach((p) => { %><tr><td><a class="row-link" href="?package=<%= p.key %>"><%= p.name %></a></td><td style="text-align:right"><%= p.seatsPerDate === null ? 'no limit' : num(p.seatsPerDate) %></td><td style="text-align:right"><%= p.datesBooked %></td><td style="text-align:right"><%= num(p.booked) %></td></tr><% }) %></tbody>
+        <thead><tr><th>Package</th><th title="per person, GST included">Regular price</th><th title="per person, GST included">Sale price</th><th style="text-align:right">Total vacancy per date</th><th style="text-align:right">Dates booked</th><th style="text-align:right">Persons booked</th></tr></thead>
+        <tbody><% personal.forEach((p) => { %><tr><td><a class="row-link" href="?package=<%= p.key %>"><%= p.name %></a></td><%- include('../../partials/price-cells', { px: p.px, pxMoney: wcMoney }) %><td style="text-align:right"><%= p.seatsPerDate === null ? 'no limit' : num(p.seatsPerDate) %></td><td style="text-align:right"><%= p.datesBooked %></td><td style="text-align:right"><%= num(p.booked) %></td></tr><% }) %></tbody>
       </table></div>
     </section>
     <% } %>

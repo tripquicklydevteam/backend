@@ -274,5 +274,5 @@ export function createPricing({ models, audit }) {
     return row;
   }
 
-  return { loadRules, rulesFor, uidOf, kindNow, warmKinds, hotelIdsOfKind, hotelsOf, appliesToHotel, festivalFor, liveOffer, soldByOffer, ruleInput, saveRule, deleteRule, ruleStatus, applyFestival, applyOffer };
+  return { loadRules, rulesFor, uidOf, kindNow, warmKinds, hotelIdsOfKind, hotelsOf, appliesToHotel, festivalFor, liveOffer, inScope, soldByOffer, ruleInput, saveRule, deleteRule, ruleStatus, applyFestival, applyOffer };
 }

@@ -3,7 +3,7 @@
   "info": {
     "title": "Trip Quickly API — Frontend developer guide",
     "version": "v1",
-    "description": "Generated 2026-12-17 by API Endpoint Management. Every request is POST with a JSON body (the old GET reads still answer)."
+    "description": "Generated 2026-12-19 by API Endpoint Management. Every request is POST with a JSON body (the old GET reads still answer)."
   },
   "servers": [
     {
@@ -5169,7 +5169,7 @@
           "12 · Others"
         ],
         "summary": "List entries of a collection type",
-        "description": "Packages (group-packages, personal-packages), hotels (hotel-properties) and homestays (homestays-villas) also carry **`pricing`** on every entry — the same price as the store / hotel lists: `price` (per person for packages, lowest per night for hotels), `priceSplit` { price before GST, tax, total, taxRate }, sale, festival and offer prices, `bookable`. Their lists also take `minPrice`, `maxPrice` and `sort=price:asc` / `price:desc`.\n\nAlso GET /:plural (older apps).",
+        "description": "Packages (group-packages, personal-packages), hotels (hotel-properties) and homestays (homestays-villas) also carry **`pricing`** on every entry — the same price as the store / hotel lists: `price` (per person for packages, lowest per night for hotels), `priceSplit` { price before GST, tax, total, taxRate }, sale, festival and offer prices, the sale fields (`onSale`, `activeSale`, `sales[]`, `percentageOfSales`, `salesPriceSplit`), `bookable`. Their lists also take `minPrice`, `maxPrice` and `sort=price:asc` / `price:desc`.\n\nAlso GET /:plural (older apps).",
         "parameters": [
           {
             "name": "plural",
@@ -5231,6 +5231,10 @@
                   "maxPrice": {
                     "type": "number",
                     "description": "Packages / hotels / homestays only: highest price."
+                  },
+                  "level": {
+                    "type": "integer",
+                    "description": "Categories, locations and destinations only (package-categories, destinations, hotel-categories, hotel-locations, homestay-categories, homestay-locations): entries of this level, 1 = top. Several: 1,2. Destinations: 1 Country, 2 Zone, 3 State, 4 Place (the names work too)."
                   }
                 }
               },
@@ -5796,7 +5800,7 @@
           "2 · Personal Package"
         ],
         "summary": "Package filters: categories & destinations (trees)",
-        "description": "For the filter panel of a package list: the Package Categories and Destinations as trees (parents first, `parentId` and `depth`), each with `packages` = live packages of this type in it **or anywhere below it**, and `filters` — the choices of the other filters: price and duration ranges, hotel ratings, hotel categories and trip types (the type has those fields), train / flight included, how many are on sale, and the sort orders. Send the chosen values to **List packages**.\n\nAlso GET /packages/meta (older apps).",
+        "description": "For the filter panel of a package list: the Package Categories and Destinations as trees (parents first, `parentId` and `depth`), each with `packages` = live packages of this type in it **or anywhere below it**, and `filters` — the choices of the other filters: price and duration ranges, hotel ratings, hotel categories and trip types (the type has those fields), train / flight included, how many are on sale, and the sort orders. `level=1` answers only the main categories and countries (destinations name their level: Country = 1, Zone = 2, State = 3, Place = 4). Send the chosen values to **List packages**.\n\nAlso GET /packages/meta (older apps).",
         "requestBody": {
           "required": false,
           "content": {
@@ -5808,6 +5812,10 @@
                     "type": "string",
                     "description": "group-package | personal-package (default: the first package type).",
                     "example": "group-package"
+                  },
+                  "level": {
+                    "type": "integer",
+                    "description": "Only the categories and destinations of this level: 1 = main categories and countries, 2 = sub-categories and zones, 3 = their sub-categories and states, 4 = … and places. Several: 1,2. Empty = the whole tree. `packages` still counts everything below."
                   }
                 }
               },
@@ -5897,6 +5905,16 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "level is not a number from 1 (or Country / Zone / State / Place).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -5914,7 +5932,7 @@
           "2 · Personal Package"
         ],
         "summary": "List packages with prices",
-        "description": "Packages of one type with prices. Filters use **parent logic**: a category or destination also matches everything below it (Adventure → Trekking → Himalayan Treks; India → South India → Kerala → Munnar). The lists of categories and destinations: **Package filters**. `meta.filters` repeats the filters and sort that were applied. Filled only when they apply (otherwise `null` / `[]`): `rating` { average, count }, `activeSale` { price, startDate, endDate } and `sales[]` (status running | upcoming | ended), `festival` { id, name, badge }, `offer` { id, name, badge, key, endsAt, minPersons, maxPersons } with `beforeOffer`, `variants[]` (price tiers). Group packages have `fixedDates[]` and `fromDate`; personal packages have `travelDate.earliest` instead.\n\nAlso GET /packages (older apps).",
+        "description": "Packages of one type with prices. Filters use **parent logic**: a category or destination also matches everything below it (Adventure → Trekking → Himalayan Treks; India → South India → Kerala → Munnar). The lists of categories and destinations: **Package filters**. `meta.filters` repeats the filters and sort that were applied. Filled only when they apply (otherwise `null` / `[]`): `rating` { average, count }, `activeSale` { price, startDate, endDate }, `percentageOfSales` (e.g. 20) and `salesPriceSplit` { price, tax, total, taxRate } while `onSale` is true, `sales[]` (status running | upcoming | ended), `festival` { id, name, badge }, `offer` { id, name, badge, key, endsAt, minPersons, maxPersons } with `beforeOffer`, `variants[]` (price tiers). Group packages have `fixedDates[]` and `fromDate`; personal packages have `travelDate.earliest` instead.\n\nAlso GET /packages (older apps).",
         "requestBody": {
           "required": false,
           "content": {
@@ -6062,8 +6080,32 @@
                       "pricesIncludeTax": true,
                       "taxRate": 5,
                       "onSale": true,
-                      "activeSale": null,
-                      "sales": [],
+                      "activeSale": {
+                        "price": 16650,
+                        "startDate": "2026-12-12",
+                        "endDate": "2026-12-18",
+                        "travelDate": "2027-02-20",
+                        "bookableOnline": true
+                      },
+                      "sales": [
+                        {
+                          "price": 16650,
+                          "startDate": "2026-12-12",
+                          "endDate": "2026-12-18",
+                          "status": "running",
+                          "offer": "Weekend flash sale (demo)",
+                          "travelDates": [
+                            "2027-02-20"
+                          ]
+                        }
+                      ],
+                      "percentageOfSales": 10,
+                      "salesPriceSplit": {
+                        "price": 15857.14,
+                        "tax": 792.86,
+                        "total": 16650,
+                        "taxRate": 5
+                      },
                       "fixedDates": [
                         {
                           "date": "2027-01-09",
@@ -6091,6 +6133,13 @@
                               "status": "running"
                             }
                           ],
+                          "percentageOfSales": 17.78,
+                          "salesPriceSplit": {
+                            "price": 14485.71,
+                            "tax": 724.29,
+                            "total": 15210,
+                            "taxRate": 5
+                          },
                           "persons": {
                             "min": 1,
                             "max": 12
@@ -6583,7 +6632,7 @@
           "2 · Personal Package"
         ],
         "summary": "One package with prices, tiers and travel dates",
-        "description": "Filled only when they apply (otherwise `null` / `[]`): `rating` { average, count }, `activeSale` { price, startDate, endDate } and `sales[]` (status running | upcoming | ended), `festival` { id, name, badge }, `offer` { id, name, badge, key, endsAt, minPersons, maxPersons } with `beforeOffer`, `variants[]` (price tiers). Group packages have `fixedDates[]` and `fromDate`; personal packages have `travelDate.earliest` instead.\n\nAlso GET /packages/:type/:idOrSlug (older apps).",
+        "description": "Filled only when they apply (otherwise `null` / `[]`): `rating` { average, count }, `activeSale` { price, startDate, endDate }, `percentageOfSales` (e.g. 20) and `salesPriceSplit` { price, tax, total, taxRate } while `onSale` is true, `sales[]` (status running | upcoming | ended), `festival` { id, name, badge }, `offer` { id, name, badge, key, endsAt, minPersons, maxPersons } with `beforeOffer`, `variants[]` (price tiers). Group packages have `fixedDates[]` and `fromDate`; personal packages have `travelDate.earliest` instead.\n\nAlso GET /packages/:type/:idOrSlug (older apps).",
         "requestBody": {
           "required": true,
           "content": {
@@ -6658,8 +6707,32 @@
                     "pricesIncludeTax": true,
                     "taxRate": 5,
                     "onSale": true,
-                    "activeSale": null,
-                    "sales": [],
+                    "activeSale": {
+                      "price": 16650,
+                      "startDate": "2026-12-12",
+                      "endDate": "2026-12-18",
+                      "travelDate": "2027-02-20",
+                      "bookableOnline": true
+                    },
+                    "sales": [
+                      {
+                        "price": 16650,
+                        "startDate": "2026-12-12",
+                        "endDate": "2026-12-18",
+                        "status": "running",
+                        "offer": "Weekend flash sale (demo)",
+                        "travelDates": [
+                          "2027-02-20"
+                        ]
+                      }
+                    ],
+                    "percentageOfSales": 10,
+                    "salesPriceSplit": {
+                      "price": 15857.14,
+                      "tax": 792.86,
+                      "total": 16650,
+                      "taxRate": 5
+                    },
                     "fixedDates": [
                       {
                         "date": "2027-01-09",
@@ -6687,6 +6760,13 @@
                             "status": "running"
                           }
                         ],
+                        "percentageOfSales": 17.78,
+                        "salesPriceSplit": {
+                          "price": 14485.71,
+                          "tax": 724.29,
+                          "total": 15210,
+                          "taxRate": 5
+                        },
                         "persons": {
                           "min": 1,
                           "max": 12
@@ -7168,8 +7248,32 @@
                     "pricesIncludeTax": true,
                     "taxRate": 5,
                     "onSale": true,
-                    "activeSale": null,
-                    "sales": [],
+                    "activeSale": {
+                      "price": 16650,
+                      "startDate": "2026-12-12",
+                      "endDate": "2026-12-18",
+                      "travelDate": "2027-02-20",
+                      "bookableOnline": true
+                    },
+                    "sales": [
+                      {
+                        "price": 16650,
+                        "startDate": "2026-12-12",
+                        "endDate": "2026-12-18",
+                        "status": "running",
+                        "offer": "Weekend flash sale (demo)",
+                        "travelDates": [
+                          "2027-02-20"
+                        ]
+                      }
+                    ],
+                    "percentageOfSales": 10,
+                    "salesPriceSplit": {
+                      "price": 15857.14,
+                      "tax": 792.86,
+                      "total": 16650,
+                      "taxRate": 5
+                    },
                     "fixedDates": [
                       {
                         "date": "2027-01-09",
@@ -7197,6 +7301,13 @@
                             "status": "running"
                           }
                         ],
+                        "percentageOfSales": 17.78,
+                        "salesPriceSplit": {
+                          "price": 14485.71,
+                          "tax": 724.29,
+                          "total": 15210,
+                          "taxRate": 5
+                        },
                         "persons": {
                           "min": 1,
                           "max": 12
@@ -10641,7 +10752,7 @@
           "4 · Homestays & Villas"
         ],
         "summary": "Filters: categories, locations, amenities, meal plans…",
-        "description": "Hotels and Homestays & Villas have their own categories and locations; each one has propertyType (hotel | homestay-villa). Both are trees: `parentId` points one level up (locations also have `depth` and `path`). Use their ids / slugs with the search of the same type — a category or location also matches everything below it.\n\nAlso GET /meta (older apps).",
+        "description": "Hotels and Homestays & Villas have their own categories and locations; each one has propertyType (hotel | homestay-villa). Both are trees: `parentId` points one level up and `level` is 1 at the top (locations also have `depth`, which starts at 0, and `path`). `level=1` answers only the main categories and countries. Use their ids / slugs with the search of the same type — a category or location also matches everything below it.\n\nAlso GET /meta (older apps).",
         "requestBody": {
           "required": false,
           "content": {
@@ -10652,6 +10763,10 @@
                   "propertyType": {
                     "type": "string",
                     "description": "hotel | homestay-villa — only the categories and locations of that type. Empty = both."
+                  },
+                  "level": {
+                    "type": "integer",
+                    "description": "Only the categories and locations of this level: 1 = main categories and countries, 2 = one level below (sub-categories, states) … Several: 1,2. Empty = the whole tree."
                   }
                 }
               },
@@ -10685,6 +10800,7 @@
                         "slug": "budget",
                         "kind": "class",
                         "parentId": null,
+                        "level": 1,
                         "propertyType": "hotel"
                       }
                     ],
@@ -10695,6 +10811,7 @@
                         "slug": "himachal-pradesh",
                         "kind": "state",
                         "parentId": 1,
+                        "level": 2,
                         "depth": 1,
                         "path": "India › Himachal Pradesh",
                         "propertyType": "hotel"
@@ -10818,6 +10935,16 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "level is not a number from 1.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -10835,7 +10962,7 @@
           "4 · Homestays & Villas"
         ],
         "summary": "Search hotels and homestays / villas (with prices for dates)",
-        "description": "Each result has `fromPrice`. **Without dates:** the lowest base rate per night, as entered — check `taxesIncluded`: false = GST comes on top (`perNightSplit` shows it). **With `checkIn` + `checkOut`:** the cheapest real stay (`roomType`, `ratePlan`) for the party — `total` and `perNight` **include GST** (`taxesIncluded: true`) and follow weekend, festival and offer prices; sold-out properties are left out. To show one kind of price everywhere use `perNightSplit` { price, tax, total }. `minPrice` / `maxPrice` compare `perNight`.\n\nAlso GET / (older apps).",
+        "description": "Each result has `fromPrice`. **Without dates:** the lowest base rate per night, as entered — check `taxesIncluded`: false = GST comes on top (`perNightSplit` shows it). **With `checkIn` + `checkOut`:** the cheapest real stay (`roomType`, `ratePlan`) for the party — `total` and `perNight` **include GST** (`taxesIncluded: true`) and follow weekend, festival and offer prices; sold-out properties are left out. To show one kind of price everywhere use `perNightSplit` { price, tax, total }. `minPrice` / `maxPrice` compare `perNight`. **On sale:** while a time offer is live for any of its rooms, `onSale` is true and `activeSale` (with the room and rate), `sales[]`, `percentageOfSales` and `salesPriceSplit` (per room-night) are filled, like on packages.\n\nAlso GET / (older apps).",
         "requestBody": {
           "required": false,
           "content": {
@@ -11058,6 +11185,35 @@
                         "ratePlan": "With breakfast",
                         "currency": "INR",
                         "taxesIncluded": true
+                      },
+                      "onSale": true,
+                      "activeSale": {
+                        "price": 6300,
+                        "startDate": "2026-12-19",
+                        "endDate": "2026-12-20",
+                        "offer": "Weekend flash sale",
+                        "badge": "Flash sale",
+                        "endsAt": "2026-12-19T23:59",
+                        "minNights": 1,
+                        "roomType": "Pool View Room",
+                        "ratePlan": "With breakfast",
+                        "regularPrice": 7000
+                      },
+                      "sales": [
+                        {
+                          "price": 6300,
+                          "startDate": "2026-12-19",
+                          "endDate": "2026-12-20",
+                          "status": "running",
+                          "offer": "Weekend flash sale"
+                        }
+                      ],
+                      "percentageOfSales": 10,
+                      "salesPriceSplit": {
+                        "price": 6300,
+                        "tax": 315,
+                        "total": 6615,
+                        "taxRate": 5
                       },
                       "stayPackages": [
                         {
@@ -12927,6 +13083,11 @@
                       "currency": "INR",
                       "taxesIncluded": false
                     },
+                    "onSale": false,
+                    "activeSale": null,
+                    "sales": [],
+                    "percentageOfSales": null,
+                    "salesPriceSplit": null,
                     "stayPackages": [
                       {
                         "key": "…",
@@ -13017,7 +13178,7 @@
                         "name": "Munnar",
                         "slug": "munnar",
                         "kind": "City",
-                        "level": 1,
+                        "level": 3,
                         "full_path": "India › Kerala › Munnar",
                         "sort_order": 0,
                         "short_description": "Hotels in Munnar.",

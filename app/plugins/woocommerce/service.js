@@ -13,7 +13,7 @@ import razorpay from './razorpay.js';
 import { createPackagePricing } from './packagePricing.js';
 import { contactInput } from './contact.js';
 import taxonomyTree from '../../services/taxonomyTree.js';
-import { presentTotals, totalsJson, splitPrice, splitJson, splitText, rateOf } from './totals.js';
+import { presentTotals, totalsJson, splitPrice, splitJson, saleFields, uniqueSales, splitText, rateOf } from './totals.js';
 
 export const ORDER_STATUSES = {
   pending: 'Pending payment',
@@ -537,6 +537,37 @@ export function createCommerce(ctx, models) {
   /** Store API representation of a package. */
   const saleOut = (x, today) => ({ price: Number(x.price), startDate: x.startDate, endDate: x.endDate, status: x.endDate && x.endDate < today ? 'ended' : x.startDate && x.startDate > today ? 'upcoming' : 'running' });
 
+  /**
+   * The sale of a package today → { on, unit, before, activeSale, sales }.
+   *   Personal Package: its sale running today, else a live time offer.
+   *   Group Package: every upcoming travel date (fixedDates) is checked; on sale when today is inside a sale range of one
+   *   of them (or an offer is live). Dates open for online booking come first, then dates only the team can still book;
+   *   the lowest sale price wins. Sold-out dates do not count.
+   */
+  function saleToday(p, meta, price, today) {
+    const offerSale = (offer, unit) => {
+      const r = (meta.priceRules || []).find((x) => x.id === offer.id);
+      return { price: fromMinor(unit), startDate: r?.saleFrom || null, endDate: r?.saleTo || null };
+    };
+    const ownSale = (x) => ({ price: Number(x.price), startDate: x.startDate, endDate: x.endDate });
+    const withOffer = (list, offer, unit, more = {}) => uniqueSales(offer ? [...list, { ...offerSale(offer, unit), status: 'running', offer: offer.name, ...more }] : list);
+    if (!p.fixedDates) {
+      const on = Boolean(p.onSale) && price !== null;
+      const list = (meta.sales || []).map((x) => saleOut(x, today));
+      return { on, unit: on ? price : null, before: p.beforeOffer, activeSale: !on ? null : p.sale ? ownSale(p.sale) : p.offer ? offerSale(p.offer, price) : null, sales: withOffer(list, on ? p.offer : null, price) };
+    }
+    const deps = p.departures || [];
+    const onSale = deps.filter((d) => d.onSale && !d.soldOut && d.price !== null);
+    const open = onSale.filter((d) => d.bookable);
+    const d = (open.length ? open : onSale).reduce((m, x) => (!m || x.price < m.price ? x : m), null);
+    const list = deps.flatMap((x) => x.sales.map((y) => ({ ...saleOut(y, today), travelDates: [x.date] })));
+    return {
+      on: Boolean(d), unit: d ? d.price : null, before: d?.beforeOffer,
+      activeSale: d ? { ...(d.sale ? ownSale(d.sale) : offerSale(d.offer, d.price)), travelDate: d.date, bookableOnline: Boolean(d.bookable) } : null,
+      sales: withOffer(list, d?.offer, d?.price, { travelDates: d ? [d.date] : [] }),
+    };
+  }
+
   function packageInfo(uid, schema, entry, meta, today = todayStr()) {
     const p = resolvePrice(schema, entry, meta, undefined, today);
     const deps = p.departures || null;
@@ -547,6 +578,7 @@ export function createCommerce(ctx, models) {
     const pRate = taxRate(meta.taxClass || 'standard', uid);
     const pIncl = isInclusive(uid);
     const sp = (v) => (v === null || v === undefined ? null : splitJson(v, pRate, pIncl));
+    const s = saleToday(p, meta, price, today);
     return {
       type: uid,
       id: entry.id,
@@ -559,12 +591,13 @@ export function createCommerce(ctx, models) {
       price: conv(price),
       priceHtml: price === null ? null : `${p.varies ? 'From ' : ''}${money(price)}`,
       regularPrice: conv(p.regular),
-      salePrice: p.onSale ? conv(price) : null,
+      salePrice: s.on ? conv(s.unit) : null,
       priceSplit: sp(price), regularPriceSplit: sp(p.regular), pricesIncludeTax: pIncl, taxRate: pRate,
-      onSale: Boolean(p.onSale),
-      activeSale: p.sale ? { price: Number(p.sale.price), startDate: p.sale.startDate, endDate: p.sale.endDate } : null,
-      sales: (meta.sales || []).map((x) => saleOut(x, today)),
-      fixedDates: p.fixedDates ? (deps || []).map((d) => ({ date: d.date, bookable: d.bookable, price: conv(d.price), priceSplit: sp(d.price), regularPrice: conv(d.regularPrice), onSale: d.onSale, activeSale: d.sale ? saleOut(d.sale, today) : null, sales: d.sales.map((x) => saleOut(x, today)), persons: { min: d.minPersons, max: d.maxPersons }, seats: d.seats, seatsLeft: d.seatsLeft, soldOut: d.soldOut, bookingClosed: Boolean(d.bookingClosed), festival: d.festival, offer: d.offer })) : null,
+      onSale: s.on,
+      activeSale: s.activeSale,
+      sales: s.sales,
+      ...saleFields(s.on, sp(s.unit), { regular: p.regular, sale: s.unit, before: s.before }),
+      fixedDates: p.fixedDates ? (deps || []).map((d) => ({ date: d.date, bookable: d.bookable, price: conv(d.price), priceSplit: sp(d.price), regularPrice: conv(d.regularPrice), onSale: d.onSale, activeSale: d.sale ? saleOut(d.sale, today) : null, sales: d.sales.map((x) => saleOut(x, today)), ...saleFields(d.onSale, sp(d.price), { regular: d.regularPrice, sale: d.price, before: d.beforeOffer }), persons: { min: d.minPersons, max: d.maxPersons }, seats: d.seats, seatsLeft: d.seatsLeft, soldOut: d.soldOut, bookingClosed: Boolean(d.bookingClosed), festival: d.festival, offer: d.offer })) : null,
       persons: { min: meta.minPersons || 1, max: meta.maxPersons, seatsPerTravelDate: p.fixedDates ? null : meta.seatsPerDate ?? null },
       festival: p.festival || null, // Personal Package (listing): a festival needs a travel date — see /packages/:type/:id?travelDate=
       offer: p.offer || null, // an offer may need offer.minPersons persons — fewer pay beforeOffer
@@ -657,7 +690,7 @@ export function createCommerce(ctx, models) {
   };
 
   /** The price block of packages (the same numbers as the package list): Map(entry id → pricing). */
-  const PRICE_KEYS = ['price', 'priceHtml', 'regularPrice', 'salePrice', 'onSale', 'priceSplit', 'regularPriceSplit', 'pricesIncludeTax', 'taxRate', 'currency', 'activeSale', 'festival', 'offer', 'bookingStyle', 'travelDate', 'persons', 'purchasable', 'rating', 'packageType', 'variants', 'fromDate', 'beforeOffer'];
+  const PRICE_KEYS = ['price', 'priceHtml', 'regularPrice', 'salePrice', 'onSale', 'priceSplit', 'regularPriceSplit', 'pricesIncludeTax', 'taxRate', 'currency', 'activeSale', 'sales', 'percentageOfSales', 'salesPriceSplit', 'festival', 'offer', 'bookingStyle', 'travelDate', 'persons', 'purchasable', 'rating', 'packageType', 'variants', 'fromDate', 'beforeOffer'];
   async function pricingFor(uid, ids) {
     const out = new Map();
     if (!isPackageType(uid) || !ids.length) return out;
@@ -667,13 +700,38 @@ export function createCommerce(ctx, models) {
     const today = todayStr();
     for (const id of ids) {
       const meta = metas.get(id) || metaDefaults(uid, id);
-      if (meta.enabled === false) { out.set(id, { per: 'person', bookable: false, price: null }); continue; }
+      if (meta.enabled === false) { out.set(id, { per: 'person', bookable: false, price: null, onSale: false, activeSale: null, sales: [], ...saleFields(false) }); continue; }
       meta.priceRules = rules;
       if (FIXED_DATE_TYPES.includes(uid) || meta.seatsPerDate) meta.seatsTaken = await seatsTaken(uid, id);
       const raw = await entryService.getRaw(uid, id);
       if (!raw) continue;
       const info = packageInfo(uid, schema, { ...(raw.data || {}), id }, meta, today);
       out.set(id, { per: 'person', bookable: Boolean(info.purchasable), ...Object.fromEntries(PRICE_KEYS.filter((k) => info[k] !== undefined).map((k) => [k, info[k]])) });
+    }
+    return out;
+  }
+
+  /**
+   * Regular price and sale price now of packages for the admin tables (drafts and packages not for sale too):
+   * Map(entry id → { regularPrice, salePrice, onSale, percentageOfSales, activeSale, sales, dates }). The same numbers as the
+   * API. gross = true: GST included. dates (Group Package) = the same per travel date.
+   */
+  async function tablePrices(uid, ids, { gross = false } = {}) {
+    const out = new Map();
+    if (!isPackageType(uid) || !ids.length) return out;
+    const schema = registry.getSchema(uid);
+    const metas = await metasFor(uid, ids);
+    const rules = await pricing.loadRules();
+    for (const id of ids) {
+      const meta = metas.get(id) || metaDefaults(uid, id);
+      meta.priceRules = rules;
+      if (FIXED_DATE_TYPES.includes(uid) || meta.seatsPerDate) meta.seatsTaken = await seatsTaken(uid, id);
+      const i = packageInfo(uid, schema, { id }, meta);
+      const regularPrice = gross ? i.regularPriceSplit?.total ?? null : i.regularPrice;
+      out.set(id, {
+        regularPrice, salePrice: gross ? i.salesPriceSplit?.total ?? null : i.salePrice, onSale: i.onSale, percentageOfSales: i.percentageOfSales, activeSale: i.activeSale, sales: i.sales,
+        dates: new Map((i.fixedDates || []).map((d) => [d.date, { regularPrice, salePrice: d.onSale ? (gross ? d.priceSplit?.total : d.price) ?? null : null, onSale: d.onSale, percentageOfSales: d.percentageOfSales, activeSale: d.activeSale ? { endDate: d.activeSale.endDate } : null, sales: [] }])),
+      });
     }
     return out;
   }
@@ -736,7 +794,8 @@ export function createCommerce(ctx, models) {
    * Filter lists for one package type: its Package Categories and Destinations as trees (parents first, with depth),
    * each with the number of live packages in it or anywhere below it.
    */
-  async function packageFilters({ type } = {}) {
+  async function packageFilters({ type, level } = {}) {
+    const levels = taxonomyTree.parseLevels(level); // null = every level
     const types = packageTypes();
     const uid = type && types.includes(type) ? type : types[0];
     if (!uid) return { type: null, types, categories: [], destinations: [] };
@@ -759,7 +818,8 @@ export function createCommerce(ctx, models) {
           (byTarget.get(r.targetId) || byTarget.set(r.targetId, new Set()).get(r.targetId)).add(r.entityId);
         }
       }
-      return taxonomyTree.ordered(list).map((r) => {
+      // Counts always include everything below an entry, also when only one level is listed.
+      return taxonomyTree.ordered(list).filter((r) => !levels || levels.has(taxonomyTree.levelOf(r.level))).map((r) => {
         const pk = new Set();
         for (const id of taxonomyTree.descendants(list, r.id)) for (const e of byTarget.get(id) || []) pk.add(e);
         return { ...r, packages: pk.size };
@@ -2279,7 +2339,7 @@ export function createCommerce(ctx, models) {
 
   const api = {
     shownOrderTotals: (o) => presentTotals(orderTotalsMinor(o)), // Subtotal − Discount + GST + TCS = Total (display)
-    cutoffDays, money, PACKAGE_TYPES, packageTypes, packageFilters, packageIdsFor, pricingFor, isPackageType, bookingStyle, dynamicField, boxPrice, activeSale, getMeta, metasFor, saveMeta, departures, resolvePrice, stockStatus, packageInfo, listPackages, getPackage,
+    cutoffDays, money, PACKAGE_TYPES, packageTypes, packageFilters, packageIdsFor, pricingFor, tablePrices, isPackageType, bookingStyle, dynamicField, boxPrice, activeSale, getMeta, metasFor, saveMeta, departures, resolvePrice, stockStatus, packageInfo, listPackages, getPackage,
     findCoupon, couponProblem, cartFor, cartView, addItem, updateItem, removeItem, applyCoupon, removeCoupon, computeCart,
     enabledPayments, offlineInstructions, checkout, publicOrder, setStatus, markPaid, refund, addNote, verifyRazorpay, razorpayWebhook, cancelUnpaid,
     report, customers, orderItems, sendCustomerEmail, labelOf, liveEntry, normCode, metaDefaults,

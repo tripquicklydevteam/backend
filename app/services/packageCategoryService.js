@@ -18,6 +18,7 @@ export const PACKAGE_CATEGORY_UID = 'package-category';
  * Package Category, and the Hotel Category & Hotel Location (and Homestays & Villas Category / Location) types of WooCommerce › Hotel.
  */
 const TREES = { 'package-category': 'category', 'hotel-category': 'category', 'hotel-location': 'location', 'homestay-category': 'category', 'homestay-location': 'location' };
+export const isTreeType = (uid) => Object.hasOwn(TREES, uid);
 export const registerTreeType = (uid, noun = 'item') => { TREES[uid] = noun; };
 const SEP = ' › ';
 const GUARD = 500; // safety stop for broken data (not a level limit)
@@ -92,6 +93,31 @@ async function afterUpdate({ uid, id, before, after }) {
   if (changed) await cascade(id, uid);
 }
 
+/**
+ * Set level & full_path right on every entry where they differ from its place in the tree (older installs counted
+ * Hotel Location levels from 0). Reads each type once; writes only wrong rows. Returns how many were corrected.
+ */
+async function repair() {
+  let fixed = 0;
+  for (const uid of Object.keys(TREES)) {
+    if (!registry.has(uid) || !model(uid)?.rawAttributes?.parent_id || !model(uid).rawAttributes.level) continue;
+    const rows = await model(uid).findAll({ attributes: ['id', 'name', 'parent_id', 'level', 'full_path'], paranoid: false, raw: true });
+    const byId = new Map(rows.map((r) => [Number(r.id), r]));
+    for (const r of rows) {
+      const ancestors = [];
+      const seen = new Set([Number(r.id)]);
+      let p = r.parent_id ? byId.get(Number(r.parent_id)) : null;
+      while (p && !seen.has(Number(p.id))) { seen.add(Number(p.id)); ancestors.unshift(p); p = p.parent_id ? byId.get(Number(p.parent_id)) : null; }
+      if (p) continue; // a loop: leave it for the editor
+      const v = compute(r.name, ancestors);
+      if (Number(r.level) === v.level && r.full_path === v.full_path) continue;
+      await model(uid).update(v, { where: { id: r.id }, paranoid: false, silent: true });
+      fixed += 1;
+    }
+  }
+  return fixed;
+}
+
 let registered = false;
 export const packageCategoryService = {
   register() {
@@ -101,6 +127,7 @@ export const packageCategoryService = {
     hooks.register('entry.afterUpdate', afterUpdate, { plugin: 'core', priority: 20 });
   },
   cascade,
+  repair,
 };
 
 export default packageCategoryService;

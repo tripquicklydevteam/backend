@@ -1,0 +1,14 @@
+<%# Two table cells: Regular price · Sale price now (heads: "Regular price", "Sale price").
+    px  = { regularPrice, salePrice, onSale, percentageOfSales, activeSale, sales[] } (₹ as the API answers them) or null
+    pxMoney(minor) = money formatter (masked when prices are hidden for the user) · pxTag = 'td' (default) or 'span'
+    pxToday = price charged for this row's date (₹), noted when it differs (festival price) %>
+<% const _p = locals.px || null; const _t = locals.pxTag || 'td';
+   const _m = (v) => (v === null || v === undefined ? '—' : pxMoney(Math.round(Number(v) * 100)));
+   const _d = (s) => new Date(`${s}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+   const _a = _p && _p.onSale ? _p.activeSale || {} : null;
+   const _n = _p && !_p.onSale ? (_p.sales || []).filter((x) => x.status === 'upcoming').sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)))[0] : null;
+   const _notes = _a ? [_a.endDate && `until ${_d(_a.endDate)}`, _a.travelDate && `travel ${_d(_a.travelDate)}${_a.bookableOnline === false ? ' · not bookable online' : ''}`, _a.ratePlan && `${_a.roomType} · ${_a.ratePlan}`].filter(Boolean) : [];
+   const _now = _p ? (_a ? _p.salePrice : _p.regularPrice) : null;
+   const _other = locals.pxToday !== undefined && locals.pxToday !== null && _p && Math.round(Number(pxToday) * 100) !== Math.round(Number(_now) * 100); %>
+<<%= _t %> class="nowrap price-regular<%= _a ? ' is-cut' : '' %>"><%= _p ? _m(_p.regularPrice) : '—' %></<%= _t %>>
+<<%= _t %> class="nowrap price-sale"><% if (_a) { %><strong><%= _m(_p.salePrice) %></strong><% if (_p.percentageOfSales) { %> <span class="badge badge-success">−<%= _p.percentageOfSales %>%</span><% } %><% _notes.forEach((x) => { %><small class="price-split"><%= x %></small><% }) %><% } else { %><span class="subtle">—</span><% if (_n) { %><small class="price-split"><%= _m(_n.price) %> from <%= _d(_n.startDate) %></small><% } %><% } %><% if (_other) { %><small class="price-split">this date: <%= _m(pxToday) %></small><% } %></<%= _t %>>
